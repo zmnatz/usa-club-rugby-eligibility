@@ -306,65 +306,114 @@ export interface ClubCompetitionSummaryProps {
   matchHref?: (fixtureId: string) => string;
 }
 
+function fixtureDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(+date)) return '';
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(date);
+}
+
+function CompactFixture({
+  fixture,
+  teamName,
+  results,
+  matchHref,
+  clubs,
+  clubHref,
+}: TeamLinks & { fixture: FeedFixture; teamName: string; results: boolean; matchHref?: (id: string) => string }) {
+  const { Link } = useEligibilityLinks();
+  const side = fixture.homeTeam.name === teamName ? 'home' : 'away';
+  const opp = side === 'home' ? fixture.awayTeam : fixture.homeTeam;
+  const winner = results ? fixtureWinner(fixture) : null;
+  const draw = results && winner === null && fixture.homeTeam.score !== '' && fixture.awayTeam.score !== '';
+  const outcome = draw ? 'D' : winner === side ? 'W' : winner === null ? '' : 'L';
+  const note = fixtureNote(fixture);
+  const when = fixture.round || fixtureDate(fixture.dateTime);
+  return (
+    <li className="ec-compact-result">
+      {results ? (
+        <span className={`ec-result-mark ec-result-mark--${outcome ? outcome.toLowerCase() : 'none'}`} aria-label={outcome === 'W' ? 'Win' : outcome === 'L' ? 'Loss' : outcome === 'D' ? 'Draw' : 'Result'}>
+          {outcome || '–'}
+        </span>
+      ) : (
+        <span className="ec-result-mark ec-result-mark--none" aria-hidden="true">vs</span>
+      )}
+      {results ? (
+        <span className="ec-compact-score">{fixture.homeTeam.score}–{fixture.awayTeam.score}</span>
+      ) : (
+        <span className="ec-compact-score ec-muted">{when}</span>
+      )}
+      <span className="ec-compact-opp">
+        <TeamName name={opp.name} clubs={clubs} clubHref={clubHref} />
+      </span>
+      {results && when ? <span className="ec-muted ec-small ec-compact-when">{when}</span> : null}
+      {note ? <span className="ec-muted ec-small">{note}</span> : null}
+      {results ? (
+        matchHref ? (
+          <Link href={matchHref(fixture.id)} className="ec-small ec-compact-link">Match</Link>
+        ) : (
+          <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer" className="ec-small ec-compact-link">Match</a>
+        )
+      ) : null}
+    </li>
+  );
+}
+
 /** A club's standings and recent games, one section per side/competition, for the top of a team page. */
 export function ClubCompetitionSummary({ entries, competitionHref, clubHref, matchHref }: ClubCompetitionSummaryProps) {
   const { Link, routes } = useEligibilityLinks();
   if (entries.length === 0) return null;
   return (
-    <section className="ec-stack" aria-label="Standings and recent results">
-      {entries.map((entry) => {
-        const hrefFn = competitionHref ?? routes.competition;
-        const href = hrefFn ? hrefFn(entry.competitionId) : undefined;
-        const links = { clubs: entry.clubs, clubHref, crests: entry.crests };
-        const standing = entry.standing;
-        return (
-          <section key={`${entry.competitionId}-${entry.teamName}`} className="ec-card ec-stack">
-            <div className="ec-row ec-spread">
-              <div>
-                <p className="ec-muted ec-small" style={{ margin: 0 }}>{entry.sideLabel} · {entry.teamName}</p>
-                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-                  {href ? <Link href={href}>{competitionLabel(entry.competitionName)}</Link> : competitionLabel(entry.competitionName)}
-                </h2>
+    <section className="ec-card ec-club-comps" aria-label="Standings and recent results">
+      <div className="ec-row ec-spread" style={{ marginBottom: 12 }}>
+        <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Competitions</h2>
+      </div>
+      <div className="ec-club-comps-grid">
+        {entries.map((entry) => {
+          const hrefFn = competitionHref ?? routes.competition;
+          const href = hrefFn ? hrefFn(entry.competitionId) : undefined;
+          const links = { clubs: entry.clubs, clubHref, crests: entry.crests };
+          const standing = entry.standing;
+          return (
+            <section key={`${entry.competitionId}-${entry.teamName}`} className="ec-club-comp">
+              <div className="ec-club-comp-head">
+                <div>
+                  <p className="ec-muted ec-small" style={{ margin: 0 }}>{entry.sideLabel}</p>
+                  <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                    {href ? <Link href={href}>{competitionLabel(entry.competitionName)}</Link> : competitionLabel(entry.competitionName)}
+                  </h3>
+                </div>
+                {href ? <Link href={href} className="ec-small">Standings</Link> : null}
               </div>
-              {href ? <Link href={href} className="ec-small">Full standings</Link> : null}
-            </div>
 
-            {standing ? (
-              <p style={{ margin: 0 }}>
-                <strong>{ordinal(standing.rank)}</strong>{standing.pool && standing.pool !== 'pool-default' ? ` in ${standing.pool}` : ''}
-                <span className="ec-muted">
-                  {' · '}{standing.totalMatchPoints} pts · {standing.matchesWon}W-{standing.matchesLost}L-{standing.matchesDrawn}D
-                  {standing.pointsDifference !== 0 ? ` · PD ${standing.pointsDifference > 0 ? '+' : ''}${standing.pointsDifference}` : ''}
-                </span>
-              </p>
-            ) : (
-              <p className="ec-muted" style={{ margin: 0 }}>No standings table published for this competition.</p>
-            )}
+              {standing ? (
+                <p className="ec-club-comp-standing">
+                  <strong>{ordinal(standing.rank)}</strong>{standing.pool && standing.pool !== 'pool-default' ? <span className="ec-muted"> in {standing.pool}</span> : null}
+                  <span className="ec-muted"> · {standing.totalMatchPoints} pts · {standing.matchesWon}-{standing.matchesLost}-{standing.matchesDrawn}</span>
+                  {standing.pointsDifference !== 0 ? <span className="ec-muted"> · PD {standing.pointsDifference > 0 ? '+' : ''}{standing.pointsDifference}</span> : null}
+                </p>
+              ) : (
+                <p className="ec-muted ec-small" style={{ margin: 0 }}>No standings table published.</p>
+              )}
 
-            {entry.recentResults.length > 0 && (
-              <div className="ec-stack" style={{ gap: 8 }}>
-                <h3 className="ec-small ec-muted" style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '.04em' }}>Recent results</h3>
-                <ul className="ec-scoreboard">
+              {entry.recentResults.length > 0 && (
+                <ul className="ec-compact-results" aria-label="Recent results">
                   {entry.recentResults.map((fixture) => (
-                    <ScoreCard key={fixture.id} fixture={fixture} results matchHref={matchHref} {...links} />
+                    <CompactFixture key={fixture.id} fixture={fixture} teamName={entry.teamName} results matchHref={matchHref} {...links} />
                   ))}
                 </ul>
-              </div>
-            )}
+              )}
 
-            {entry.upcomingFixtures.length > 0 && (
-              <div className="ec-stack" style={{ gap: 8 }}>
-                <h3 className="ec-small ec-muted" style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '.04em' }}>Next fixture</h3>
-                <ul className="ec-scoreboard">
+              {entry.upcomingFixtures.length > 0 && (
+                <ul className="ec-compact-results" aria-label="Next fixture">
                   {entry.upcomingFixtures.map((fixture) => (
-                    <ScoreCard key={fixture.id} fixture={fixture} results={false} matchHref={matchHref} {...links} />
+                    <CompactFixture key={fixture.id} fixture={fixture} teamName={entry.teamName} results={false} matchHref={matchHref} {...links} />
                   ))}
                 </ul>
-              </div>
-            )}
-          </section>
-        );
-      })}
+              )}
+            </section>
+          );
+        })}
+      </div>
     </section>
   );
 }
