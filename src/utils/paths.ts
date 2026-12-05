@@ -62,6 +62,33 @@ export const legacyRedirect = (pathname: string, search: string): string | null 
 /** A Locked Season's stats, built as a page of its own; with no season, every season's. */
 export const statsPath = (slug: string): string => (slug ? `/stats/${slug}` : '/stats');
 
+/** A season's competitions: the current season's with no slug, a Locked Season's with its. */
+export const competitionsPath = (slug = ''): string =>
+  slug ? `/competitions/${encodeURIComponent(slug)}` : '/competitions';
+
+/** One competition's standings, results and fixtures, by its CMS id, whatever its season. */
+export const competitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
+
+/** One played match's page: its score, team sheets and events, under its competition. */
+export const matchPath = (competitionId: string, fixtureId: string): string =>
+  `${competitionPath(competitionId)}/${encodeURIComponent(fixtureId)}`;
+
+/** The query parameters of a match page's event filters: the kind of event and the side.
+ *  Left out at their defaults (every event, both sides). */
+export const MATCH_EVENTS_PARAM = 'events';
+export const MATCH_SIDE_PARAM = 'side';
+
+/** The query parameters of the competition pages: the competition directory's filter text,
+ *  and a competition's open tab. Left out at their defaults. */
+export const COMPETITION_FILTER_PARAM = 'q';
+export const COMPETITION_TAB_PARAM = 'tab';
+
+/** A competition page's tab, as a link: the default tab is the page's own path. */
+export const competitionTabHref = (id: string, tab: string, defaultTab: string): string =>
+  tab === defaultTab
+    ? pageHref(competitionPath(id))
+    : `${pageHref(competitionPath(id))}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
+
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';
 export const ISSUES_URL = `${REPO_URL}/issues`;
@@ -98,5 +125,7 @@ export const routes: EligibilityRoutes = {
   club: clubPath,
   player: playerPath,
   methodology: () => '/methodology',
+  // An anchor in the competition directory, so with the trailing slash (see pageHref).
+  competition: (id) => pageHref(competitionPath(id)),
   reportProblem: reportProblemUrl,
 };

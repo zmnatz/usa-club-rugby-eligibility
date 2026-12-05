@@ -161,7 +161,7 @@ A correction in Rugby Xplorer clears these gaps. They don't catch everything, so
 
 The [unreported games](/unreported) page lists this season's games whose record still needs chasing, so a union or club can follow up. A game is listed once more than 14 days have passed since kickoff, the leeway for entering a result, and it has one of these:
 
-- **No result:** the fixture still has no score. Cancelled and postponed fixtures and byes aren't listed.
+- **No result:** the fixture still has no score. Canceled and postponed fixtures and byes aren't listed.
 - **No lineup:** a result is entered but a side has no players listed.
 - **No substitutions:** a result is entered and a side listed more than 15 players, starters and substitutes, but none of its substitutes is recorded coming on. A side that listed 15 or fewer had no substitute to bring on, so it isn't listed, though the report beside a club's verdicts still flags it if it listed any substitutes. This is a flag to check, not a proven error: a side can use none of its substitutes.
 - **Sub on not recorded:** a result is entered and the timeline names a player off in a substitution but no player on. Unlike no substitutions, this is listed however many players the side rostered and even if other substitutes are recorded coming on.
@@ -169,6 +169,14 @@ The [unreported games](/unreported) page lists this season's games whose record 
 Forfeits aren't listed at all, as the forfeit is the result. When both sides of a game have a gap, its row lists both. A lineup or substitution gap is only known for a side of a club listed here, so an opponent that isn't one shows no gap. Only Qualifying Matches with at least one side the report assesses are listed, so friendlies, 7s, crossovers, Men's Division IV and Women's Division III aren't, and nor are past seasons, which are locked. The list is worked out each night when the site is built.
 
 **Contact details.** Rugby Xplorer's CMS holds a club's contact email and website, but looks a club up only by the short name in its Rugby Xplorer address, and the match record names clubs only by their number. Until those can be matched, no contact details are shown: a club's page here, and the match in Rugby Xplorer linked from the date, are the way to find it.
+
+## Standings and results
+
+The [standings and results](/competitions) pages show every competition in the fixture lists, this season and in past seasons: its table, its results and the fixtures still to play. They don't affect eligibility.
+
+**The table is Rugby Xplorer's own.** Each union sets its competition's points system, which bonus points it gives, what a forfeit scores and any points it adds or takes away, and none of that is in the match record. So each night we load each competition's table from Rugby Xplorer (`compLadder`, up to 50 competitions in one request) and show it as it is, rather than working out a table of our own that could disagree with the official one. A competition with no table, such as a 7s tournament, shows its results only.
+
+**Results and fixtures** are the fixture lists above. A result is a fixture with a score whose date has passed, and a forfeit is marked as one, by the definition under [The rules applied](#the-rules-applied). They show as a scoreboard, a card per game grouped by day. Crests are the ones on the competition's table, so a competition with no table shows teams' initials. Each result opens a page of its own with the score, both team sheets and the match events from the match record. The record doesn't say which team an event is for, so an event is put on the team whose sheet has the player it names; a withheld name or a penalty try is put on neither. A substitute is shown as coming on the same way the eligibility count decides it. Like everything here, they are as of the last nightly update, and a past season's table, once archived, isn't read again.
 
 ## How the data stays current
 

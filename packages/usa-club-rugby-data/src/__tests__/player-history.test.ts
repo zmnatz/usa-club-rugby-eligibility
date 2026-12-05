@@ -460,7 +460,7 @@ describe('fetchMatches', () => {
 });
 
 describe('isNameWithheld', () => {
-  it.each(['Name Withheld', 'name withheld', ' Name  Withheld '])('recognises %j', (name) => {
+  it.each(['Name Withheld', 'name withheld', ' Name  Withheld '])('recognizes %j', (name) => {
     expect(isNameWithheld(name)).toBe(true);
   });
 
@@ -469,7 +469,7 @@ describe('isNameWithheld', () => {
   });
 });
 
-describe('fetching match centres in batches', () => {
+describe('fetching match centers in batches', () => {
   const fixtureFor = (id: string) => ({ id, compId: `comp-${id}`, season: '2026/2027', sourceType: '2' });
   const part = (id: string) => ({
     getFixtureItem: {

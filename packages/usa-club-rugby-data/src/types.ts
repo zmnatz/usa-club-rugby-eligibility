@@ -31,7 +31,7 @@ export interface PlayerRow {
   rounds: Record<string, string>;
 }
 
-/** One of a club's teams, e.g. "Rocky Gorge MD1" labelled "D1". */
+/** One of a club's teams, e.g. "Rocky Gorge MD1" labeled "D1". */
 export interface Side {
   teamName: string;
   label: string;

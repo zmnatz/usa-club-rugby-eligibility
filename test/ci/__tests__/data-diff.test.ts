@@ -100,6 +100,21 @@ describe('diffPublished', () => {
     expect(diffPublished(dir(), head).clubListChanged).toBe(true);
   });
 
+  it('reports a ladder that changed with no fixture changing', () => {
+    const competition = (points: number) => ({
+      id: 'c1',
+      name: 'League',
+      season: '2026/2027',
+      ladder: { id: 'ladder-c1', hasPools: false, ladderPools: [{ id: 'p', poolName: 'pool-default', teams: [{ name: 'Nova', totalMatchPoints: points }] }] },
+      fixtures: [fixture('f1')],
+    });
+    const base = dir({ 'competitions/c1.json': competition(10) });
+    expect(diffPublished(base, dir({ 'competitions/c1.json': competition(10) })).unchanged).toBe(true);
+    const diff = diffPublished(base, dir({ 'competitions/c1.json': competition(5) }));
+    expect(diff).toMatchObject({ unchanged: false, ladders: ['League (2026/2027)'] });
+    expect(comment(base, dir({ 'competitions/c1.json': competition(5) }))).toContain('1 ladder changed');
+  });
+
   it('reports changed and added Locked Seasons', () => {
     const seasonFile = (slug: string) => ({
       season: '2025/2026',

@@ -61,6 +61,14 @@ A team in a Locked Season that can't be assessed: a round or one-off entry, a te
 **Waiver Required**:
 A player in a Locked Season who played for more than one club that season. Shown only at the last club they played for, with their other clubs' games listed but not counted.
 
+**Competition**:
+A league, playoff or tournament in Rugby Xplorer, with its own CMS id each season ("Capital Men D3" is a new competition every year). Every one in the fixture lists has a page of its own, with its Ladder, results and fixtures.
+_Avoid_: league (for the page), division (a division is a side's level, not a competition)
+
+**Ladder**:
+A Competition's table as Rugby Xplorer publishes it, under that competition's own points system. Archived as it is, never calculated here.
+_Avoid_: standings (fine on a page, but the data is the ladder)
+
 **Forfeit**:
 A game one side didn't play: marked Forfeit in Rugby Xplorer, or entered as a result where one side scored nothing and every score was a penalty try, at least three of them. It counts for the winning side's rostered players and no one else (Reg 3.4(h)).
 

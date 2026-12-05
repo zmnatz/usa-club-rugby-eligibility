@@ -37,6 +37,9 @@ export default function App({ Component, pageProps }: AppProps) {
               <summary>Menu</summary>
               <ul>
                 <li>
+                  <PageLink href="/competitions">Standings and results</PageLink>
+                </li>
+                <li>
                   <PageLink href="/unreported">Unreported games</PageLink>
                 </li>
                 <li>

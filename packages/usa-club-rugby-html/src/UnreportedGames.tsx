@@ -34,8 +34,8 @@ export interface UnreportedGamesProps {
   onFiltersChange?: (filters: UnreportedFilters) => void;
 }
 
-/** The colour of the most serious gap a reason names a side for, or null when none does.
- *  The reason toggles wear the same colours, so they are the key. */
+/** The color of the most serious gap a reason names a side for, or null when none does.
+ *  The reason toggles wear the same colors, so they are the key. */
 const sideTone = (game: UnreportedGame, side: UnreportedSide) => unreportedSideTone(game, side.teamName);
 
 function Side({ side }: { side: UnreportedSide }) {
@@ -87,7 +87,7 @@ function GameRow({ game, showCompetition }: { game: UnreportedGame; showCompetit
 
 /** One table of games. Every table in the list shares its column widths. Without the
  *  grouping, it names each game's competition. On a narrow screen each game stacks into a
- *  card, its cells labelled from `data-label` (`ec-table-stack`). */
+ *  card, its cells labeled from `data-label` (`ec-table-stack`). */
 function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showCompetition: boolean }) {
   return (
     <div className="ec-table-wrap">

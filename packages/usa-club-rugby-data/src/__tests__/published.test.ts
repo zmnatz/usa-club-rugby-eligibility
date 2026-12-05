@@ -307,3 +307,40 @@ describe('httpReader', () => {
     expect(requested).toEqual(['https://example.test/data/index.json']);
   });
 });
+
+describe('competitions', () => {
+  const competition = {
+    id: 'c1',
+    name: 'Capital Men D1',
+    season: '2026/2027',
+    slug: '2026-27',
+    current: true,
+    ladder: null,
+    fixtures: [],
+    clubs: {},
+  };
+  const list = {
+    seasons: [
+      {
+        season: '2026/2027',
+        slug: '2026-27',
+        current: true,
+        competitions: [{ id: 'c1', name: 'Capital Men D1', teams: 0, results: 0, fixtures: 0, hasLadder: false }],
+      },
+    ],
+  };
+
+  it('lists none in data published before competitions were', async () => {
+    const client = createPublishedClient({ read: memoryReader(files) });
+    expect(await client.competitions()).toEqual([]);
+    expect(await client.competition('c1')).toBeNull();
+  });
+
+  it('reads a listed competition, and only a listed one', async () => {
+    const { read, requested } = reader({ ...files, 'competitions.json': list, 'competitions/c1.json': competition });
+    const client = createPublishedClient({ read });
+    expect(await client.competition('c1')).toEqual(competition);
+    expect(await client.competition('../index')).toBeNull();
+    expect(requested).toEqual(['competitions.json', 'competitions/c1.json']);
+  });
+});

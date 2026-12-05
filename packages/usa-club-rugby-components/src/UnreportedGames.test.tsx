@@ -4,9 +4,9 @@ import type { UnreportedGame } from '@zmnatz/usa-club-rugby-data';
 import { EligibilityLinksProvider, type EligibilityRoutes } from './links.tsx';
 import { type UnreportedFilters, UnreportedGames } from './UnreportedGames.tsx';
 
-// The same behaviour as the HTML package's list, through MUI's controls: the division is a
+// The same behavior as the HTML package's list, through MUI's controls: the division is a
 // select, the competition an Autocomplete, the reasons toggle buttons and the groups
-// accordions. Colours are the theme's; each flagged cell carries its tone as `data-tone`.
+// accordions. Colors are the theme's; each flagged cell carries its tone as `data-tone`.
 
 const routes: EligibilityRoutes = {
   club: (key) => `/teams/${key}.html`,
@@ -198,7 +198,7 @@ describe('UnreportedGames', () => {
     expect(within(second).getAllByRole('cell')[1].textContent).toBe('Capital Men D3');
   });
 
-  it('colours each reason, its toggle and the side it names by the rule, the more serious gap winning', () => {
+  it('colors each reason, its toggle and the side it names by the rule, the more serious gap winning', () => {
     renderGames([
       {
         ...game,

@@ -61,7 +61,7 @@ export interface UnreportedGamesProps {
   onFiltersChange?: (filters: UnreportedFilters) => void;
 }
 
-/** A cell flagged in a reason's colour: the theme's, so it follows the host's palette. The
+/** A cell flagged in a reason's color: the theme's, so it follows the host's palette. The
  *  tone is also on the cell as `data-tone`. */
 const flagged = (tone: UnreportedTone | null) =>
   tone ? { borderLeft: 4, borderLeftColor: `${tone}.main`, borderLeftStyle: 'solid' } : undefined;

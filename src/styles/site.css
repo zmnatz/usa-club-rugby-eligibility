@@ -1,5 +1,5 @@
 /* The site's own chrome and prose: plain CSS on the component package's --ec-* variables,
- * which carry both colour schemes. Imported once, from _app, after the package's styles. */
+ * which carry both color schemes. Imported once, from _app, after the package's styles. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: light dark; }

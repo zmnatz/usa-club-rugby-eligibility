@@ -1,6 +1,16 @@
 export { EligibilityStatusChip, type EligibilityStatusChipProps, WaiverChip } from './EligibilityStatusChip.tsx';
 export { ClubDirectory, type ClubDirectoryProps } from './ClubDirectory.tsx';
 export {
+  ClubCompetitionSummary,
+  type ClubCompetitionSummaryProps,
+  CompetitionDirectory,
+  type CompetitionDirectoryProps,
+  CompetitionFixtures,
+  type CompetitionFixturesProps,
+  CompetitionStandings,
+  type CompetitionStandingsProps,
+} from './Competitions.tsx';
+export {
   type EligibilityLinks,
   EligibilityLinksProvider,
   type EligibilityLinksProviderProps,
@@ -15,6 +25,7 @@ export {
 } from './PlayerDetail.tsx';
 export { ClubEligibilityReport, type ClubEligibilityReportProps } from './ClubEligibilityReport.tsx';
 export { EligibilityReportView, type EligibilityReportViewProps } from './EligibilityReportView.tsx';
+export { MatchCenter, type MatchCenterProps } from './MatchCenter.tsx';
 export { MatchParticipationReport, type MatchParticipationReportProps } from './MatchParticipationReport.tsx';
 export { ReportProblemNote, type ReportProblemNoteProps } from './ReportProblemNote.tsx';
 export { SeasonRules, type SeasonRulesProps } from './SeasonRules.tsx';
