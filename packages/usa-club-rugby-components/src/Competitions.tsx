@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Avatar,
   Box,
   Card,
@@ -454,9 +457,14 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
   const { Link, routes } = useEligibilityLinks();
   if (entries.length === 0) return null;
   return (
-    <Card component="section" variant="outlined" aria-label="Standings and recent results">
-      <CardContent>
-        <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>Competitions</Typography>
+    <Accordion component="section" defaultExpanded disableGutters variant="outlined" aria-label="Standings and recent results">
+      <AccordionSummary expandIcon={<Typography color="text.secondary" sx={{ fontSize: '1rem', lineHeight: 1 }}>▾</Typography>}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline', width: '100%', pr: 1 }}>
+          <Typography variant="h6" component="h2">Competitions</Typography>
+          <Typography variant="body2" color="text.secondary">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</Typography>
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 2 }}>
           {entries.map((entry) => {
             const hrefFn = competitionHref ?? routes.competition;
@@ -504,7 +512,7 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
             );
           })}
         </Box>
-      </CardContent>
-    </Card>
+      </AccordionDetails>
+    </Accordion>
   );
 }

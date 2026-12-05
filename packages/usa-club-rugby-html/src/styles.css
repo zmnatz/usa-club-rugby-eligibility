@@ -505,3 +505,22 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
   margin-left: auto;
   flex: 0 0 auto;
 }
+.ec-club-comps-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.ec-club-comps-summary::-webkit-details-marker { display: none; }
+.ec-club-comps-summary::before {
+  content: '▸';
+  color: var(--ec-muted, #6b7280);
+  font-size: 0.9rem;
+  flex: 0 0 auto;
+  margin-right: 4px;
+}
+details[open] > .ec-club-comps-summary::before { content: '▾'; }
+.ec-club-comps-summary > h2 { flex: 1 1 auto; }
+.ec-club-comps > details[open] > .ec-club-comps-grid { margin-top: 12px; }
