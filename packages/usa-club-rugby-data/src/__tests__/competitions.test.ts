@@ -6,10 +6,13 @@ import {
   fixtureNote,
   fixtureScore,
   fixtureWinner,
+  groupFixturesByDay,
   ladderColumns,
+  ladderCrests,
   ladderPools,
   poolTitle,
   splitFixtures,
+  teamInitials,
 } from '../competitions.ts';
 import type { FeedFixture } from '../feeds.ts';
 import type { CompLadder, LadderTeam } from '../ladders.ts';
@@ -172,5 +175,37 @@ describe('filterCompetitions', () => {
     expect(filterCompetitions(list, 'capital')).toEqual([list[0]]);
     expect(filterCompetitions(list, '2027')).toEqual([]);
     expect(filterCompetitions(list, ' ')).toEqual(list);
+  });
+});
+
+describe('a scoreboard', () => {
+  it('groups fixtures by their UTC day in the order given, with their rounds', () => {
+    const days = groupFixturesByDay([
+      fixture('a', { dateTime: '2025-10-25T23:30:00Z', round: 'Round 7' }),
+      fixture('b', { dateTime: '2025-10-25T15:00:00Z', round: 'Round 7' }),
+      fixture('c', { dateTime: '2025-10-18T15:00:00Z', round: 'Round 6' }),
+    ]);
+    expect(days.map((day) => [day.day, day.fixtures.map((item) => item.id), day.rounds])).toEqual([
+      ['2025-10-25', ['a', 'b'], ['Round 7']],
+      ['2025-10-18', ['c'], ['Round 6']],
+    ]);
+    expect(days[0]).toMatchObject({ label: 'Saturday, October 25, 2025', short: 'Sat, Oct 25' });
+  });
+
+  it("takes each team's crest from the ladder, leaving out the placeholder", () => {
+    const crests = ladderCrests(
+      ladder([
+        team('NOVA MD1', 1, { crest: 'https://cdn/ru/team/91262.png' }),
+        team('Potomac MD1', 2, { crest: 'https://cdn/NonVideo/placeholder.png' }),
+      ]),
+    );
+    expect(crests).toEqual({ 'NOVA MD1': 'https://cdn/ru/team/91262.png' });
+    expect(ladderCrests(null)).toEqual({});
+  });
+
+  it('stands initials in for a crest', () => {
+    expect(teamInitials('Rocky Gorge MD1')).toBe('RGM');
+    expect(teamInitials('NOVA')).toBe('N');
+    expect(teamInitials('')).toBe('?');
   });
 });

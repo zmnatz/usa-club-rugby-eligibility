@@ -5,13 +5,13 @@ import {
   type FeedFixture,
   filterCompetitions,
   fixtureNote,
-  fixtureScore,
   fixtureWinner,
-  formatDate,
+  groupFixturesByDay,
   ladderColumns,
   ladderPools,
   matchUrl,
   poolTitle,
+  teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
 import { useState } from 'react';
 import { useEligibilityLinks } from './links.tsx';
@@ -101,13 +101,31 @@ interface TeamLinks {
   clubs: Record<string, string>;
   /** Where a club links, when not the host's club route: a past season's pages. */
   clubHref?: (clubKey: string) => string;
+  /** Each team's crest, by team name: `ladderCrests` gives them from the competition's
+   *  ladder. A team without one shows its initials. */
+  crests?: Record<string, string>;
 }
 
 /** A team's name, linking to its club's page where it has one. */
-function TeamName({ name, clubs, clubHref }: TeamLinks & { name: string }) {
+function TeamName({ name, clubs, clubHref }: Pick<TeamLinks, 'clubs' | 'clubHref'> & { name: string }) {
   const { Link, routes } = useEligibilityLinks();
   const key = clubs[name];
   return key ? <Link href={(clubHref ?? routes.club)(key)}>{name}</Link> : name;
+}
+
+/** A team's crest, or its initials when it has none or the image won't load. Decorative:
+ *  the team's name is always beside it. */
+function TeamCrest({ name, crests, size = 'small' }: { name: string; crests?: Record<string, string>; size?: 'small' | 'large' }) {
+  const [failed, setFailed] = useState(false);
+  const src = crests?.[name];
+  const className = `ec-crest ec-crest--${size}`;
+  return src && !failed ? (
+    <img className={className} src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+  ) : (
+    <span className={`${className} ec-crest--initials`} aria-hidden="true">
+      {teamInitials(name)}
+    </span>
+  );
 }
 
 export interface CompetitionStandingsProps extends TeamLinks {
@@ -117,7 +135,7 @@ export interface CompetitionStandingsProps extends TeamLinks {
 
 /** A competition's table, one per pool, as Rugby Xplorer publishes it. On a narrow screen
  *  each table scrolls sideways with the team held at the left (`ec-table-sticky`). */
-export function CompetitionStandings({ ladder, clubs, clubHref }: CompetitionStandingsProps) {
+export function CompetitionStandings({ ladder, clubs, clubHref, crests }: CompetitionStandingsProps) {
   const pools = ladderPools(ladder);
   if (pools.length === 0) {
     return (
@@ -150,7 +168,11 @@ export function CompetitionStandings({ ladder, clubs, clubHref }: CompetitionSta
                   {pool.teams.map((team) => (
                     <tr key={team.id || team.name}>
                       <th scope="row">
-                        <span className="ec-muted">{team.position}</span> <TeamName name={team.name} clubs={clubs} clubHref={clubHref} />
+                        <span className="ec-ladder-team">
+                          <span className="ec-muted ec-ladder-position">{team.position}</span>
+                          <TeamCrest name={team.name} crests={crests} />
+                          <TeamName name={team.name} clubs={clubs} clubHref={clubHref} />
+                        </span>
                       </th>
                       {columns.map((column) => (
                         <td key={column.field} className={column.field === 'totalMatchPoints' ? 'ec-num ec-strong' : 'ec-num'}>
@@ -177,13 +199,50 @@ export interface CompetitionFixturesProps extends TeamLinks {
   /** The fixtures to list, in the order to show them: `splitFixtures` gives results newest
    *  first and fixtures still to play soonest first. */
   fixtures: FeedFixture[];
-  /** Results show a score linking to the match report; fixtures to play, none. */
+  /** Results show each side's score and link to the match report; fixtures to play, none. */
   kind: 'results' | 'fixtures';
 }
 
-/** A competition's results or fixtures, one row each. On a narrow screen each stacks into a
- *  card, its cells labelled from `data-label` (`ec-table-stack`). */
-export function CompetitionFixtures({ fixtures, kind, clubs, clubHref }: CompetitionFixturesProps) {
+/** One game on the scoreboard: each side on its own row, crest, name and score, with the
+ *  winner's row strong and the loser's muted. */
+function ScoreCard({ fixture, results, ...links }: TeamLinks & { fixture: FeedFixture; results: boolean }) {
+  const winner = results ? fixtureWinner(fixture) : null;
+  const note = fixtureNote(fixture);
+  const row = (which: 'home' | 'away') => {
+    const team = which === 'home' ? fixture.homeTeam : fixture.awayTeam;
+    const outcome = winner === null ? '' : winner === which ? ' ec-score-row--won' : ' ec-score-row--lost';
+    return (
+      <div className={`ec-score-row${outcome}`}>
+        <TeamCrest name={team.name} crests={links.crests} size="large" />
+        <span className="ec-score-team">
+          <TeamName name={team.name} clubs={links.clubs} clubHref={links.clubHref} />
+        </span>
+        {results && <span className="ec-score">{team.score}</span>}
+      </div>
+    );
+  };
+  return (
+    <li className="ec-score-card">
+      {row('home')}
+      {row('away')}
+      {(note || results) && (
+        <div className="ec-score-foot ec-small">
+          <span className="ec-muted">{note ?? ''}</span>
+          {results && (
+            <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
+              Match report<span className="ec-sr"> (opens Rugby Xplorer)</span>
+            </a>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** A competition's results or fixtures as a scoreboard: a card per game, grouped by day,
+ *  with a jump link to each day when there are several. Cards wrap into as many columns as
+ *  fit, one on a phone. */
+export function CompetitionFixtures({ fixtures, kind, ...links }: CompetitionFixturesProps) {
   if (fixtures.length === 0) {
     return (
       <section className="ec-card">
@@ -192,54 +251,35 @@ export function CompetitionFixtures({ fixtures, kind, clubs, clubHref }: Competi
     );
   }
   const results = kind === 'results';
-  // A note column only when a fixture has one: a forfeit, or a fixture called off.
-  const notes = fixtures.some((fixture) => fixtureNote(fixture) !== null);
+  const days = groupFixturesByDay(fixtures);
+  const id = (day: string) => `ec-${kind}-${day}`;
   return (
-    <section className="ec-card">
-      <div className="ec-table-wrap">
-        <table className="ec-table ec-table-stack" aria-label={results ? 'Results' : 'Fixtures'}>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Round</th>
-              <th>Home</th>
-              {results && <th className="ec-center">Score</th>}
-              <th>Away</th>
-              {notes && <th>Note</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {fixtures.map((fixture) => {
-              const winner = results ? fixtureWinner(fixture) : null;
-              const side = (which: 'home' | 'away') => {
-                const team = which === 'home' ? fixture.homeTeam : fixture.awayTeam;
-                return (
-                  <td data-label={which === 'home' ? 'Home' : 'Away'} className={winner === which ? 'ec-strong' : undefined}>
-                    <TeamName name={team.name} clubs={clubs} clubHref={clubHref} />
-                  </td>
-                );
-              };
-              return (
-                <tr key={fixture.id}>
-                  <td data-label="Date">{formatDate(fixture.dateTime)}</td>
-                  <td data-label="Round">{fixture.round}</td>
-                  {side('home')}
-                  {results && (
-                    <td data-label="Score" className="ec-center">
-                      <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
-                        {fixtureScore(fixture)}
-                      </a>
-                    </td>
-                  )}
-                  {side('away')}
-                  {notes && <td data-label="Note">{fixtureNote(fixture) ?? ''}</td>}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {results && <span className="ec-caption ec-muted">Each score links to the match in Rugby Xplorer.</span>}
+    <section className="ec-stack" aria-label={results ? 'Results' : 'Fixtures'}>
+      {days.length > 1 && (
+        <nav className="ec-day-chips" aria-label="Jump to a day">
+          {days.map((day) => (
+            <a key={day.day} href={`#${id(day.day)}`} className="ec-chip">
+              {day.short}
+            </a>
+          ))}
+        </nav>
+      )}
+      {days.map((day) => (
+        <section key={day.day} id={id(day.day)} className="ec-day" aria-labelledby={`${id(day.day)}-title`}>
+          <h3 id={`${id(day.day)}-title`} className="ec-day-title">
+            {day.label}
+            <span className="ec-muted ec-small">
+              {[...day.rounds, `${day.fixtures.length} ${day.fixtures.length === 1 ? 'game' : 'games'}`].join(' · ')}
+            </span>
+          </h3>
+          <ul className="ec-scoreboard">
+            {day.fixtures.map((fixture) => (
+              <ScoreCard key={fixture.id} fixture={fixture} results={results} {...links} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {results && <span className="ec-caption ec-muted">Dates are UTC. Each match report is in Rugby Xplorer.</span>}
     </section>
   );
 }

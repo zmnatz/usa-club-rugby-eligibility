@@ -211,3 +211,63 @@ export const defaultCompetitionTab = (ladder: CompLadder | null): CompetitionTab
 /** A tab from a URL's value: an unknown one, or none, is the default. */
 export const competitionTab = (value: unknown, ladder: CompLadder | null): CompetitionTab =>
   COMPETITION_TABS.some(([key]) => key === value) ? (value as CompetitionTab) : defaultCompetitionTab(ladder);
+
+/** Whether a crest is the CMS's generic placeholder, which most teams carry instead of a
+ *  logo: shown as initials rather than a wall of identical badges. */
+export const isPlaceholderCrest = (url: string | null | undefined): boolean => !!url && url.includes('/NonVideo/');
+
+/** Each team's crest in a ladder, by team name, leaving out the placeholder. A fixture
+ *  carries no crest, so a competition's scoreboard takes its teams' crests from here. */
+export function ladderCrests(ladder: CompLadder | null): Record<string, string> {
+  const crests: Record<string, string> = {};
+  for (const team of ladder?.ladderPools.flatMap((pool) => pool.teams) ?? []) {
+    if (team.crest && !isPlaceholderCrest(team.crest) && !crests[team.name]) crests[team.name] = team.crest;
+  }
+  return crests;
+}
+
+/** Up to three initials standing in for a team's crest, e.g. "Rocky Gorge MD1" as "RGM". */
+export function teamInitials(teamName: string): string {
+  const letters = teamName
+    .split(/\s+/)
+    .map((word) => word.replace(/[^A-Za-z]/g, '').charAt(0))
+    .join('')
+    .toUpperCase();
+  return letters.slice(0, 3) || '?';
+}
+
+/** One day of a scoreboard: its fixtures, and the rounds they're in. */
+export interface FixtureDay {
+  /** The day, e.g. "2025-10-25": a link target, unique in the list. */
+  day: string;
+  /** e.g. "Saturday, October 25, 2025". */
+  label: string;
+  /** e.g. "Sat, Oct 25", for a jump link. */
+  short: string;
+  rounds: string[];
+  fixtures: FeedFixture[];
+}
+
+/** Fixtures grouped by the day they're dated, in the order given: `splitFixtures` gives
+ *  results newest first and fixtures still to play soonest first. Days are UTC, as every
+ *  date here is, so the static page reads the same in every browser. */
+export function groupFixturesByDay(fixtures: FeedFixture[]): FixtureDay[] {
+  const days = new Map<string, FeedFixture[]>();
+  for (const fixture of fixtures) {
+    const day = new Date(fixture.dateTime).toISOString().slice(0, 10);
+    const list = days.get(day);
+    if (list) list.push(fixture);
+    else days.set(day, [fixture]);
+  }
+  return [...days].map(([day, list]) => {
+    const date = new Date(`${day}T12:00:00Z`);
+    const format = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
+    return {
+      day,
+      label: format({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+      short: format({ weekday: 'short', month: 'short', day: 'numeric' }),
+      rounds: [...new Set(list.map((fixture) => fixture.round).filter(Boolean))],
+      fixtures: list,
+    };
+  });
+}

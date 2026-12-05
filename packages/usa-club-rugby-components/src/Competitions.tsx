@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import {
+  Avatar,
+  Box,
   Card,
   CardContent,
+  Chip,
   Link as MuiLink,
   Stack,
   Table,
@@ -20,13 +23,13 @@ import {
   type FeedFixture,
   filterCompetitions,
   fixtureNote,
-  fixtureScore,
   fixtureWinner,
-  formatDate,
+  groupFixturesByDay,
   ladderColumns,
   ladderPools,
   matchUrl,
   poolTitle,
+  teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
 import { spreadRow } from './layout.ts';
 import { useEligibilityLinks } from './links.tsx';
@@ -117,18 +120,43 @@ interface TeamLinks {
   clubs: Record<string, string>;
   /** Where a club links, when not the host's club route: a past season's pages. */
   clubHref?: (clubKey: string) => string;
+  /** Each team's crest, by team name: `ladderCrests` gives them from the competition's
+   *  ladder. A team without one shows its initials. */
+  crests?: Record<string, string>;
 }
 
 /** A team's name, linking to its club's page where it has one. */
-function TeamName({ name, clubs, clubHref }: TeamLinks & { name: string }) {
+function TeamName({ name, clubs, clubHref }: Pick<TeamLinks, 'clubs' | 'clubHref'> & { name: string }) {
   const { Link, routes } = useEligibilityLinks();
   const key = clubs[name];
   return key ? (
-    <MuiLink component={Link} href={(clubHref ?? routes.club)(key)}>
+    <MuiLink component={Link} href={(clubHref ?? routes.club)(key)} color="inherit" underline="hover">
       {name}
     </MuiLink>
   ) : (
     name
+  );
+}
+
+/** A team's crest, or its initials when it has none or the image won't load. Decorative:
+ *  the team's name is always beside it. */
+function TeamCrest({ name, crests, size = 20 }: { name: string; crests?: Record<string, string>; size?: number }) {
+  return (
+    <Avatar
+      src={crests?.[name]}
+      alt=""
+      aria-hidden
+      slotProps={{ img: { loading: 'lazy', sx: { objectFit: 'contain' } } }}
+      sx={{
+        width: size,
+        height: size,
+        fontSize: size > 24 ? '0.75rem' : '0.6rem',
+        fontWeight: 600,
+        bgcolor: crests?.[name] ? 'transparent' : 'primary.main',
+      }}
+    >
+      {teamInitials(name)}
+    </Avatar>
   );
 }
 
@@ -141,7 +169,7 @@ export interface CompetitionStandingsProps extends TeamLinks {
 const stickyCell = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } as const;
 
 /** A competition's table, one per pool, as Rugby Xplorer publishes it. */
-export function CompetitionStandings({ ladder, clubs, clubHref }: CompetitionStandingsProps) {
+export function CompetitionStandings({ ladder, clubs, clubHref, crests }: CompetitionStandingsProps) {
   const pools = ladderPools(ladder);
   if (pools.length === 0) {
     return (
@@ -184,10 +212,15 @@ export function CompetitionStandings({ ladder, clubs, clubHref }: CompetitionSta
                       {pool.teams.map((team) => (
                         <TableRow key={team.id || team.name} hover>
                           <TableCell component="th" scope="row" sx={{ ...stickyCell, whiteSpace: 'nowrap' }}>
-                            <Typography component="span" variant="body2" color="text.secondary">
-                              {team.position}
-                            </Typography>{' '}
-                            <TeamName name={team.name} clubs={clubs} clubHref={clubHref} />
+                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                              <Typography component="span" variant="body2" color="text.secondary" sx={{ minWidth: '1.5ch', textAlign: 'right' }}>
+                                {team.position}
+                              </Typography>
+                              <TeamCrest name={team.name} crests={crests} />
+                              <span>
+                                <TeamName name={team.name} clubs={clubs} clubHref={clubHref} />
+                              </span>
+                            </Stack>
                           </TableCell>
                           {columns.map((column) => (
                             <TableCell
@@ -220,12 +253,63 @@ export interface CompetitionFixturesProps extends TeamLinks {
   /** The fixtures to list, in the order to show them: `splitFixtures` gives results newest
    *  first and fixtures still to play soonest first. */
   fixtures: FeedFixture[];
-  /** Results show a score linking to the match report; fixtures to play, none. */
+  /** Results show each side's score and link to the match report; fixtures to play, none. */
   kind: 'results' | 'fixtures';
 }
 
-/** A competition's results or fixtures, one row each. */
-export function CompetitionFixtures({ fixtures, kind, clubs, clubHref }: CompetitionFixturesProps) {
+/** One game on the scoreboard: each side on its own row, crest, name and score, with the
+ *  winner's row strong and the loser's muted. */
+function ScoreCard({ fixture, results, ...links }: TeamLinks & { fixture: FeedFixture; results: boolean }) {
+  const winner = results ? fixtureWinner(fixture) : null;
+  const note = fixtureNote(fixture);
+  const row = (which: 'home' | 'away') => {
+    const team = which === 'home' ? fixture.homeTeam : fixture.awayTeam;
+    return (
+      <Stack
+        direction="row"
+        spacing={1.25}
+        sx={{ alignItems: 'center', minWidth: 0, color: winner && winner !== which ? 'text.secondary' : 'text.primary' }}
+      >
+        <TeamCrest name={team.name} crests={links.crests} size={32} />
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: winner === which ? 600 : 400 }}>
+          <TeamName name={team.name} clubs={links.clubs} clubHref={links.clubHref} />
+        </Typography>
+        {results && (
+          <Typography component="span" sx={{ fontSize: '1.375rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {team.score}
+          </Typography>
+        )}
+      </Stack>
+    );
+  };
+  return (
+    <Card component="li" variant="outlined">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, '&:last-child': { pb: 1.5 } }}>
+        {row('home')}
+        {row('away')}
+        {(note || results) && (
+          <Stack
+            direction="row"
+            sx={{ justifyContent: 'space-between', pt: 0.75, borderTop: 1, borderColor: 'divider' }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {note ?? ''}
+            </Typography>
+            {results && (
+              <MuiLink variant="body2" href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
+                Match report
+              </MuiLink>
+            )}
+          </Stack>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A competition's results or fixtures as a scoreboard: a card per game, grouped by day,
+ *  with a jump link to each day when there are several. */
+export function CompetitionFixtures({ fixtures, kind, ...links }: CompetitionFixturesProps) {
   if (fixtures.length === 0) {
     return (
       <Card component="section">
@@ -238,61 +322,47 @@ export function CompetitionFixtures({ fixtures, kind, clubs, clubHref }: Competi
     );
   }
   const results = kind === 'results';
-  // A note column only when a fixture has one: a forfeit, or a fixture called off.
-  const notes = fixtures.some((fixture) => fixtureNote(fixture) !== null);
+  const days = groupFixturesByDay(fixtures);
+  const id = (day: string) => `ec-${kind}-${day}`;
   return (
-    <Card component="section">
-      <CardContent>
-        <TableContainer>
-          <Table size="small" aria-label={results ? 'Results' : 'Fixtures'}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Date</TableCell>
-                <TableCell>Round</TableCell>
-                <TableCell>Home</TableCell>
-                {results && <TableCell align="center">Score</TableCell>}
-                <TableCell>Away</TableCell>
-                {notes && <TableCell>Note</TableCell>}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {fixtures.map((fixture) => {
-                const winner = results ? fixtureWinner(fixture) : null;
-                const side = (which: 'home' | 'away') => (
-                  <TableCell sx={winner === which ? { fontWeight: 600 } : undefined}>
-                    <TeamName
-                      name={(which === 'home' ? fixture.homeTeam : fixture.awayTeam).name}
-                      clubs={clubs}
-                      clubHref={clubHref}
-                    />
-                  </TableCell>
-                );
-                return (
-                  <TableRow key={fixture.id} hover>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(fixture.dateTime)}</TableCell>
-                    <TableCell>{fixture.round}</TableCell>
-                    {side('home')}
-                    {results && (
-                      <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
-                        <MuiLink href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
-                          {fixtureScore(fixture)}
-                        </MuiLink>
-                      </TableCell>
-                    )}
-                    {side('away')}
-                    {notes && <TableCell>{fixtureNote(fixture) ?? ''}</TableCell>}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-        {results && (
-          <Typography variant="caption" color="text.secondary">
-            Each score links to the match in Rugby Xplorer.
+    <Stack component="section" spacing={2} aria-label={results ? 'Results' : 'Fixtures'}>
+      {days.length > 1 && (
+        <Stack component="nav" direction="row" useFlexGap spacing={0.75} sx={{ flexWrap: 'wrap' }} aria-label="Jump to a day">
+          {days.map((day) => (
+            <Chip key={day.day} component="a" href={`#${id(day.day)}`} clickable size="small" variant="outlined" label={day.short} />
+          ))}
+        </Stack>
+      )}
+      {days.map((day) => (
+        <Box component="section" key={day.day} id={id(day.day)} aria-labelledby={`${id(day.day)}-title`} sx={{ scrollMarginTop: 16 }}>
+          <Typography id={`${id(day.day)}-title`} variant="h6" component="h3" sx={{ mb: 1 }}>
+            {day.label}{' '}
+            <Typography component="span" variant="body2" color="text.secondary">
+              {[...day.rounds, `${day.fixtures.length} ${day.fixtures.length === 1 ? 'game' : 'games'}`].join(' · ')}
+            </Typography>
           </Typography>
-        )}
-      </CardContent>
-    </Card>
+          <Box
+            component="ul"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
+              gap: 1.5,
+              m: 0,
+              p: 0,
+              listStyle: 'none',
+            }}
+          >
+            {day.fixtures.map((fixture) => (
+              <ScoreCard key={fixture.id} fixture={fixture} results={results} {...links} />
+            ))}
+          </Box>
+        </Box>
+      ))}
+      {results && (
+        <Typography variant="caption" color="text.secondary">
+          Dates are UTC. Each match report is in Rugby Xplorer.
+        </Typography>
+      )}
+    </Stack>
   );
 }

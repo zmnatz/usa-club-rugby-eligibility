@@ -8,6 +8,7 @@ import {
   defaultCompetitionTab,
   type FeedFixture,
   formatDateTime,
+  ladderCrests,
   type PublishedCompetitionFile,
   splitFixtures,
 } from '@zmnatz/usa-club-rugby-data';
@@ -49,6 +50,8 @@ export default function CompetitionPage({ competition, results, upcoming, asOf }
   const clubHref = current ? undefined : (key: string) => seasonClubPath(slug, key);
   const label = competitionLabel(name);
   const counts: Record<string, number> = { results: results.length, fixtures: upcoming.length };
+  // A fixture carries no crest, so every tab takes its teams' crests from the ladder.
+  const crests = ladderCrests(ladder);
 
   return (
     <>
@@ -81,9 +84,9 @@ export default function CompetitionPage({ competition, results, upcoming, asOf }
           href: competitionTabHref(id, key, fallback),
         }))}
       >
-        {tab === 'standings' && <CompetitionStandings ladder={ladder} clubs={clubs} clubHref={clubHref} />}
-        {tab === 'results' && <CompetitionFixtures kind="results" fixtures={results} clubs={clubs} clubHref={clubHref} />}
-        {tab === 'fixtures' && <CompetitionFixtures kind="fixtures" fixtures={upcoming} clubs={clubs} clubHref={clubHref} />}
+        {tab === 'standings' && <CompetitionStandings ladder={ladder} clubs={clubs} clubHref={clubHref} crests={crests} />}
+        {tab === 'results' && <CompetitionFixtures kind="results" fixtures={results} clubs={clubs} clubHref={clubHref} crests={crests} />}
+        {tab === 'fixtures' && <CompetitionFixtures kind="fixtures" fixtures={upcoming} clubs={clubs} clubHref={clubHref} crests={crests} />}
       </Tabs>
     </>
   );

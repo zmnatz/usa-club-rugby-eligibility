@@ -114,19 +114,39 @@ const fixture = (id: string, overrides: Partial<FeedFixture> = {}): FeedFixture 
 });
 
 describe('CompetitionFixtures', () => {
-  it('shows each result with its score linking to the match, and notes a forfeit', () => {
-    withLinks(
-      <CompetitionFixtures
-        kind="results"
-        fixtures={[fixture('m1'), fixture('m2', { status: 'Forfeit', awayTeam: { name: 'Potomac MD1', score: '0' } })]}
-        clubs={{}}
-      />,
-    );
-    expect(screen.getByRole('link', { name: '24–17' }).getAttribute('href')).toContain('/match-centre/m1');
+  const results = [
+    fixture('m1'),
+    fixture('m2', { dateTime: '2026-09-24T15:00:00Z', status: 'Forfeit', awayTeam: { name: 'Potomac MD1', score: '0' } }),
+  ];
+
+  it("shows each result as a card, a row per side with its score, linking to the match", () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={results} clubs={{ 'NOVA MD1': 'nova' }} />);
+    const [first] = screen.getAllByRole('listitem');
+    expect(first.textContent).toContain('NOVA MD1');
+    expect(first.textContent).toContain('24');
+    expect(first.textContent).toContain('17');
+    expect(within(first).getByRole('link', { name: /Match report/ }).getAttribute('href')).toContain('/match-centre/m1');
+    expect(within(first).getByRole('link', { name: 'NOVA MD1' }).getAttribute('href')).toBe('/club/nova');
     expect(screen.getByText('Forfeit')).toBeTruthy();
   });
 
-  it('lists fixtures to play with no score, and no note column when none has one', () => {
+  it('groups the games by day, with a jump link to each', () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={results} clubs={{}} />);
+    expect(screen.getByRole('heading', { name: /Thursday, October 1, 2026/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Thursday, September 24, 2026/ })).toBeTruthy();
+    const jumps = within(screen.getByRole('navigation', { name: 'Jump to a day' })).getAllByRole('link');
+    expect(jumps.map((link) => link.getAttribute('href'))).toEqual(['#ec-results-2026-10-01', '#ec-results-2026-09-24']);
+  });
+
+  it("shows a team's crest from those given, and its initials without one", () => {
+    const { container } = withLinks(
+      <CompetitionFixtures kind="results" fixtures={[fixture('m1')]} clubs={{}} crests={{ 'NOVA MD1': 'https://cdn/91262.png' }} />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn/91262.png');
+    expect(screen.getByText('PM')).toBeTruthy();
+  });
+
+  it('lists fixtures to play with no score and no match link', () => {
     withLinks(
       <CompetitionFixtures
         kind="fixtures"
@@ -134,9 +154,9 @@ describe('CompetitionFixtures', () => {
         clubs={{}}
       />,
     );
-    const table = screen.getByRole('table', { name: 'Fixtures' });
-    expect(within(table).queryByRole('columnheader', { name: 'Score' })).toBeNull();
-    expect(within(table).queryByRole('columnheader', { name: 'Note' })).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: /Match report/ })).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('says so when there is nothing to list', () => {
