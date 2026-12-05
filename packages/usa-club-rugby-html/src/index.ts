@@ -1,6 +1,14 @@
 export { EligibilityStatusChip, type EligibilityStatusChipProps, WaiverChip } from './EligibilityStatusChip.tsx';
 export { ClubDirectory, type ClubDirectoryProps } from './ClubDirectory.tsx';
 export {
+  CompetitionDirectory,
+  type CompetitionDirectoryProps,
+  CompetitionFixtures,
+  type CompetitionFixturesProps,
+  CompetitionStandings,
+  type CompetitionStandingsProps,
+} from './Competitions.tsx';
+export {
   type EligibilityLinks,
   EligibilityLinksProvider,
   type EligibilityLinksProviderProps,

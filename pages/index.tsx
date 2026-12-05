@@ -2,7 +2,7 @@ import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageLink } from '@/components/Crumbs';
-import { clubPath, pageHref, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
+import { clubPath, competitionsPath, pageHref, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
 import { published, type PublishedClub, type PublishedSeason } from '@/utils/published';
 
 interface HomeProps {
@@ -69,9 +69,12 @@ export default function HomePage({ clubs, season, generatedAt, pastSeasons }: Ho
           <PageLink href={statsPath('')}>Stats across all past seasons</PageLink>
         </p>
       )}
-      <p>
+      <p className="ec-row" style={{ gap: 8 }}>
         <PageLink href="/csv" className="ec-btn">
           Check a Match Participation Report (CSV)
+        </PageLink>
+        <PageLink href={competitionsPath()} className="ec-btn">
+          Standings and results
         </PageLink>
       </p>
       <ClubDirectory clubs={clubs} autoFocus clubHref={(key) => pageHref(clubPath(key))} />

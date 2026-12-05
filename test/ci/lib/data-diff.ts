@@ -29,6 +29,9 @@ export interface DataDiff {
   seasons: { added: string[]; removed: string[]; changed: SeasonChange[] };
   /** `index.json` changed beyond its season name and stamp: a club or a side did. */
   clubListChanged: boolean;
+  /** Competitions whose ladder differs, including one that gained or lost its table, by
+   *  name and season. Their fixtures are counted under `fixtures`. */
+  ladders: string[];
 }
 
 /** Counts of one season's verdicts, as its stats page shows them. */
@@ -191,7 +194,22 @@ export function diffPublished(base: PublishedFiles, head: PublishedFiles): DataD
     baseIndex !== undefined && headIndex !== undefined && withoutSeason(baseIndex) !== withoutSeason(headIndex);
   const indexChanged = clubListChanged || (baseIndex === undefined) !== (headIndex === undefined);
 
+  // A ladder can change with no fixture changing, e.g. a union's points adjustment.
+  const ladderOf = (files: PublishedFiles, file: string) =>
+    (files[file] as { ladder?: unknown } | undefined)?.ladder ?? null;
+  const competitionFiles = new Set(
+    [...Object.keys(base), ...Object.keys(head)].filter((file) => /^competitions\/[^/]+\.json$/.test(file)),
+  );
+  const ladders = [...competitionFiles]
+    .filter((file) => comparable(ladderOf(base, file)) !== comparable(ladderOf(head, file)))
+    .map((file) => {
+      const { name, season: of } = (head[file] ?? base[file]) as { name: string; season: string };
+      return `${name} (${of})`;
+    })
+    .sort();
+
   const unchanged =
+    ladders.length === 0 &&
     fixtures.added.length === 0 &&
     fixtures.removed.length === 0 &&
     fixtures.changed.length === 0 &&
@@ -218,6 +236,7 @@ export function diffPublished(base: PublishedFiles, head: PublishedFiles): DataD
       changed: changedSeasons,
     },
     clubListChanged,
+    ladders,
   };
 }
 
@@ -288,6 +307,10 @@ function changeLines(diff: DataDiff): string[] {
   if (fixtures.removed.length > 0) lines.push(`- **Fixtures removed:** ${plural(fixtures.removed.length, 'fixture')}`);
   if (fixtures.changed.length > 0) lines.push(`- **Fixtures changed:** ${plural(fixtures.changed.length, 'fixture')}`);
 
+  if (diff.ladders.length > 0) {
+    lines.push(`- **${plural(diff.ladders.length, 'ladder')} changed:** ${listed(diff.ladders, false)}`);
+  }
+
   if (seasons.added.length > 0) lines.push(`- **Locked Seasons added:** ${listed(seasons.added)}`);
   if (seasons.removed.length > 0) lines.push(`- **Locked Seasons removed:** ${listed(seasons.removed)}`);
   if (seasons.changed.length > 0) {
@@ -309,6 +332,7 @@ export function changeSummary(diff: DataDiff): string {
   if (clubs) parts.push(plural(clubs, 'club'));
   const fixtures = diff.fixtures.added.length + diff.fixtures.removed.length + diff.fixtures.changed.length;
   if (fixtures) parts.push(plural(fixtures, 'fixture'));
+  if (diff.ladders.length) parts.push(plural(diff.ladders.length, 'ladder'));
   const seasons = diff.seasons.added.length + diff.seasons.removed.length + diff.seasons.changed.length;
   if (seasons) parts.push(plural(seasons, 'Locked Season'));
   if (diff.clubListChanged) parts.push('the club list');

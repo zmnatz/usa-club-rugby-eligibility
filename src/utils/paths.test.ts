@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import {
   clubPath,
+  competitionPath,
+  competitionsPath,
+  competitionTabHref,
   legacyRedirect,
   pageHref,
   playerPath,
@@ -92,5 +95,18 @@ describe('legacyRedirect', () => {
     expect(legacyRedirect('/player/27ZCFX/2024-25/', '?season=2023-24')).toBeNull();
     expect(legacyRedirect('/methodology/', '?player=27ZCFX')).toBeNull();
     expect(legacyRedirect('/club/%E0/', '?player=27ZCFX')).toBeNull();
+  });
+});
+
+describe('competition paths', () => {
+  it("gives the current season's competitions no slug and a Locked Season's its own", () => {
+    expect(competitionsPath()).toBe('/competitions');
+    expect(competitionsPath('2024-25')).toBe('/competitions/2024-25');
+    expect(competitionPath('wa2qruTx4gcHZLaHn')).toBe('/competition/wa2qruTx4gcHZLaHn');
+  });
+
+  it("links a competition's default tab to its own path and any other by query", () => {
+    expect(competitionTabHref('c1', 'standings', 'standings')).toBe('/competition/c1/');
+    expect(competitionTabHref('c1', 'results', 'standings')).toBe('/competition/c1/?tab=results');
   });
 });

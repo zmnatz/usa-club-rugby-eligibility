@@ -4,9 +4,10 @@ The pages are static or cached per deploy. The data is calculated as of the arch
 
 | Path | What | Published |
 | --- | --- | --- |
-| `archive/manifest.json` | Seasons archived, the current season, a hash of the queries, the club ids whose feeds are read, and when the archive was last pulled (`pulledAt`) | No |
+| `archive/manifest.json` | Seasons archived, the current season, a hash of the queries (and one of the ladder query, `ladderFields`), the club ids whose feeds are read, and when the archive was last pulled (`pulledAt`) | No |
 | `archive/fixtures/<season>.json` | Every senior club fixture that season, from all feeds, one per line | No |
 | `archive/matches/<season>.json` | Every played match's full CMS record, one per line, `null` when the CMS has none | No |
+| `archive/ladders/<season>.json` | Every competition's ladder as Rugby Xplorer publishes it, one per line, `null` for a competition with no table (ADR 022) | No |
 | `public/data/index.json` | The current season's clubs and their sides, and when the archive was last pulled | Yes |
 | `public/data/fixtures.json` | The current season's fixtures | Yes |
 | `public/data/clubs/<club>.json` | One club's Match Participation rows, gaps and result ids | Yes |
@@ -14,6 +15,8 @@ The pages are static or cached per deploy. The data is calculated as of the arch
 | `public/data/seasons.json` | The Locked Seasons published, newest first. Absent until the Archive holds one | Yes |
 | `public/data/seasons/<slug>.json` | One Locked Season in a single file: its clubs, Unplaced Teams, fixtures and each club's Match Participation | Yes |
 | `public/data/seasons/<slug>.players.json` | That season's player index, the same shape as `players.json`, so a player page reads only the seasons the player is in | Yes |
+| `public/data/competitions.json` | Every published season's competitions, newest season first, with their teams, results and whether they have a table | Yes |
+| `public/data/competitions/<id>.json` | One competition, any season: its ladder, every fixture, and the club key of each of its teams | Yes |
 
 Each club's file becomes that club's page at `/club/<club-key>/`, and each player in any of them, or in a Locked Season, a page at `/player/<cms-id>/` (except players whose name is withheld; under no club, since players change clubs; the page has a tab for each season and a section for each club they appear in), so a report can be linked to and shared. Neither is built: each page is generated from `public/data` on its first request and cached until the next deploy (ADRs 014, 015), by the package's published client (`src/utils/published.ts`). A player page finds the player in `players.json` and each `seasons/<slug>.players.json`, then reads only the clubs and Locked Season files named there, so each page's HTML carries its own verdict and match table (ADR 008). An id in no index is a 404.
 
@@ -23,9 +26,10 @@ Each club's file becomes that club's page at `/club/<club-key>/`, and each playe
 
 1. Reads the council and union feeds from the current season (ADR 001).
 2. Fetches the record of every played match this season, finds clubs from their crests, reads those clubs' feeds, and repeats for any new results.
-3. Writes the archive. Season files are written only when their content changes, but the manifest's `pulledAt` moves on every read, so a night that reaches the CMS commits a new manifest even when no record changed.
-4. Compares the data built from the previous archive with the data built from the new one (`test/ci/data-diff.ts`). If they differ, adds the report as the newest entry on `pages/changes.mdx`, keeping the last 14.
-5. Commits `archive` and the changes page to `main` if anything changed. Netlify builds that push (which calculates `public/data` from it) and deploys it.
+3. Reads the ladder of every competition this season, up to 50 a request, and of any archived season with no ladders yet (ADR 022).
+4. Writes the archive. Season files are written only when their content changes, but the manifest's `pulledAt` moves on every read, so a night that reaches the CMS commits a new manifest even when no record changed.
+5. Compares the data built from the previous archive with the data built from the new one (`test/ci/data-diff.ts`). If they differ, adds the report as the newest entry on `pages/changes.mdx`, keeping the last 14.
+6. Commits `archive` and the changes page to `main` if anything changed. Netlify builds that push (which calculates `public/data` from it) and deploys it.
 
 Every request has to succeed or nothing is written, so a failed night leaves the previous data in place. The log ends with the number of requests, rate-limit waits and total time.
 

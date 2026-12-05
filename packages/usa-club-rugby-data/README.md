@@ -23,6 +23,8 @@ const players = await client.players('rocky-gorge'); // a verdict per player per
 const report = await client.eligibility('rocky-gorge'); // the same, grouped by side
 const ann = await client.player('12345');          // one player's verdict on every side they're listed on
 const past = await client.seasons();               // the Locked Seasons published
+const comps = await client.competitions();         // every season's competitions, newest first
+const table = await client.competition('wa2qruTx4gcHZLaHn'); // one competition's ladder and fixtures
 ```
 
 The client reads each file once and keeps it. It reads through a `PublishedReader`, `(file) => Promise<unknown>`, given a path such as `clubs/rocky-gorge.json`. By default that is `httpReader({ baseUrl, fetch })`. Pass `read` for anything else: `fsReader(dir)` from `@zmnatz/usa-club-rugby-data/node` reads a checkout's generated `public/data` (see [Reproduce the published data](#reproduce-the-published-data)), and `memoryReader(files)` reads from an object, which is handy in tests. A reader rejects with `MissingPublishedFile` when a file isn't there.
@@ -54,9 +56,12 @@ import type { PublishedClubFile, PublishedFixturesFile, PublishedIndexFile } fro
 | `clubs/<key>.json` | `PublishedClubFile` (`PlayerRow[]`, `ParticipationGap[]`) |
 | `players.json` | `PublishedPlayersFile` |
 | `seasons/<slug>.players.json` | `PublishedPlayersFile` |
+| `competitions.json` | `PublishedCompetitionsFile` (`CompetitionSeason[]`) |
+| `competitions/<id>.json` | `PublishedCompetitionFile` (`CompLadder`, `FeedFixture[]`) |
 | `archive/manifest.json` | `ArchiveManifest` |
 | `archive/fixtures/<season>.json` | `ArchiveFixturesFile` |
 | `archive/matches/<season>.json` | `ArchiveMatchesFile` (the raw CMS record, `MatchCentreData`) |
+| `archive/ladders/<season>.json` | `ArchiveLaddersFile` (`CompLadder`, as Rugby Xplorer publishes it) |
 
 The verdict types (`PlayerEligibility`, `EligibilityRules`, `Side`, `Club`) are there too. They are also exported from the main entry point.
 

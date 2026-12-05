@@ -1,3 +1,4 @@
+import type { CompetitionSeason, PublishedCompetitionFile, PublishedCompetitionsFile } from './competitions.ts';
 import type {
   PublishedClubFile,
   PublishedFixturesFile,
@@ -23,8 +24,8 @@ import {
 import { parseTeamSide, type TeamSide } from './teamSide.ts';
 
 // The client for the data the nightly job publishes: public/data/index.json,
-// fixtures.json, players.json, clubs/<key>.json, seasons.json, seasons/<slug>.json and
-// seasons/<slug>.players.json. It reads them
+// fixtures.json, players.json, clubs/<key>.json, seasons.json, seasons/<slug>.json,
+// seasons/<slug>.players.json, competitions.json and competitions/<id>.json. It reads them
 // through a PublishedReader: over HTTPS by default (static files, so no rate limit and
 // no key), from a directory with `fsReader` from "./node", or from memory in tests.
 
@@ -241,6 +242,15 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
     }
   }
 
+  async function competitions(): Promise<CompetitionSeason[]> {
+    try {
+      return (await getJson<PublishedCompetitionsFile>('competitions.json')).seasons;
+    } catch (error) {
+      if (error instanceof MissingPublishedFile) return [];
+      throw error;
+    }
+  }
+
   const index = () => getJson<PublishedIndex>('index.json');
   const fixtures = async () => (await getJson<PublishedFixturesFile>('fixtures.json')).fixtures;
 
@@ -258,6 +268,15 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
     seasons,
     /** Everything published for one Locked Season, by its slug, e.g. "2024-25". */
     season: (slug: string) => getJson<PublishedSeasonFile>(`seasons/${slug}.json`),
+    /** Every published season's competitions, newest season first: the current season's
+     *  and each Locked Season's. None in data published before competitions were. */
+    competitions,
+    /** One competition's ladder and fixtures by its CMS id, or null if no published season
+     *  has it. Only a listed competition's file is read. */
+    async competition(id: string): Promise<PublishedCompetitionFile | null> {
+      const listed = (await competitions()).some((item) => item.competitions.some((comp) => comp.id === id));
+      return listed ? getJson<PublishedCompetitionFile>(`competitions/${id}.json`) : null;
+    },
     /** Every club published for the current season. */
     clubs: async (): Promise<PublishedClub[]> => (await index()).clubs,
     /** Every team (side) of every club. */

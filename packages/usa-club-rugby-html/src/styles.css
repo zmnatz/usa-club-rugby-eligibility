@@ -225,6 +225,8 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-table th[aria-sort="descending"] button::after { content: " ▼"; font-size: 0.7em; }
 .ec-table a { color: var(--ec-primary); }
 .ec-table-outlined { border: 1px solid var(--ec-border); border-radius: var(--ec-radius); }
+/* A result's winner, and a ladder's competition points. */
+.ec-table .ec-strong { font-weight: 600; }
 .ec-facts { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0; max-width: 420px; font-size: 0.875rem; }
 .ec-facts dt { color: var(--ec-muted); }
 .ec-facts dd { margin: 0; font-weight: 600; text-align: right; }
