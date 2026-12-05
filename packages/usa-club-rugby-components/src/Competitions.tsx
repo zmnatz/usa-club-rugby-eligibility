@@ -430,7 +430,7 @@ function CompactFixture({
   const markColor = outcome === 'W' ? 'success.main' : outcome === 'D' ? 'warning.main' : 'text.secondary';
   return (
     <Box component="li" sx={{ display: 'flex', alignItems: 'baseline', gap: 1, py: 0.5, borderTop: 1, borderColor: 'divider', fontSize: '0.9rem', minWidth: 0 }}>
-      <Typography component="span" sx={{ width: '1.25em', textAlign: 'center', fontWeight: 700, fontSize: '0.8rem', flex: '0 0 auto', color: results ? markColor : 'text.secondary' }} aria-label={outcome === 'W' ? 'Win' : outcome === 'L' ? 'Loss' : outcome === 'D' ? 'Draw' : 'Result'}>
+      <Typography component="span" aria-hidden="true" sx={{ width: '1.25em', textAlign: 'center', fontWeight: 700, fontSize: '0.8rem', flex: '0 0 auto', color: results ? markColor : 'text.secondary' }}>
         {results ? (outcome || '–') : 'vs'}
       </Typography>
       <Typography component="span" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', minWidth: '3.5em', flex: '0 0 auto' }} color={results ? 'text.primary' : 'text.secondary'}>

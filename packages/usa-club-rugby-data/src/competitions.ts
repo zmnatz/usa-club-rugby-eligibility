@@ -119,6 +119,7 @@ export function clubCompetitionEntries(
       );
       if (fixtures.length === 0) continue;
       const played = fixtures.filter(hasScore).sort((a, b) => fixtureMoment(b) - fixtureMoment(a));
+      if (played.length === 0) continue;
       const ahead = fixtures.filter((fixture) => !hasScore(fixture)).sort((a, b) => fixtureMoment(a) - fixtureMoment(b));
       entries.push({
         competitionId: competition.id,

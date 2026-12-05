@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildCompetitions,
+  clubCompetitionEntries,
   competitionTab,
   filterCompetitions,
   fixtureNote,
@@ -176,6 +177,42 @@ describe('filterCompetitions', () => {
     expect(filterCompetitions(list, 'capital')).toEqual([list[0]]);
     expect(filterCompetitions(list, '2027')).toEqual([]);
     expect(filterCompetitions(list, ' ')).toEqual(list);
+  });
+});
+
+describe('clubCompetitionEntries', () => {
+  it("includes a side's competition only when it has played games", () => {
+    const club = { key: 'nova', name: 'NOVA', sides: [{ teamName: 'NOVA MD1', label: 'D1' }] };
+    const competitions = [
+      {
+        id: 'played',
+        name: '2026 Capital Men D1',
+        season: '2025/2026',
+        slug: '2025-26',
+        current: true,
+        ladder: ladder([team('NOVA MD1', 1), team('Other', 2)]),
+        fixtures: [
+          fixture('r1', { compId: 'played', compName: '2026 Capital Men D1', season: '2025/2026', homeTeam: { name: 'NOVA MD1', score: '10' }, awayTeam: { name: 'Other', score: '5' }, dateTime: '2026-04-01T15:00:00Z' }),
+        ],
+        clubs: { 'NOVA MD1': 'nova', Other: 'other' },
+      },
+      {
+        id: 'unplayed',
+        name: '2026 Capital Men D3',
+        season: '2025/2026',
+        slug: '2025-26',
+        current: true,
+        ladder: ladder([team('NOVA MD1', 1), team('Another', 2)]),
+        fixtures: [
+          fixture('f1', { compId: 'unplayed', compName: '2026 Capital Men D3', season: '2025/2026', homeTeam: { name: 'NOVA MD1', score: '' }, awayTeam: { name: 'Another', score: '' }, dateTime: '2026-12-01T15:00:00Z' }),
+        ],
+        clubs: { 'NOVA MD1': 'nova', Another: 'another' },
+      },
+    ];
+    const entries = clubCompetitionEntries(club, competitions);
+    expect(entries.map((entry) => entry.competitionId)).toEqual(['played']);
+    expect(entries[0].standing?.rank).toBe(1);
+    expect(entries[0].recentResults).toHaveLength(1);
   });
 });
 

@@ -330,13 +330,9 @@ function CompactFixture({
   const when = fixture.round || fixtureDate(fixture.dateTime);
   return (
     <li className="ec-compact-result">
-      {results ? (
-        <span className={`ec-result-mark ec-result-mark--${outcome ? outcome.toLowerCase() : 'none'}`} aria-label={outcome === 'W' ? 'Win' : outcome === 'L' ? 'Loss' : outcome === 'D' ? 'Draw' : 'Result'}>
-          {outcome || '–'}
-        </span>
-      ) : (
-        <span className="ec-result-mark ec-result-mark--none" aria-hidden="true">vs</span>
-      )}
+      <span className={`ec-result-mark ec-result-mark--${outcome ? outcome.toLowerCase() : 'none'}`} aria-hidden="true">
+        {results ? (outcome || '–') : 'vs'}
+      </span>
       {results ? (
         <span className="ec-compact-score">{fixture.homeTeam.score}–{fixture.awayTeam.score}</span>
       ) : (
