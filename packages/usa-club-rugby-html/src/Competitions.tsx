@@ -1,7 +1,9 @@
 import {
+  type CompetitionLeaders as Leaders,
   type CompetitionSummary,
   type CompLadder,
   competitionLabel,
+  DEFAULT_LEADER_FILTERS,
   type FeedFixture,
   filterCompetitions,
   fixtureNote,
@@ -9,8 +11,14 @@ import {
   groupFixturesByDay,
   ladderColumns,
   ladderPools,
+  LEADER_SORTS,
+  type LeaderFilters,
+  LEADERS_PAGE_SIZE,
+  leadersCoverage,
+  leaderTeams,
   matchUrl,
   poolTitle,
+  showLeaders,
   teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
 import { useState } from 'react';
@@ -190,6 +198,130 @@ export function CompetitionStandings({ ladder, clubs, clubHref, crests }: Compet
       <span className="ec-caption ec-muted">
         Rugby Xplorer&apos;s table, under the competition&apos;s own points system. P/W/D/L = played/won/drawn/lost, PF/PA/PD =
         points for/against/difference, BP = bonus points, Pts = competition points.
+      </span>
+    </section>
+  );
+}
+
+export interface CompetitionLeadersProps extends TeamLinks {
+  /** The competition's scoring leaders, from its published file. */
+  leaders: Leaders;
+  /** Where a player links, or null for one without a page. Without it, names aren't links. */
+  playerHref?: (playerId: string) => string | null;
+  /** The ranking, team and length shown, for a host that keeps them, e.g. in the URL.
+   *  Without them the table keeps its own, starting from `DEFAULT_LEADER_FILTERS`. */
+  filters?: LeaderFilters;
+  onFiltersChange?: (filters: LeaderFilters) => void;
+}
+
+/** A competition's scoring leaders, ranked by points, tries, conversions or penalty goals,
+ *  for every team or one. On a narrow screen the table scrolls sideways with the player held
+ *  at the left (`ec-table-sticky`). */
+export function CompetitionLeaders({
+  leaders,
+  playerHref,
+  filters,
+  onFiltersChange,
+  ...links
+}: CompetitionLeadersProps) {
+  const [own, setOwn] = useState(DEFAULT_LEADER_FILTERS);
+  const current = filters ?? own;
+  const change = (next: Partial<LeaderFilters>) => (onFiltersChange ?? setOwn)({ ...current, ...next });
+  if (leaders.players.length === 0) {
+    return (
+      <section className="ec-card">
+        <p className="ec-muted">No scoring has been credited to a player in this competition yet.</p>
+        <span className="ec-caption ec-muted">{leadersCoverage(leaders)}</span>
+      </section>
+    );
+  }
+  const { rows, total } = showLeaders(leaders, current);
+  const teams = leaderTeams(leaders);
+  return (
+    <section className="ec-card ec-stack">
+      <div className="ec-row ec-spread">
+        <label className="ec-field ec-inline">
+          Team
+          <select className="ec-input" value={current.team} onChange={(event) => change({ team: event.target.value, all: false })}>
+            <option value="">All teams</option>
+            {teams.map((team) => (
+              <option key={team} value={team}>
+                {team}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="ec-muted ec-small" aria-live="polite">
+          {rows.length < total ? `Top ${rows.length} of ${total} scorers` : `${total} ${total === 1 ? 'scorer' : 'scorers'}`}
+        </span>
+      </div>
+      <div className="ec-table-wrap ec-table-outlined">
+        <table className="ec-table ec-table-sticky" aria-label="Scoring leaders">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th className="ec-leader-team-col">Team</th>
+              <th className="ec-num">
+                <abbr title="Games named in the squad">GP</abbr>
+              </th>
+              {LEADER_SORTS.map(([key, title]) => (
+                <th
+                  key={key}
+                  className="ec-num"
+                  aria-sort={current.sort === key ? 'descending' : undefined}
+                >
+                  <button type="button" onClick={() => change({ sort: key })}>
+                    {title}
+                  </button>
+                </th>
+              ))}
+              <th className="ec-num">Drop goals</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ rank, player }) => {
+              const href = player.playerId ? playerHref?.(player.playerId) : null;
+              return (
+                <tr key={`${player.team}|${player.playerId || player.name}`}>
+                  <th scope="row">
+                    <span className="ec-ladder-team">
+                      <span className="ec-muted ec-ladder-position">{rank}</span>
+                      <span>
+                        {href ? <a href={href}>{player.name}</a> : player.name}
+                        {/* On a phone the team goes under the name, so the numbers stay in view. */}
+                        <span className="ec-leader-team ec-small ec-muted">{player.team}</span>
+                      </span>
+                    </span>
+                  </th>
+                  <td className="ec-leader-team-col">
+                    <span className="ec-ladder-team">
+                      <TeamCrest name={player.team} crests={links.crests} />
+                      <TeamName name={player.team} clubs={links.clubs} clubHref={links.clubHref} />
+                    </span>
+                  </td>
+                  <td className="ec-num">{player.games}</td>
+                  {LEADER_SORTS.map(([key]) => (
+                    <td key={key} className={current.sort === key ? 'ec-num ec-strong' : 'ec-num'}>
+                      {player[key]}
+                    </td>
+                  ))}
+                  <td className="ec-num">{player.dropGoals}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {total > LEADERS_PAGE_SIZE ? (
+        <div>
+          <button type="button" className="ec-btn" onClick={() => change({ all: !current.all })}>
+            {current.all ? `Show the top ${LEADERS_PAGE_SIZE}` : `Show all ${total} scorers`}
+          </button>
+        </div>
+      ) : null}
+      <span className="ec-caption ec-muted">
+        {leadersCoverage(leaders)} GP counts the games a player was named in the squad, starting or on the bench. Points: try 5,
+        conversion 2, penalty goal 3, drop goal 3. A score is credited to the player of that name on the team sheet.
       </span>
     </section>
   );

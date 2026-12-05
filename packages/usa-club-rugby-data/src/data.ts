@@ -78,6 +78,7 @@ export type { ArchiveManifest, FeedFixture, MatchCentreData, ParticipationSnapsh
 export type { ArchiveLaddersFile, PublishedCompetitionFile, PublishedCompetitionsFile };
 export type { CompetitionSeason, CompetitionSummary } from './competitions.ts';
 export type { CompLadder, LadderPool, LadderTeam } from './ladders.ts';
+export type { CompetitionLeaders, ScoringLeader } from './leaders.ts';
 export type {
   MatchEvent,
   MatchDetail,

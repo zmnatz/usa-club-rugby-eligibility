@@ -5,16 +5,30 @@ import {
   COMPETITION_TABS,
   competitionLabel,
   competitionTab,
+  DEFAULT_LEADER_FILTERS,
   defaultCompetitionTab,
   type FeedFixture,
   formatDateTime,
   ladderCrests,
+  type LeaderFilters,
   type PublishedCompetitionFile,
+  readLeaderFilters,
   splitFixtures,
 } from '@zmnatz/usa-club-rugby-data';
-import { CompetitionFixtures, CompetitionStandings, Tabs } from '@zmnatz/usa-club-rugby-html';
+import { CompetitionFixtures, CompetitionLeaders, CompetitionStandings, Tabs } from '@zmnatz/usa-club-rugby-html';
 import { Crumbs } from '@/components/Crumbs';
-import { COMPETITION_TAB_PARAM, competitionsPath, competitionTabHref, matchPath, seasonClubPath } from '@/utils/paths';
+import {
+  COMPETITION_TAB_PARAM,
+  competitionsPath,
+  competitionTabHref,
+  LEADERS_ALL_PARAM,
+  LEADERS_SORT_PARAM,
+  LEADERS_TEAM_PARAM,
+  matchPath,
+  playerPath,
+  playerSeasonPath,
+  seasonClubPath,
+} from '@/utils/paths';
 import { published } from '@/utils/published';
 
 /** The competition's file, its fixtures split as of when the data was pulled. */
@@ -23,6 +37,8 @@ interface CompetitionProps {
   results: FeedFixture[];
   upcoming: FeedFixture[];
   asOf: string;
+  /** The scoring leaders with a page of their own: in the season's player index. */
+  linked: string[];
 }
 
 // Generated on first request and cached until the next deploy, like a club page (ADR 014).
@@ -36,16 +52,43 @@ export const getStaticProps: GetStaticProps<CompetitionProps> = async ({ params 
   // As of the last pull, as the published counts are, so a page agrees with the list.
   const { generatedAt } = await published.index();
   const { fixtures, ...competition } = file;
-  return { props: { competition, ...splitFixtures(fixtures, new Date(generatedAt)), asOf: generatedAt } };
+  // A leader links to their page only when the season's index has them, so no link 404s.
+  const index = file.current ? await published.playerIndex() : await published.seasonPlayerIndex(file.slug);
+  const linked = file.leaders.players.flatMap((player) =>
+    player.playerId && Object.hasOwn(index.players, player.playerId) ? [player.playerId] : [],
+  );
+  return { props: { competition, ...splitFixtures(fixtures, new Date(generatedAt)), asOf: generatedAt, linked } };
 };
 
-export default function CompetitionPage({ competition, results, upcoming, asOf }: CompetitionProps) {
-  const { id, name, season, slug, current, ladder, clubs } = competition;
+export default function CompetitionPage({ competition, results, upcoming, asOf, linked }: CompetitionProps) {
+  const { id, name, season, slug, current, ladder, clubs, leaders } = competition;
   // The open tab lives in the URL. The static HTML has no query, so it shows the default tab
   // until the router reads it.
   const router = useRouter();
   const fallback = defaultCompetitionTab(ladder);
   const tab = router.isReady ? competitionTab(router.query[COMPETITION_TAB_PARAM], ladder) : fallback;
+  // So do the Leaders tab's ranking, team and length.
+  const leaderFilters = router.isReady
+    ? readLeaderFilters(
+        router.query[LEADERS_SORT_PARAM],
+        router.query[LEADERS_TEAM_PARAM],
+        router.query[LEADERS_ALL_PARAM],
+        leaders,
+      )
+    : DEFAULT_LEADER_FILTERS;
+  const setLeaderFilters = (next: LeaderFilters) => {
+    const query = { ...router.query };
+    delete query[LEADERS_SORT_PARAM];
+    delete query[LEADERS_TEAM_PARAM];
+    delete query[LEADERS_ALL_PARAM];
+    if (next.sort !== DEFAULT_LEADER_FILTERS.sort) query[LEADERS_SORT_PARAM] = next.sort;
+    if (next.team) query[LEADERS_TEAM_PARAM] = next.team;
+    if (next.all) query[LEADERS_ALL_PARAM] = '1';
+    router.push({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+  };
+  const players = new Set(linked);
+  const playerHref = (player: string) =>
+    players.has(player) ? (current ? playerPath(player) : playerSeasonPath(player, slug)) : null;
   // A Locked Season's teams link to that season's club reports.
   const clubHref = current ? undefined : (key: string) => seasonClubPath(slug, key);
   const label = competitionLabel(name);
@@ -59,7 +102,7 @@ export default function CompetitionPage({ competition, results, upcoming, asOf }
         <title>{`${label} ${season} · USA Club Rugby Eligibility`}</title>
         <meta
           name="description"
-          content={`${name}: standings, results and fixtures for the ${season} season, from Rugby Xplorer.`}
+          content={`${name}: standings, results, fixtures and scoring leaders for the ${season} season, from Rugby Xplorer.`}
         />
       </Head>
       <Crumbs
@@ -94,6 +137,17 @@ export default function CompetitionPage({ competition, results, upcoming, asOf }
             matchHref={(fixtureId) => matchPath(id, fixtureId)}
           />}
         {tab === 'fixtures' && <CompetitionFixtures kind="fixtures" fixtures={upcoming} clubs={clubs} clubHref={clubHref} crests={crests} />}
+        {tab === 'leaders' && (
+          <CompetitionLeaders
+            leaders={leaders}
+            clubs={clubs}
+            clubHref={clubHref}
+            crests={crests}
+            playerHref={playerHref}
+            filters={leaderFilters}
+            onFiltersChange={setLeaderFilters}
+          />
+        )}
       </Tabs>
     </>
   );

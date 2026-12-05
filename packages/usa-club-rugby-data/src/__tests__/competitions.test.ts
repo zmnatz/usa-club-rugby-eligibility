@@ -183,6 +183,7 @@ describe('filterCompetitions', () => {
 describe('clubCompetitionEntries', () => {
   it("includes a side's competition only when it has played games", () => {
     const club = { key: 'nova', name: 'NOVA', sides: [{ teamName: 'NOVA MD1', label: 'D1' }] };
+    const noLeaders = { games: 0, gamesWithScoring: 0, unattributed: 0, players: [] };
     const competitions: import('../competitions.ts').PublishedCompetitionFile[] = [
       {
         id: 'played',
@@ -195,6 +196,7 @@ describe('clubCompetitionEntries', () => {
           fixture('r1', { compId: 'played', compName: '2026 Capital Men D1', season: '2025/2026', homeTeam: { name: 'NOVA MD1', score: '10' }, awayTeam: { name: 'Other', score: '5' }, dateTime: '2026-04-01T15:00:00Z' }),
         ],
         clubs: { 'NOVA MD1': 'nova', Other: 'other' },
+        leaders: noLeaders,
       },
       {
         id: 'unplayed',
@@ -207,6 +209,7 @@ describe('clubCompetitionEntries', () => {
           fixture('f1', { compId: 'unplayed', compName: '2026 Capital Men D3', season: '2025/2026', homeTeam: { name: 'NOVA MD1', score: '' }, awayTeam: { name: 'Another', score: '' }, dateTime: '2026-12-01T15:00:00Z' }),
         ],
         clubs: { 'NOVA MD1': 'nova', Another: 'another' },
+        leaders: noLeaders,
       },
     ];
     const entries = clubCompetitionEntries(club, competitions);

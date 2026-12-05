@@ -297,7 +297,10 @@ export function publishCompetitions(
   // ever repeat, the newest season keeps it rather than one file overwriting another.
   const seen = new Set<string>();
   const built = sources.map((source) => {
-    const { season, files } = buildCompetitions({ ...source, ladders: ladders(source.season) }, now);
+    const { season, files } = buildCompetitions(
+      { ...source, ladders: ladders(source.season), matches: data.matchDetails },
+      now,
+    );
     const fresh = files.filter((file) => !seen.has(file.id));
     for (const file of fresh) seen.add(file.id);
     const kept = new Set(fresh.map((file) => file.id));

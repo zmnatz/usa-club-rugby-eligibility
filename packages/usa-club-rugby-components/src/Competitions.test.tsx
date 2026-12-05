@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { CompetitionSummary, CompLadder, FeedFixture, LadderTeam } from '@zmnatz/usa-club-rugby-data';
+import {
+  type CompetitionLeaders as Leaders,
+  type CompetitionSummary,
+  type CompLadder,
+  DEFAULT_LEADER_FILTERS,
+  type FeedFixture,
+  type LadderTeam,
+  type LeaderFilters,
+  type ScoringLeader,
+} from '@zmnatz/usa-club-rugby-data';
 import type { ReactNode } from 'react';
-import { CompetitionDirectory, CompetitionFixtures, CompetitionStandings } from './Competitions.tsx';
+import { CompetitionDirectory, CompetitionFixtures, CompetitionLeaders, CompetitionStandings } from './Competitions.tsx';
 import { EligibilityLinksProvider, type EligibilityRoutes } from './links.tsx';
 
 const routes: EligibilityRoutes = {
@@ -170,5 +179,77 @@ describe('CompetitionFixtures with match pages', () => {
     withLinks(<CompetitionFixtures kind="results" fixtures={[fixture('m1')]} clubs={{}} matchHref={(id) => `/competition/c1/${id}`} />);
     expect(screen.getByRole('link', { name: 'Match center' }).getAttribute('href')).toBe('/competition/c1/m1');
     expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
+  });
+});
+
+const scorer = (name: string, team: string, points: number, tries = 0): ScoringLeader => ({
+  playerId: name === 'No Id' ? '' : name.toLowerCase().replace(/ /g, '-'),
+  name,
+  team,
+  tries,
+  conversions: 0,
+  penaltyGoals: 0,
+  dropGoals: 0,
+  points,
+  games: 2,
+});
+
+const leaders: Leaders = {
+  games: 3,
+  gamesWithScoring: 2,
+  unattributed: 1,
+  players: [
+    scorer('Kicker', 'NOVA MD1', 20, 0),
+    scorer('Winger', 'Potomac MD1', 15, 3),
+    scorer('Center', 'NOVA MD1', 15, 3),
+    scorer('No Id', 'Potomac MD1', 5, 1),
+  ],
+};
+
+describe('CompetitionLeaders', () => {
+  const clubs = { 'NOVA MD1': 'nova' };
+  const playerHref = (id: string) => (id === 'kicker' ? `/player/${id}` : null);
+  // Each row's rank, player and (shown on a phone) team.
+  const names = () =>
+    screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getByRole('rowheader').textContent);
+
+  it('ranks scorers by points, sharing a rank on a tie, and links players and teams that have pages', () => {
+    withLinks(<CompetitionLeaders leaders={leaders} clubs={clubs} playerHref={playerHref} />);
+    expect(names()).toEqual(['1KickerNOVA MD1', '2CenterNOVA MD1', '2WingerPotomac MD1', '4No IdPotomac MD1']);
+    expect(screen.getByRole('link', { name: 'Kicker' }).getAttribute('href')).toBe('/player/kicker');
+    expect(screen.queryByRole('link', { name: 'Winger' })).toBeNull();
+    expect(// The team column is out of sight below 600px, which a test can't measure.
+    screen.getAllByRole('link', { name: 'NOVA MD1', hidden: true }).map((link) => link.getAttribute('href'))).toContain('/club/nova');
+    expect(screen.getByText(/From 2 of 3 played games with scoring recorded; 1 score/)).toBeTruthy();
+  });
+
+  it('shows the filters its host gives it, and asks the host to change them', () => {
+    const changes: LeaderFilters[] = [];
+    withLinks(
+      <CompetitionLeaders
+        leaders={leaders}
+        clubs={clubs}
+        filters={{ ...DEFAULT_LEADER_FILTERS, team: 'Potomac MD1' }}
+        onFiltersChange={(next) => changes.push(next)}
+      />,
+    );
+    expect(names()).toEqual(['1WingerPotomac MD1', '2No IdPotomac MD1']);
+    fireEvent.click(screen.getByRole('button', { name: /^Tries/ }));
+    expect(changes).toEqual([{ sort: 'tries', team: 'Potomac MD1', all: false }]);
+  });
+
+  it('re-ranks by another tally on its own when no host keeps the filters', () => {
+    withLinks(<CompetitionLeaders leaders={leaders} clubs={clubs} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Tries/ }));
+    expect(names()).toEqual(['1CenterNOVA MD1', '1WingerPotomac MD1', '3No IdPotomac MD1', '4KickerNOVA MD1']);
+  });
+
+  it('says so when no score has been credited', () => {
+    withLinks(<CompetitionLeaders leaders={{ games: 2, gamesWithScoring: 0, unattributed: 0, players: [] }} clubs={clubs} />);
+    expect(screen.getByText(/No scoring has been credited/)).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

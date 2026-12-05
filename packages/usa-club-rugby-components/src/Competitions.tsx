@@ -5,10 +5,12 @@ import {
   AccordionSummary,
   Avatar,
   Box,
+  Button,
   Card,
   CardContent,
   Chip,
   Link as MuiLink,
+  MenuItem,
   Stack,
   Table,
   TableBody,
@@ -16,13 +18,16 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material';
 import {
+  type CompetitionLeaders as Leaders,
   type CompetitionSummary,
   type CompLadder,
   competitionLabel,
+  DEFAULT_LEADER_FILTERS,
   type FeedFixture,
   filterCompetitions,
   fixtureNote,
@@ -30,8 +35,14 @@ import {
   groupFixturesByDay,
   ladderColumns,
   ladderPools,
+  LEADER_SORTS,
+  type LeaderFilters,
+  LEADERS_PAGE_SIZE,
+  leadersCoverage,
+  leaderTeams,
   matchUrl,
   poolTitle,
+  showLeaders,
   teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
 import { spreadRow } from './layout.ts';
@@ -170,6 +181,8 @@ export interface CompetitionStandingsProps extends TeamLinks {
 
 /** The first column held at the left as a table scrolls sideways on a narrow screen. */
 const stickyCell = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } as const;
+/** A column shown from 600px up: a phone has it elsewhere. */
+const wideOnly = { display: { xs: 'none', sm: 'table-cell' } } as const;
 
 /** A competition's table, one per pool, as Rugby Xplorer publishes it. */
 export function CompetitionStandings({ ladder, clubs, clubHref, crests }: CompetitionStandingsProps) {
@@ -245,6 +258,151 @@ export function CompetitionStandings({ ladder, clubs, clubHref, crests }: Compet
           <Typography variant="caption" color="text.secondary">
             Rugby Xplorer&apos;s table, under the competition&apos;s own points system. P/W/D/L = played/won/drawn/lost,
             PF/PA/PD = points for/against/difference, BP = bonus points, Pts = competition points.
+          </Typography>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+export interface CompetitionLeadersProps extends TeamLinks {
+  /** The competition's scoring leaders, from its published file. */
+  leaders: Leaders;
+  /** Where a player links, or null for one without a page. Without it, names aren't links. */
+  playerHref?: (playerId: string) => string | null;
+  /** The ranking, team and length shown, for a host that keeps them, e.g. in the URL.
+   *  Without them the table keeps its own, starting from `DEFAULT_LEADER_FILTERS`. */
+  filters?: LeaderFilters;
+  onFiltersChange?: (filters: LeaderFilters) => void;
+}
+
+/** A competition's scoring leaders, ranked by points, tries, conversions or penalty goals,
+ *  for every team or one. On a narrow screen the table scrolls sideways with the player held
+ *  at the left. */
+export function CompetitionLeaders({
+  leaders,
+  playerHref,
+  filters,
+  onFiltersChange,
+  ...links
+}: CompetitionLeadersProps) {
+  const { Link } = useEligibilityLinks();
+  const [own, setOwn] = useState(DEFAULT_LEADER_FILTERS);
+  const current = filters ?? own;
+  const change = (next: Partial<LeaderFilters>) => (onFiltersChange ?? setOwn)({ ...current, ...next });
+  if (leaders.players.length === 0) {
+    return (
+      <Card component="section">
+        <CardContent>
+          <Typography color="text.secondary">No scoring has been credited to a player in this competition yet.</Typography>
+          <Typography variant="caption" color="text.secondary">
+            {leadersCoverage(leaders)}
+          </Typography>
+        </CardContent>
+      </Card>
+    );
+  }
+  const { rows, total } = showLeaders(leaders, current);
+  const teams = leaderTeams(leaders);
+  return (
+    <Card component="section">
+      <CardContent>
+        <Stack spacing={2}>
+          <Stack direction="row" spacing={2} useFlexGap sx={spreadRow}>
+            <TextField
+              select
+              size="small"
+              label="Team"
+              value={current.team}
+              onChange={(event) => change({ team: event.target.value, all: false })}
+              sx={{ minWidth: 220 }}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            >
+              <MenuItem value="">All teams</MenuItem>
+              {teams.map((team) => (
+                <MenuItem key={team} value={team}>
+                  {team}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Typography variant="body2" color="text.secondary" aria-live="polite">
+              {rows.length < total ? `Top ${rows.length} of ${total} scorers` : `${total} ${total === 1 ? 'scorer' : 'scorers'}`}
+            </Typography>
+          </Stack>
+          <TableContainer>
+            <Table size="small" aria-label="Scoring leaders">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={stickyCell}>Player</TableCell>
+                  <TableCell sx={wideOnly}>Team</TableCell>
+                  <TableCell align="right">
+                    <abbr title="Games named in the squad">GP</abbr>
+                  </TableCell>
+                  {LEADER_SORTS.map(([key, title]) => (
+                    <TableCell key={key} align="right" sortDirection={current.sort === key ? 'desc' : false}>
+                      <TableSortLabel active={current.sort === key} direction="desc" onClick={() => change({ sort: key })}>
+                        {title}
+                      </TableSortLabel>
+                    </TableCell>
+                  ))}
+                  <TableCell align="right">Drop goals</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map(({ rank, player }) => {
+                  const href = player.playerId ? playerHref?.(player.playerId) : null;
+                  return (
+                    <TableRow key={`${player.team}|${player.playerId || player.name}`} hover>
+                      <TableCell component="th" scope="row" sx={stickyCell}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <Typography component="span" variant="body2" color="text.secondary" sx={{ minWidth: '1.5ch', textAlign: 'right' }}>
+                            {rank}
+                          </Typography>
+                          <span>
+                            {href ? <Link href={href}>{player.name}</Link> : player.name}
+                            {/* On a phone the team goes under the name, so the numbers stay in view. */}
+                            <Typography
+                              component="span"
+                              variant="caption"
+                              color="text.secondary"
+                              sx={{ display: { xs: 'block', sm: 'none' } }}
+                            >
+                              {player.team}
+                            </Typography>
+                          </span>
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={wideOnly}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <TeamCrest name={player.team} crests={links.crests} />
+                          <span>
+                            <TeamName name={player.team} clubs={links.clubs} clubHref={links.clubHref} />
+                          </span>
+                        </Stack>
+                      </TableCell>
+                      <TableCell align="right">{player.games}</TableCell>
+                      {LEADER_SORTS.map(([key]) => (
+                        <TableCell key={key} align="right" sx={current.sort === key ? { fontWeight: 600 } : undefined}>
+                          {player[key]}
+                        </TableCell>
+                      ))}
+                      <TableCell align="right">{player.dropGoals}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          {total > LEADERS_PAGE_SIZE ? (
+            <Box>
+              <Button size="small" onClick={() => change({ all: !current.all })}>
+                {current.all ? `Show the top ${LEADERS_PAGE_SIZE}` : `Show all ${total} scorers`}
+              </Button>
+            </Box>
+          ) : null}
+          <Typography variant="caption" color="text.secondary">
+            {leadersCoverage(leaders)} GP counts the games a player was named in the squad, starting or on the bench. Points:
+            try 5, conversion 2, penalty goal 3, drop goal 3. A score is credited to the player of that name on the team sheet.
           </Typography>
         </Stack>
       </CardContent>

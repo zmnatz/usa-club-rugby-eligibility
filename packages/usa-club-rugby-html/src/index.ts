@@ -7,6 +7,8 @@ export {
   type CompetitionDirectoryProps,
   CompetitionFixtures,
   type CompetitionFixturesProps,
+  CompetitionLeaders,
+  type CompetitionLeadersProps,
   CompetitionStandings,
   type CompetitionStandingsProps,
 } from './Competitions.tsx';

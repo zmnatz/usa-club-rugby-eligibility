@@ -62,7 +62,7 @@ A team in a Locked Season that can't be assessed: a round or one-off entry, a te
 A player in a Locked Season who played for more than one club that season. Shown only at the last club they played for, with their other clubs' games listed but not counted.
 
 **Competition**:
-A league, playoff or tournament in Rugby Xplorer, with its own CMS id each season ("Capital Men D3" is a new competition every year). Every one in the fixture lists has a page of its own, with its Ladder, results and fixtures.
+A league, playoff or tournament in Rugby Xplorer, with its own CMS id each season ("Capital Men D3" is a new competition every year). Every one in the fixture lists has a page of its own, with its Ladder, results, fixtures and scoring leaders.
 _Avoid_: league (for the page), division (a division is a side's level, not a competition)
 
 **Ladder**:

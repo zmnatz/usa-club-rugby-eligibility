@@ -58,7 +58,7 @@ import type { PublishedClubFile, PublishedFixturesFile, PublishedIndexFile } fro
 | `players.json` | `PublishedPlayersFile` |
 | `seasons/<slug>.players.json` | `PublishedPlayersFile` |
 | `competitions.json` | `PublishedCompetitionsFile` (`CompetitionSeason[]`) |
-| `competitions/<id>.json` | `PublishedCompetitionFile` (`CompLadder`, `FeedFixture[]`) |
+| `competitions/<id>.json` | `PublishedCompetitionFile` (`CompLadder`, `FeedFixture[]`, `CompetitionLeaders`) |
 | `competitions/<id>.matches.json` | `PublishedCompetitionMatchesFile` (`MatchDetail` by fixture id) |
 | `archive/manifest.json` | `ArchiveManifest` |
 | `archive/fixtures/<season>.json` | `ArchiveFixturesFile` |
