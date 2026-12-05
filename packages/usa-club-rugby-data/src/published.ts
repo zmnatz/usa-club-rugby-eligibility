@@ -282,9 +282,10 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
      *  `now`) it is worked out from every club's file under them, once per options object:
      *  calls with the same one share it, so pass a new one to count from a new `now`. */
     playerIndex,
-    /** A player from their CMS id: their verdict on every club side they're listed on, with
-     *  the fixtures behind each. Null when the id isn't in the published record (players
-     *  whose profile isn't public aren't). With no options it finds them in `players.json`
+    /** A player from their CMS id: one section for each club they're in the record of,
+     *  carrying a verdict for every side of it they're listed on and the fixtures behind
+     *  it. Null when the id isn't in the published record (players whose profile isn't
+     *  public aren't). With no options it finds them in `players.json`
      *  and reads only the clubs named there. With options the first lookup reads every club
      *  to find them; later ones with the same options object reuse what it worked out. */
     async player(id: string, options: EligibilityOptions = NO_OPTIONS): Promise<PlayerProfile | null> {

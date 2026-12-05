@@ -80,19 +80,22 @@ const routes: EligibilityRoutes = {
   methodology: () => '/about',
 };
 
+/** The verdict for the player's one side, as a club's record gives it. */
+const verdicts = [
+  { teamName: TEAM, sideLabel: 'D3', player: { ...player, rows: [] } },
+];
+
 const renderBody = () =>
   render(
     <EligibilityLinksProvider Link="a" routes={routes}>
-      <PlayerDetailHeading player={player} source="record" />
-      <PlayerDetailBody player={player} source="record" ownLabel="D3" fixtures={playerFixtures(player, record)} />
+      <PlayerDetailBody player={player} source="record" verdicts={verdicts} fixtures={playerFixtures(player, record)} />
     </EligibilityLinksProvider>,
   );
 
 describe('PlayerDetailBody', () => {
   it('shows the verdict, rounds and possible fixtures', () => {
     renderBody();
-    expect(screen.getByText('Ona Track')).toBeTruthy();
-    expect(screen.getByText('ON TRACK')).toBeTruthy();
+    expect(screen.getByText('D3 ON TRACK')).toBeTruthy();
     expect(screen.getByText('Possible fixtures: 1 left')).toBeTruthy();
     expect(screen.getByText('Started')).toBeTruthy();
     expect(within(screen.getByText('Possible fixtures: 1 left').parentElement as HTMLElement).getByText('Bayside MD3')).toBeTruthy();
@@ -100,7 +103,7 @@ describe('PlayerDetailBody', () => {
 
   it("uses the club's own Rugby Xplorer slug in match links when given", () => {
     render(
-      <PlayerDetailBody player={player} source="record" ownLabel="D3" fixtures={playerFixtures(player, record)} clubSlug="harbor-city-rfc" />,
+      <PlayerDetailBody player={player} source="record" verdicts={verdicts} fixtures={playerFixtures(player, record)} clubSlug="harbor-city-rfc" />,
     );
     const links = screen.getAllByRole('link', { name: 'Rugby Xplorer' });
     expect(links.every((link) => link.getAttribute('href')?.includes('/harbor-city-rfc/match-centre/'))).toBe(true);
@@ -115,6 +118,47 @@ describe('PlayerDetailBody', () => {
   it('renders the heading with no host setup beyond the stylesheet', () => {
     render(<PlayerDetailHeading player={player} source="csv" />);
     expect(screen.getByText('USA ID ona')).toBeTruthy();
+  });
+
+  it('names each division the player is listed on, with a verdict for each', () => {
+    render(
+      <EligibilityLinksProvider Link="a" routes={routes}>
+        <PlayerDetailHeading
+          player={player}
+          source="record"
+          verdicts={[
+            { teamName: 'Harbor City MD1', sideLabel: 'D1', player: { ...player, rows: [], pending: [] } },
+            ...verdicts,
+          ]}
+        />
+      </EligibilityLinksProvider>,
+    );
+    expect(screen.getByText('D1 ELIGIBLE')).toBeTruthy();
+    expect(screen.getByText('D3 ON TRACK')).toBeTruthy();
+  });
+
+  it('lists every division a player is on, with that division’s own verdict and totals', () => {
+    const upper = { ...player, played: 3, participation: 3, pending: [] };
+    render(
+      <EligibilityLinksProvider Link="a" routes={routes}>
+        <PlayerDetailBody
+          player={player}
+          source="record"
+          verdicts={[
+            { teamName: 'Harbor City MD1', sideLabel: 'D1', player: upper },
+            ...verdicts,
+          ]}
+          fixtures={playerFixtures(player, record)}
+        />
+      </EligibilityLinksProvider>,
+    );
+    expect(screen.getByText('D1 ELIGIBLE')).toBeTruthy();
+    expect(screen.getByText('D3 ON TRACK')).toBeTruthy();
+    // One match record for the club, not one per division.
+    expect(screen.getAllByText('Possible fixtures: 1 left')).toHaveLength(1);
+    const sides = screen.getAllByText(/side$/).map((fact) => fact.parentElement?.parentElement?.textContent ?? '');
+    expect(sides.some((text) => text.includes('D1') && text.includes('3'))).toBe(true);
+    expect(sides.some((text) => text.includes('D3') && text.includes('1'))).toBe(true);
   });
 
   it("lists every game on the roster, marks one they didn't come on in, and omits the rest", () => {
@@ -137,7 +181,7 @@ describe('PlayerDetailBody', () => {
     const them = { ...player, rows: [rostered] };
     render(
       <EligibilityLinksProvider Link="a" routes={routes}>
-        <PlayerDetailBody player={them} source="record" ownLabel="D3" fixtures={playerFixtures(them, withUnused)} />
+        <PlayerDetailBody player={them} source="record" verdicts={verdicts} fixtures={playerFixtures(them, withUnused)} />
       </EligibilityLinksProvider>,
     );
     expect(screen.getByText(/2 on the roster, 1 counted, 1 didn't come on/)).toBeTruthy();
@@ -155,7 +199,7 @@ describe('PlayerDetailBody', () => {
         <PlayerDetailBody
           player={them}
           source="record"
-          ownLabel="D3"
+          verdicts={verdicts}
           fixtures={playerFixtures(them, { ...record, snapshot: { ...record.snapshot, rows: [only] } })}
         />
       </EligibilityLinksProvider>,
@@ -183,7 +227,7 @@ describe('PlayerDetailBody', () => {
     };
     render(
       <EligibilityLinksProvider Link="a" routes={routes}>
-        <PlayerDetailBody player={player} source="record" ownLabel="D3" fixtures={playerFixtures(player, withGap)} />
+        <PlayerDetailBody player={player} source="record" verdicts={verdicts} fixtures={playerFixtures(player, withGap)} />
       </EligibilityLinksProvider>,
     );
     expect(screen.getByText('A player came off but no replacement was recorded')).toBeTruthy();

@@ -21,6 +21,7 @@ import {
   type PlayerEligibility,
   type PlayerRound,
   type PlayerRoundStatus,
+  type PlayerSideVerdict,
   type PossibleFixture,
   type ReportSource,
 } from '@zmnatz/usa-club-rugby-data';
@@ -207,7 +208,10 @@ function PossibleFixtures({ possible, clubSlug }: { possible: PossibleFixture[];
 export interface PlayerDetailProps {
   player: PlayerEligibility;
   source: ReportSource;
-  ownLabel: string;
+  /** The verdict for each side of one club the player is listed on. One for a player
+   *  in a single division, and each names its side, so the verdicts can say which
+   *  division each belongs to. */
+  verdicts?: PlayerSideVerdict[];
   /** The fixtures behind a club report's verdict; null for a CSV report's. */
   fixtures: PlayerFixtures | null;
   /** Tells this player apart from another with the same name. */
@@ -236,14 +240,56 @@ function OtherClubRounds({ otherClubs, clubSlug }: { otherClubs: OtherClubGames[
   );
 }
 
-/** A player's name, ids and verdict chip: the heading of their page. */
+/** The verdict for each side of one club the player is listed on, with the totals
+ *  behind each. One block however many divisions they play in: the club's record is
+ *  the same for all of them, so the match lists are shown once, below. */
+function SideVerdicts({ verdicts }: { verdicts: PlayerSideVerdict[] }) {
+  return (
+    <>
+      {verdicts.map(({ teamName, sideLabel, player: verdict }) => (
+        <Stack key={teamName} spacing={1} useFlexGap>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ ...wrapRow, alignItems: 'center' }}>
+            <EligibilityStatusChip player={verdict} sideLabel={sideLabel} />
+            <Typography variant="body2" color="text.secondary">
+              {teamName}
+            </Typography>
+          </Stack>
+          {verdict.reasons.length > 0 && (
+            <Typography variant="body2" color="textSecondary">
+              {verdict.reasons.join(' · ')}
+            </Typography>
+          )}
+          {verdict.cautions.length > 0 && (
+            <Typography variant="body2" color="textSecondary">
+              {verdict.cautions.join(' · ')}. {CAUTION_ADVICE}
+            </Typography>
+          )}
+          {verdict.pending.length > 0 && (
+            <Typography variant="body2" color="textSecondary">
+              {verdict.pending.join(' · ')}
+            </Typography>
+          )}
+          <div>
+            <Fact label="Side" value={`${sideLabel} side`} />
+            <Fact label="Played" value={verdict.played} />
+            <Fact label="Substitute" value={verdict.substitute} />
+            <Fact label="Participation" value={verdict.participation} />
+          </div>
+        </Stack>
+      ))}
+    </>
+  );
+}
+
+/** A player's name, ids and verdict chips: the heading of their page. */
 export function PlayerDetailHeading({
   player,
   source,
+  verdicts = [],
   showCmsId = false,
   otherClubs,
   component = 'span',
-}: Pick<PlayerDetailProps, 'player' | 'source' | 'showCmsId' | 'otherClubs'> & { component?: 'span' | 'h1' }) {
+}: Pick<PlayerDetailProps, 'player' | 'source' | 'showCmsId' | 'otherClubs' | 'verdicts'> & { component?: 'span' | 'h1' }) {
   return (
     <Stack direction="row" spacing={1} useFlexGap sx={wrapRow}>
       <Typography variant={component === 'h1' ? 'h4' : 'h6'} component={component}>
@@ -259,41 +305,32 @@ export function PlayerDetailHeading({
           CMS ID {player.playerId}
         </Typography>
       )}
-      <EligibilityStatusChip player={player} />
+      {verdicts.length > 0 ? (
+        verdicts.map(({ teamName, sideLabel, player: verdict }) => (
+          <EligibilityStatusChip key={teamName} player={verdict} sideLabel={sideLabel} />
+        ))
+      ) : (
+        <EligibilityStatusChip player={player} />
+      )}
       {otherClubs && otherClubs.length > 0 && <WaiverChip />}
     </Stack>
   );
 }
 
 /** Everything about one player's verdict, for their page. */
-export function PlayerDetailBody({ player, source, ownLabel, fixtures, clubSlug = null, otherClubs, footer }: PlayerDetailProps) {
+export function PlayerDetailBody({ player, source, verdicts = [], fixtures, clubSlug = null, otherClubs, footer }: PlayerDetailProps) {
   return (
     <Stack spacing={2} useFlexGap>
-      {player.reasons.length > 0 && (
-        <Typography variant="body2" color="textSecondary">
-          {player.reasons.join(' · ')}
-        </Typography>
+      {source === 'csv' && <Fact label="Last registered" value={player.lastRegistered} />}
+      {verdicts.length > 0 ? (
+        <SideVerdicts verdicts={verdicts} />
+      ) : (
+        <div>
+          <Fact label="Played" value={player.played} />
+          <Fact label="Substitute" value={player.substitute} />
+          <Fact label="Participation" value={player.participation} />
+        </div>
       )}
-      {player.cautions.length > 0 && (
-        <Typography variant="body2" color="textSecondary">
-          {player.cautions.join(' · ')}. {CAUTION_ADVICE}
-        </Typography>
-      )}
-      {player.pending.length > 0 && (
-        <Typography variant="body2" color="textSecondary">
-          {player.pending.join(' · ')}
-        </Typography>
-      )}
-      <div>
-        {source === 'csv' && <Fact label="Last registered" value={player.lastRegistered} />}
-        <Fact label="Side" value={`${ownLabel} side`} />
-        <Fact label="Played" value={player.played} />
-        <Fact label="Substitute" value={player.substitute} />
-        <Fact label="Participation" value={player.participation} />
-        {player.otherSides.map((side) => (
-          <Fact key={side.teamName} label={`${side.label} participation`} value={side.participation} />
-        ))}
-      </div>
       {fixtures && fixtures.possible.length > 0 && <PossibleFixtures possible={fixtures.possible} clubSlug={clubSlug} />}
       {fixtures ? (
         <>
