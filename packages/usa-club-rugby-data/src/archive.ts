@@ -20,6 +20,7 @@ import { rulesForSeason } from './rules.ts';
 import { clubKey } from './teamSide.ts';
 import { buildCompetitions, type CompetitionSeason, type PublishedCompetitionFile } from './competitions.ts';
 import type { SeasonLadders } from './ladders.ts';
+import { competitionMatchDetails, type MatchDetail } from './matchDetail.ts';
 
 // The raw match archive (archive/, committed but not published). The nightly job
 // saves every played match's full CMS record here, and everything published is
@@ -180,6 +181,9 @@ export interface PublishedData {
   history?: LockedSeasonData[];
   /** Every published season's competitions, newest season first, and a file for each. */
   competitions?: { seasons: CompetitionSeason[]; files: PublishedCompetitionFile[] };
+  /** Each competition's match details, by competition id then fixture id: the current
+   *  season's and every Locked Season's. */
+  matchDetails?: Record<string, Record<string, MatchDetail>>;
 }
 
 /** What the site publishes for one Locked Season. */
@@ -236,7 +240,14 @@ export function buildPublished(
       breakdown: clubContext(club, clubFiles[club.key], seasonFixtures, { rules, now }).breakdown,
     })),
   );
-  return { season, fixtures: seasonFixtures, clubs, clubFiles, players };
+  return {
+    season,
+    fixtures: seasonFixtures,
+    clubs,
+    clubFiles,
+    players,
+    matchDetails: competitionMatchDetails(seasonFixtures, seasonMatches),
+  };
 }
 
 /** Calculates one Locked Season's published data from its archive. Its clubs come

@@ -10,6 +10,7 @@
 //   public/data/seasons/<slug>.players.json  PublishedPlayersFile
 //   public/data/competitions.json    PublishedCompetitionsFile
 //   public/data/competitions/<id>.json  PublishedCompetitionFile
+//   public/data/competitions/<id>.matches.json  PublishedCompetitionMatchesFile
 //   archive/manifest.json            ArchiveManifest
 //   archive/fixtures/<season>.json   ArchiveFixturesFile
 //   archive/matches/<season>.json    ArchiveMatchesFile
@@ -77,6 +78,13 @@ export type { ArchiveManifest, FeedFixture, MatchCentreData, ParticipationSnapsh
 export type { ArchiveLaddersFile, PublishedCompetitionFile, PublishedCompetitionsFile };
 export type { CompetitionSeason, CompetitionSummary } from './competitions.ts';
 export type { CompLadder, LadderPool, LadderTeam } from './ladders.ts';
+export type {
+  MatchEvent,
+  MatchDetail,
+  MatchSheet,
+  MatchSheetPlayer,
+  PublishedCompetitionMatchesFile,
+} from './matchDetail.ts';
 export type {
   MatchCommentary,
   MatchData,

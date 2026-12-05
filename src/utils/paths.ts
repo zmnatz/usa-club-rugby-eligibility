@@ -69,6 +69,15 @@ export const competitionsPath = (slug = ''): string =>
 /** One competition's standings, results and fixtures, by its CMS id, whatever its season. */
 export const competitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
 
+/** One played match's page: its score, team sheets and events, under its competition. */
+export const matchPath = (competitionId: string, fixtureId: string): string =>
+  `${competitionPath(competitionId)}/${encodeURIComponent(fixtureId)}`;
+
+/** The query parameters of a match page's event filters: the kind of event and the side.
+ *  Left out at their defaults (every event, both sides). */
+export const MATCH_EVENTS_PARAM = 'events';
+export const MATCH_SIDE_PARAM = 'side';
+
 /** The query parameters of the competition pages: the competition directory's filter text,
  *  and a competition's open tab. Left out at their defaults. */
 export const COMPETITION_FILTER_PARAM = 'q';

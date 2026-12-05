@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'bun:test';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { FeedFixture, MatchEventFilters, MatchDetail } from '@zmnatz/usa-club-rugby-data';
+import { EligibilityLinksProvider, type EligibilityRoutes } from './links.tsx';
+import { MatchCentre, type MatchCentreProps } from './MatchCentre.tsx';
+
+const routes: EligibilityRoutes = {
+  club: (key) => `/club/${key}`,
+  player: (id) => `/player/${id}`,
+  methodology: () => '/about',
+};
+
+const fixture: FeedFixture = {
+  id: 'm1',
+  compId: 'c1',
+  compName: 'Capital Men D1',
+  season: '2026/2027',
+  dateTime: '2026-10-01T15:00:00Z',
+  round: 'Round 1',
+  status: 'Result',
+  sourceType: '2',
+  homeTeam: { name: 'NOVA MD1', score: '24' },
+  awayTeam: { name: 'Potomac MD1', score: '17' },
+};
+
+const sheetPlayer = (id: string, name: string, shirtNumber: string, extra = {}) => ({
+  id,
+  name,
+  position: shirtNumber,
+  shirtNumber,
+  withheld: name === 'Name Withheld',
+  ...extra,
+});
+
+const detail: MatchDetail = {
+  id: 'm1',
+  dateTime: fixture.dateTime,
+  venue: '',
+  sheets: {
+    home: {
+      starters: [sheetPlayer('a', 'Ann Test', '9'), sheetPlayer('h', 'Name Withheld', '1')],
+      substitutes: [sheetPlayer('c', 'Cat Bench', '16', { cameOn: true }), sheetPlayer('d', 'Dan Bench', '17', { cameOn: false })],
+      coaches: [],
+    },
+    away: { starters: [sheetPlayer('b', 'Bob Away', '10')], substitutes: [], coaches: [] },
+  },
+  events: [
+    { minute: '12', kind: 'score', type: 'Try', player: 'Ann Test', side: 'home' },
+    { minute: '30', kind: 'card', type: 'Yellow Card - Foul Play', player: 'Bob Away', side: 'away' },
+    { minute: '60', kind: 'substitution', type: 'Substitution - Tactical', on: 'Cat Bench', off: 'Ann Test', side: 'home' },
+  ],
+};
+
+const show = (props: Partial<MatchCentreProps> = {}) =>
+  render(
+    <EligibilityLinksProvider Link="a" routes={routes}>
+      <MatchCentre fixture={fixture} detail={detail} clubs={{ 'NOVA MD1': 'nova' }} {...props} />
+    </EligibilityLinksProvider>,
+  );
+
+describe('MatchCentre', () => {
+  it('shows the score with each team, linking a team with a club', () => {
+    show();
+    const score = screen.getByRole('region', { name: 'Score' });
+    expect(score.textContent).toContain('24');
+    expect(score.textContent).toContain('17');
+    expect(within(score).getByRole('link', { name: 'NOVA MD1' }).getAttribute('href')).toBe('/club/nova');
+  });
+
+  it("lists each side's team sheet, linking only players with a page", () => {
+    show({ playerHref: (id) => (id === 'a' ? `/player/${id}` : null) });
+    const home = screen.getByRole('region', { name: 'NOVA MD1 team sheet' });
+    expect(within(home).getByRole('link', { name: 'Ann Test' }).getAttribute('href')).toBe('/player/a');
+    expect(within(home).queryByRole('link', { name: 'Cat Bench' })).toBeNull();
+    expect(within(home).getByText(/didn.t come on/)).toBeTruthy();
+    expect(within(home).getByText(/isn.t public/)).toBeTruthy();
+  });
+
+  it('filters the events by kind and side through its host', () => {
+    const changes: MatchEventFilters[] = [];
+    show({ filters: { kind: 'all', side: 'away' }, onFiltersChange: (next) => changes.push(next) });
+    const events = screen.getByRole('region', { name: 'Match events' });
+    expect(within(events).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(events).getByText('Bob Away')).toBeTruthy();
+    fireEvent.click(within(events).getByText(/Scores \(1\)/));
+    expect(changes).toEqual([{ kind: 'scores', side: 'away' }]);
+  });
+
+  it('says so when Rugby Xplorer has no record of the match', () => {
+    show({ detail: null });
+    expect(screen.getByText(/no lineup or events/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Match events' })).toBeNull();
+  });
+});

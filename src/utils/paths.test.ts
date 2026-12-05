@@ -4,6 +4,7 @@ import {
   competitionPath,
   competitionsPath,
   competitionTabHref,
+  matchPath,
   legacyRedirect,
   pageHref,
   playerPath,
@@ -103,6 +104,7 @@ describe('competition paths', () => {
     expect(competitionsPath()).toBe('/competitions');
     expect(competitionsPath('2024-25')).toBe('/competitions/2024-25');
     expect(competitionPath('wa2qruTx4gcHZLaHn')).toBe('/competition/wa2qruTx4gcHZLaHn');
+    expect(matchPath('c1', 'f1')).toBe('/competition/c1/f1');
   });
 
   it("links a competition's default tab to its own path and any other by query", () => {

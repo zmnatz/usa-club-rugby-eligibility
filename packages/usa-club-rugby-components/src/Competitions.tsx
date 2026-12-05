@@ -253,13 +253,22 @@ export interface CompetitionFixturesProps extends TeamLinks {
   /** The fixtures to list, in the order to show them: `splitFixtures` gives results newest
    *  first and fixtures still to play soonest first. */
   fixtures: FeedFixture[];
-  /** Results show each side's score and link to the match report; fixtures to play, none. */
+  /** Results show each side's score and link to the match; fixtures to play, none. */
   kind: 'results' | 'fixtures';
+  /** Where a result's match page is, by fixture id. Without it, a result links to the match
+   *  in Rugby Xplorer. */
+  matchHref?: (fixtureId: string) => string;
 }
 
 /** One game on the scoreboard: each side on its own row, crest, name and score, with the
  *  winner's row strong and the loser's muted. */
-function ScoreCard({ fixture, results, ...links }: TeamLinks & { fixture: FeedFixture; results: boolean }) {
+function ScoreCard({
+  fixture,
+  results,
+  matchHref,
+  ...links
+}: TeamLinks & { fixture: FeedFixture; results: boolean; matchHref?: (fixtureId: string) => string }) {
+  const { Link } = useEligibilityLinks();
   const winner = results ? fixtureWinner(fixture) : null;
   const note = fixtureNote(fixture);
   const row = (which: 'home' | 'away') => {
@@ -295,11 +304,16 @@ function ScoreCard({ fixture, results, ...links }: TeamLinks & { fixture: FeedFi
             <Typography variant="body2" color="text.secondary">
               {note ?? ''}
             </Typography>
-            {results && (
-              <MuiLink variant="body2" href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
-                Match report
-              </MuiLink>
-            )}
+            {results &&
+              (matchHref ? (
+                <MuiLink variant="body2" component={Link} href={matchHref(fixture.id)}>
+                  Match centre
+                </MuiLink>
+              ) : (
+                <MuiLink variant="body2" href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
+                  In Rugby Xplorer
+                </MuiLink>
+              ))}
           </Stack>
         )}
       </CardContent>
@@ -309,7 +323,7 @@ function ScoreCard({ fixture, results, ...links }: TeamLinks & { fixture: FeedFi
 
 /** A competition's results or fixtures as a scoreboard: a card per game, grouped by day,
  *  with a jump link to each day when there are several. */
-export function CompetitionFixtures({ fixtures, kind, ...links }: CompetitionFixturesProps) {
+export function CompetitionFixtures({ fixtures, kind, matchHref, ...links }: CompetitionFixturesProps) {
   if (fixtures.length === 0) {
     return (
       <Card component="section">
@@ -353,14 +367,14 @@ export function CompetitionFixtures({ fixtures, kind, ...links }: CompetitionFix
             }}
           >
             {day.fixtures.map((fixture) => (
-              <ScoreCard key={fixture.id} fixture={fixture} results={results} {...links} />
+              <ScoreCard key={fixture.id} fixture={fixture} results={results} matchHref={matchHref} {...links} />
             ))}
           </Box>
         </Box>
       ))}
       {results && (
         <Typography variant="caption" color="text.secondary">
-          Dates are UTC. Each match report is in Rugby Xplorer.
+          Dates are UTC.
         </Typography>
       )}
     </Stack>

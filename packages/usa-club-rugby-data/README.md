@@ -25,6 +25,7 @@ const ann = await client.player('12345');          // one player's verdict on ev
 const past = await client.seasons();               // the Locked Seasons published
 const comps = await client.competitions();         // every season's competitions, newest first
 const table = await client.competition('wa2qruTx4gcHZLaHn'); // one competition's ladder and fixtures
+const game = await client.match('wa2qruTx4gcHZLaHn', fixtureId); // a played match's team sheets and events
 ```
 
 The client reads each file once and keeps it. It reads through a `PublishedReader`, `(file) => Promise<unknown>`, given a path such as `clubs/rocky-gorge.json`. By default that is `httpReader({ baseUrl, fetch })`. Pass `read` for anything else: `fsReader(dir)` from `@zmnatz/usa-club-rugby-data/node` reads a checkout's generated `public/data` (see [Reproduce the published data](#reproduce-the-published-data)), and `memoryReader(files)` reads from an object, which is handy in tests. A reader rejects with `MissingPublishedFile` when a file isn't there.
@@ -58,6 +59,7 @@ import type { PublishedClubFile, PublishedFixturesFile, PublishedIndexFile } fro
 | `seasons/<slug>.players.json` | `PublishedPlayersFile` |
 | `competitions.json` | `PublishedCompetitionsFile` (`CompetitionSeason[]`) |
 | `competitions/<id>.json` | `PublishedCompetitionFile` (`CompLadder`, `FeedFixture[]`) |
+| `competitions/<id>.matches.json` | `PublishedCompetitionMatchesFile` (`MatchDetail` by fixture id) |
 | `archive/manifest.json` | `ArchiveManifest` |
 | `archive/fixtures/<season>.json` | `ArchiveFixturesFile` |
 | `archive/matches/<season>.json` | `ArchiveMatchesFile` (the raw CMS record, `MatchCentreData`) |

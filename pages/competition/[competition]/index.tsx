@@ -14,7 +14,7 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { CompetitionFixtures, CompetitionStandings, Tabs } from '@zmnatz/usa-club-rugby-html';
 import { Crumbs } from '@/components/Crumbs';
-import { COMPETITION_TAB_PARAM, competitionsPath, competitionTabHref, seasonClubPath } from '@/utils/paths';
+import { COMPETITION_TAB_PARAM, competitionsPath, competitionTabHref, matchPath, seasonClubPath } from '@/utils/paths';
 import { published } from '@/utils/published';
 
 /** The competition's file, its fixtures split as of when the data was pulled. */
@@ -85,7 +85,14 @@ export default function CompetitionPage({ competition, results, upcoming, asOf }
         }))}
       >
         {tab === 'standings' && <CompetitionStandings ladder={ladder} clubs={clubs} clubHref={clubHref} crests={crests} />}
-        {tab === 'results' && <CompetitionFixtures kind="results" fixtures={results} clubs={clubs} clubHref={clubHref} crests={crests} />}
+        {tab === 'results' && <CompetitionFixtures
+            kind="results"
+            fixtures={results}
+            clubs={clubs}
+            clubHref={clubHref}
+            crests={crests}
+            matchHref={(fixtureId) => matchPath(id, fixtureId)}
+          />}
         {tab === 'fixtures' && <CompetitionFixtures kind="fixtures" fixtures={upcoming} clubs={clubs} clubHref={clubHref} crests={crests} />}
       </Tabs>
     </>

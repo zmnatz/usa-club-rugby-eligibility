@@ -184,6 +184,17 @@ describe('competitions', () => {
     });
   });
 
+  it("publishes each competition's match reports, and verify checks them", async () => {
+    await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
+    const file = path.join(publishedDir, 'competitions', 'c1.matches.json');
+    const published = JSON.parse(readFileSync(file, 'utf8'));
+    expect(published.id).toBe('c1');
+    expect(published.matches.m1.sheets.home.starters).toMatchObject([{ id: 'p1', name: 'Ann Test' }]);
+    expect(verifyPublished({ archiveDir, publishedDir }).ok).toBe(true);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('Ann Test', 'Anne Test'));
+    expect(verifyPublished({ archiveDir, publishedDir })).toMatchObject({ ok: false, different: ['competitions/c1.matches.json'] });
+  });
+
   it('still lists a competition and its fixtures when no ladders are archived', async () => {
     await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
     const file = JSON.parse(readFileSync(path.join(publishedDir, 'competitions', 'c1.json'), 'utf8'));
@@ -411,7 +422,7 @@ describe('an Archive holding a Locked Season', () => {
       expect(log).toContain(`Locked Seasons: 0 of 1 reused from ${cacheDir}`);
       expect(readFileSync(path.join(publishedDir, 'seasons/2025-26.json'), 'utf8')).toContain('"firstName":"New"');
       const after = readdirSync(cacheDir).sort();
-      expect(after).toHaveLength(2);
+      expect(after).toHaveLength(3);
       expect(after.some((name) => before.includes(name))).toBe(false);
     });
   });

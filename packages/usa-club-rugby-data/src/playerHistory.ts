@@ -81,7 +81,7 @@ const surname = (name: string) => name.split(/\s+/).pop();
 // Each event accounts for one substitute. A name with no exact match falls back
 // to its surname only when one listed substitute has that surname, since a
 // surname can be shared within a side or with the opposition.
-function substitutesWhoCameOn(
+export function substitutesWhoCameOn(
   players: MatchPlayer[],
   substitutes: MatchPlayer[],
   commentary: MatchCentreData['commentary']

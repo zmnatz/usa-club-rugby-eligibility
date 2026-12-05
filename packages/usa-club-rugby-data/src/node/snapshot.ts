@@ -29,6 +29,7 @@ import {
 } from '../ladders.ts';
 import { discoverFixtures } from '../live.ts';
 import { hashMatchCentreQueries, type MatchCentreData } from '../playerHistory.ts';
+import { competitionMatchDetails } from '../matchDetail.ts';
 import { DEFAULT_RULES } from '../rules.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
 import { DEFAULT_SOURCES, type SourcesConfig } from '../sources.ts';
@@ -108,10 +109,13 @@ function parseSeason({ fixturesText, matchesText }: ReturnType<typeof readSeason
   };
 }
 
-/** A Locked Season's two published files. */
-const renderLockedSeason = (locked: LockedSeasonData): LockedSeasonFiles => ({
+type MatchDetails = NonNullable<PublishedData['matchDetails']>;
+
+/** A Locked Season's published files, and its match details to split by competition. */
+const renderLockedSeason = (locked: LockedSeasonData, details: MatchDetails): LockedSeasonFiles => ({
   file: JSON.stringify(locked),
   players: JSON.stringify(lockedSeasonPlayerIndex(locked)),
+  matches: JSON.stringify(details),
 });
 
 /** The files the nightly job publishes, by path under the published directory.
@@ -150,10 +154,17 @@ export function renderPublished(
       files.set(`competitions/${competition.id}.json`, JSON.stringify(competition));
     }
   }
+  // Each published competition's match details, when it has any.
+  for (const competition of data.competitions?.files ?? []) {
+    const matches = data.matchDetails?.[competition.id];
+    if (matches && Object.keys(matches).length > 0) {
+      files.set(`competitions/${competition.id}.matches.json`, JSON.stringify({ id: competition.id, matches }));
+    }
+  }
   // One file a season, and its player index. A Locked Season doesn't change, so neither
   // carries a time.
   for (const locked of history) {
-    const { file, players } = lockedFiles.get(locked.slug) ?? renderLockedSeason(locked);
+    const { file, players } = lockedFiles.get(locked.slug) ?? renderLockedSeason(locked, {});
     files.set(`seasons/${locked.slug}.json`, file);
     files.set(`seasons/${locked.slug}.players.json`, players);
   }
@@ -184,11 +195,14 @@ function publishWithCache(
   const lockedFiles = new Map<string, LockedSeasonFiles>();
   const keys: { slug: string; key: string }[] = [];
   const reused: string[] = [];
+  const lockedDetails: MatchDetails[] = [];
   const history = lockedSeasons(manifest).map((season) => {
     const text = readSeasonText(archiveDir, season);
     if (!cacheDir) {
-      const locked = parseSeason(text);
-      return buildLockedSeason(locked.fixtures, locked.matches, season, now);
+      const parsed = parseSeason(text);
+      const locked = buildLockedSeason(parsed.fixtures, parsed.matches, season, now);
+      lockedDetails.push(competitionMatchDetails(locked.fixtures, parsed.matches));
+      return locked;
     }
     const slug = seasonSlug(season);
     const key = lockedSeasonKey(season, text.fixturesText ?? '', text.matchesText ?? '');
@@ -197,11 +211,14 @@ function publishWithCache(
     if (cached) {
       reused.push(season);
       lockedFiles.set(slug, cached);
+      lockedDetails.push(JSON.parse(cached.matches) as MatchDetails);
       return JSON.parse(cached.file) as LockedSeasonData;
     }
     const parsed = parseSeason(text);
     const locked = buildLockedSeason(parsed.fixtures, parsed.matches, season, now);
-    const files = renderLockedSeason(locked);
+    const details = competitionMatchDetails(locked.fixtures, parsed.matches);
+    lockedDetails.push(details);
+    const files = renderLockedSeason(locked, details);
     writeCachedSeason(cacheDir, slug, key, files);
     lockedFiles.set(slug, files);
     return locked;
@@ -210,7 +227,11 @@ function publishWithCache(
     pruneCache(cacheDir, keys);
     log(`Locked Seasons: ${reused.length} of ${history.length} reused from ${cacheDir}`);
   }
-  const data: PublishedData = { ...buildPublished(fixtures, matches, rules, now), history };
+  const current = buildPublished(fixtures, matches, rules, now);
+  // A competition id is unique across seasons; should one repeat, the newest season's wins,
+  // as its competition file does.
+  const matchDetails = Object.assign({}, ...[...lockedDetails].reverse(), current.matchDetails) as MatchDetails;
+  const data: PublishedData = { ...current, history, matchDetails };
   data.competitions = publishCompetitions(data, (season) => readSeasonLadders(archiveDir, season), now);
   return { data, lockedFiles };
 }

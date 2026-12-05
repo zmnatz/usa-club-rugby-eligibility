@@ -125,7 +125,7 @@ describe('CompetitionFixtures', () => {
     expect(first.textContent).toContain('NOVA MD1');
     expect(first.textContent).toContain('24');
     expect(first.textContent).toContain('17');
-    expect(within(first).getByRole('link', { name: /Match report/ }).getAttribute('href')).toContain('/match-centre/m1');
+    expect(within(first).getByRole('link', { name: /In Rugby Xplorer/ }).getAttribute('href')).toContain('/match-centre/m1');
     expect(within(first).getByRole('link', { name: 'NOVA MD1' }).getAttribute('href')).toBe('/club/nova');
     expect(screen.getByText('Forfeit')).toBeTruthy();
   });
@@ -155,12 +155,20 @@ describe('CompetitionFixtures', () => {
       />,
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.queryByRole('link', { name: /Match report/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('says so when there is nothing to list', () => {
     withLinks(<CompetitionFixtures kind="results" fixtures={[]} clubs={{}} />);
     expect(screen.getByText('No results yet.')).toBeTruthy();
+  });
+});
+
+describe('CompetitionFixtures with match pages', () => {
+  it("links each result to its match page when the host has one", () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={[fixture('m1')]} clubs={{}} matchHref={(id) => `/competition/c1/${id}`} />);
+    expect(screen.getByRole('link', { name: 'Match centre' }).getAttribute('href')).toBe('/competition/c1/m1');
+    expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
   });
 });
