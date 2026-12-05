@@ -409,7 +409,8 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
   return (
     <Stack component="section" spacing={2} aria-label="Standings and recent results">
       {entries.map((entry) => {
-        const href = (competitionHref ?? routes.competition)(entry.competitionId);
+        const hrefFn = competitionHref ?? routes.competition;
+        const href = hrefFn ? hrefFn(entry.competitionId) : undefined;
         const links = { clubs: entry.clubs, clubHref, crests: entry.crests };
         const standing = entry.standing;
         return (
@@ -420,10 +421,10 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
                   <Box>
                     <Typography variant="body2" color="text.secondary">{entry.sideLabel} · {entry.teamName}</Typography>
                     <Typography variant="h6" component="h2">
-                      <MuiLink component={Link} href={href} underline="hover">{competitionLabel(entry.competitionName)}</MuiLink>
+                      {href ? <MuiLink component={Link} href={href} underline="hover">{competitionLabel(entry.competitionName)}</MuiLink> : competitionLabel(entry.competitionName)}
                     </Typography>
                   </Box>
-                  <MuiLink component={Link} href={href} variant="body2" underline="hover">Full standings</MuiLink>
+                  {href ? <MuiLink component={Link} href={href} variant="body2" underline="hover">Full standings</MuiLink> : null}
                 </Stack>
 
                 {standing ? (
@@ -440,7 +441,7 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
 
                 {entry.recentResults.length > 0 && (
                   <Box>
-                    <Typography variant="overline" color="text.secondary" display="block">Recent results</Typography>
+                    <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>Recent results</Typography>
                     <Box component="ul" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
                       {entry.recentResults.map((fixture) => (
                         <ScoreCard key={fixture.id} fixture={fixture} results matchHref={matchHref} {...links} />
@@ -451,7 +452,7 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
 
                 {entry.upcomingFixtures.length > 0 && (
                   <Box>
-                    <Typography variant="overline" color="text.secondary" display="block">Next fixture</Typography>
+                    <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>Next fixture</Typography>
                     <Box component="ul" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
                       {entry.upcomingFixtures.map((fixture) => (
                         <ScoreCard key={fixture.id} fixture={fixture} results={false} matchHref={matchHref} {...links} />

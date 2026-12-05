@@ -313,7 +313,8 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
   return (
     <section className="ec-stack" aria-label="Standings and recent results">
       {entries.map((entry) => {
-        const href = (competitionHref ?? routes.competition)(entry.competitionId);
+        const hrefFn = competitionHref ?? routes.competition;
+        const href = hrefFn ? hrefFn(entry.competitionId) : undefined;
         const links = { clubs: entry.clubs, clubHref, crests: entry.crests };
         const standing = entry.standing;
         return (
@@ -322,10 +323,10 @@ export function ClubCompetitionSummary({ entries, competitionHref, clubHref, mat
               <div>
                 <p className="ec-muted ec-small" style={{ margin: 0 }}>{entry.sideLabel} · {entry.teamName}</p>
                 <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-                  <Link href={href}>{competitionLabel(entry.competitionName)}</Link>
+                  {href ? <Link href={href}>{competitionLabel(entry.competitionName)}</Link> : competitionLabel(entry.competitionName)}
                 </h2>
               </div>
-              <Link href={href} className="ec-small">Full standings</Link>
+              {href ? <Link href={href} className="ec-small">Full standings</Link> : null}
             </div>
 
             {standing ? (
