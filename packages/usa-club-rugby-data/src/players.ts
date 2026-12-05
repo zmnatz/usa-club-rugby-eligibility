@@ -13,9 +13,10 @@ import { hasSharedName, sharedNames } from './eligibility.ts';
 
 // A player across clubs. A player can be in the record of several clubs (they move,
 // or play for more than one), and a verdict only means something within a club, so a
-// profile is one verdict for each club side the player is listed on, with the
-// fixtures behind it. The nightly job publishes players.json, which says which
-// clubs to look in; everything else is worked out from those clubs' files.
+// profile is one section for each club they're in the record of, carrying a verdict
+// for every side of that club they're listed on and the fixtures behind it. The
+// nightly job publishes players.json, which says which clubs to look in; everything
+// else is worked out from those clubs' files.
 
 export interface PlayerOptions {
   rules?: EligibilityRules;
@@ -117,16 +118,32 @@ export function playerFixtures(
   };
 }
 
-/** A player's verdict on one side of one club, with the fixtures behind it. */
+/** One side the player is listed on, with the verdict worked out for that side. */
+export interface PlayerSideVerdict {
+  /** The side's team name, e.g. "NOVA MD1". */
+  teamName: string;
+  /** The side this verdict is for, e.g. "D1". */
+  sideLabel: string;
+  /** Without its raw rows, which only the fixtures were worked out from. */
+  player: PlayerEligibility;
+}
+
+/** One player's section on a club's page: their verdict on every side of that club
+ *  they're listed on, and the club's match record behind it.
+ *
+ *  A player who plays in two divisions of one club is one section, not one per
+ *  side: the club's match record is the same for both, so listing it twice says
+ *  nothing and gives two different sets of totals for the same matches. Each side
+ *  keeps its own verdict in `verdicts`, highest division first, because the
+ *  regulations assess a side on its own. */
 export interface PlayerClubEntry {
   clubKey: string;
   clubName: string;
-  /** The side this verdict is for, e.g. "D1". */
-  sideLabel: string;
-  /** Another player in this side shares the name, so show the id to tell them apart. */
+  /** Every side the player is listed on, highest division first. One for a player
+   *  in a single division. */
+  verdicts: PlayerSideVerdict[];
+  /** Another player at the club shares the name, so show the id to tell them apart. */
   showCmsId: boolean;
-  /** Without its raw rows, which only the fixtures were worked out from. */
-  player: PlayerEligibility;
   fixtures: PlayerFixtures;
 }
 
@@ -150,28 +167,39 @@ export interface PlayerSeasonProfile {
   clubs: PlayerClubEntry[];
 }
 
-/** A player's verdicts in one club: one per side they're listed on. */
+/** A player's section on one club: every side they're listed on in it, under that
+ *  club's own match record. One section however many divisions they play in. */
 export function playerEntries(playerId: string, context: ClubContext, options: PlayerOptions = {}): PlayerClubEntry[] {
   const { club, breakdown } = context;
-  return breakdown.sides.flatMap((side) => {
-    const player = side.players.find((candidate) => candidate.playerId === playerId);
-    if (!player) return [];
-    return [
-      {
-        clubKey: club.key,
-        clubName: club.name,
-        sideLabel: side.label,
-        showCmsId: hasSharedName(player, sharedNames(side.players)),
+  const listed = breakdown.sides.flatMap((side) =>
+    side.players
+      .filter((candidate) => candidate.playerId === playerId)
+      .map((player) => ({ teamName: side.teamName, sideLabel: side.label, player })),
+  );
+  if (listed.length === 0) return [];
+  // The record is read once: `fixtures` lists the club's sides whatever verdict it
+  // belongs to, so the top side's own verdicts stand for all of them.
+  const top = listed[0].player;
+  const shared = sharedNames(breakdown.sides.flatMap((side) => side.players));
+  return [
+    {
+      clubKey: club.key,
+      clubName: club.name,
+      verdicts: listed.map(({ teamName, sideLabel, player }) => ({
+        teamName,
+        sideLabel,
+        // The raw rows were only worked out from, so they aren't sent to the page.
         player: { ...player, rows: [] },
-        fixtures: playerFixtures(player, context, options),
-      },
-    ];
-  });
+      })),
+      showCmsId: listed.some(({ player }) => hasSharedName(player, shared)),
+      fixtures: playerFixtures(top, context, options),
+    },
+  ];
 }
 
 /** Clubs and sides in the order a profile lists them. */
 export function sortEntries(entries: PlayerClubEntry[]): PlayerClubEntry[] {
-  return [...entries].sort((a, b) => a.clubName.localeCompare(b.clubName) || a.sideLabel.localeCompare(b.sideLabel));
+  return [...entries].sort((a, b) => a.clubName.localeCompare(b.clubName) || a.verdicts[0].sideLabel.localeCompare(b.verdicts[0].sideLabel));
 }
 
 /** Which clubs each player is in the record of, for finding a player from their id.

@@ -8,6 +8,7 @@ import {
   type PlayerEligibility,
   type PlayerRound,
   type PlayerRoundStatus,
+  type PlayerSideVerdict,
   type PossibleFixture,
   type ReportSource,
   type SideRounds,
@@ -189,7 +190,10 @@ function PossibleFixtures({ possible, clubSlug }: { possible: PossibleFixture[];
 export interface PlayerDetailProps {
   player: PlayerEligibility;
   source: ReportSource;
-  ownLabel: string;
+  /** The verdict for each side of one club the player is listed on. One for a player
+   *  in a single division, and each names its side, so the verdicts can say which
+   *  division each belongs to. */
+  verdicts?: PlayerSideVerdict[];
   /** The fixtures behind a club report's verdict; null for a CSV report's. */
   fixtures: PlayerFixtures | null;
   /** Tells this player apart from another with the same name. */
@@ -218,47 +222,78 @@ function OtherClubRounds({ otherClubs, clubSlug }: { otherClubs: OtherClubGames[
   );
 }
 
-/** A player's name, ids and verdict chip: the page's heading. */
+/** The verdict for each side of one club the player is listed on, with the totals
+ *  behind each. One block however many divisions they play in: the club's record is
+ *  the same for all of them, so the match lists are shown once, below. */
+function SideVerdicts({ verdicts }: { verdicts: PlayerSideVerdict[] }) {
+  return (
+    <>
+      {verdicts.map(({ teamName, sideLabel, player: verdict }) => (
+        <div key={teamName} className="ec-stack-sm">
+          <div className="ec-row">
+            <EligibilityStatusChip player={verdict} sideLabel={sideLabel} />
+            <span className="ec-muted ec-small">{teamName}</span>
+          </div>
+          {verdict.reasons.length > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{verdict.reasons.join(' · ')}</p>}
+          {verdict.cautions.length > 0 && (
+            <p className="ec-muted ec-small" style={{ margin: 0 }}>
+              {verdict.cautions.join(' · ')}. {CAUTION_ADVICE}
+            </p>
+          )}
+          {verdict.pending.length > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{verdict.pending.join(' · ')}</p>}
+          <dl className="ec-facts">
+            <Fact label="Side" value={`${sideLabel} side`} />
+            <Fact label="Played" value={verdict.played} />
+            <Fact label="Substitute" value={verdict.substitute} />
+            <Fact label="Participation" value={verdict.participation} />
+          </dl>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** A player's name, ids and verdict chips: the page's heading. */
 export function PlayerDetailHeading({
   player,
   source,
+  verdicts = [],
   showCmsId = false,
   otherClubs,
   component = 'span',
-}: Pick<PlayerDetailProps, 'player' | 'source' | 'showCmsId' | 'otherClubs'> & { component?: 'span' | 'h1' }) {
+}: Pick<PlayerDetailProps, 'player' | 'source' | 'showCmsId' | 'otherClubs' | 'verdicts'> & { component?: 'span' | 'h1' }) {
   const Name = component;
   return (
     <div className="ec-row">
       <Name style={{ fontSize: component === 'h1' ? '2rem' : '1.25rem', fontWeight: 600, margin: 0 }}>{player.name}</Name>
       {source === 'csv' && <span className="ec-muted ec-small">USA ID {player.playerId}</span>}
       {source === 'record' && showCmsId && <span className="ec-muted ec-small">CMS ID {player.playerId}</span>}
-      <EligibilityStatusChip player={player} />
+      {verdicts.length > 0 ? (
+        verdicts.map(({ teamName, sideLabel, player: verdict }) => (
+          <EligibilityStatusChip key={teamName} player={verdict} sideLabel={sideLabel} />
+        ))
+      ) : (
+        <EligibilityStatusChip player={player} />
+      )}
       {otherClubs && otherClubs.length > 0 && <WaiverChip />}
     </div>
   );
 }
 
 /** Everything about one player's verdict, as shown on the player page. */
-export function PlayerDetailBody({ player, source, ownLabel, fixtures, clubSlug = null, otherClubs, footer }: PlayerDetailProps) {
+export function PlayerDetailBody({ player, source, verdicts = [], fixtures, clubSlug = null, otherClubs, footer }: PlayerDetailProps) {
   return (
     <div className="ec-stack">
-      {player.reasons.length > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{player.reasons.join(' · ')}</p>}
-      {player.cautions.length > 0 && (
-        <p className="ec-muted ec-small" style={{ margin: 0 }}>
-          {player.cautions.join(' · ')}. {CAUTION_ADVICE}
-        </p>
+      {source === 'csv' && <Fact label="Last registered" value={player.lastRegistered} />}
+      {verdicts.length > 0 ? (
+        <SideVerdicts verdicts={verdicts} />
+      ) : (
+        <dl className="ec-facts">
+          <Fact label="Played" value={player.played} />
+          <Fact label="Substitute" value={player.substitute} />
+          <Fact label="Participation" value={player.participation} />
+        </dl>
       )}
-      {player.pending.length > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{player.pending.join(' · ')}</p>}
-      <dl className="ec-facts">
-        {source === 'csv' && <Fact label="Last registered" value={player.lastRegistered} />}
-        <Fact label="Side" value={`${ownLabel} side`} />
-        <Fact label="Played" value={player.played} />
-        <Fact label="Substitute" value={player.substitute} />
-        <Fact label="Participation" value={player.participation} />
-        {player.otherSides.map((side) => (
-          <Fact key={side.teamName} label={`${side.label} participation`} value={side.participation} />
-        ))}
-      </dl>
       {fixtures && fixtures.possible.length > 0 && <PossibleFixtures possible={fixtures.possible} clubSlug={clubSlug} />}
       {fixtures ? (
         <>

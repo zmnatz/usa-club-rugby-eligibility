@@ -84,13 +84,15 @@ describe('createPublishedClient', () => {
     const client = createPublishedClient({ read });
     const profile = await client.player('p1', { now: new Date('2026-11-07T00:00:00Z') });
     expect(profile?.name).toBe('Ann Test');
-    expect(profile?.clubs.map((entry) => [entry.clubKey, entry.sideLabel, entry.player.eligible])).toEqual([
-      ['nova', 'D1', true],
-      ['nova', 'D2', false],
+    // One section for the club, however many of its sides the player is listed on.
+    expect(profile?.clubs.map((entry) => entry.clubKey)).toEqual(['nova']);
+    expect(profile?.clubs[0].verdicts.map((verdict) => [verdict.sideLabel, verdict.player.eligible])).toEqual([
+      ['D1', true],
+      ['D2', false],
     ]);
     // Each side's rounds, the player's own side first, and no raw rows kept.
-    expect(profile?.clubs[1].fixtures.sides.map((side) => side.teamName)).toEqual(['NOVA MD2', 'NOVA MD1']);
-    expect(profile?.clubs[0].player.rows).toEqual([]);
+    expect(profile?.clubs[0].fixtures.sides.map((side) => side.teamName)).toEqual(['NOVA MD1', 'NOVA MD2']);
+    expect(profile?.clubs[0].verdicts.map(({ player }) => player.rows)).toEqual([[], []]);
     expect(requested.sort()).toEqual(['clubs/nova.json', 'fixtures.json', 'index.json']);
   });
 
@@ -233,9 +235,8 @@ describe('player lookups', () => {
     const client = createPublishedClient({ read });
     expect(await client.playerIndex()).toBe(twoClubs['players.json']);
     const profile = await client.player('p1');
-    expect(profile?.clubs.map((entry) => [entry.clubKey, entry.sideLabel])).toEqual([
-      ['nova', 'D1'],
-      ['nova', 'D2'],
+    expect(profile?.clubs.map((entry) => [entry.clubKey, entry.verdicts.map(({ sideLabel }) => sideLabel)])).toEqual([
+      ['nova', ['D1', 'D2']],
     ]);
     expect(requested.sort()).toEqual(['clubs/nova.json', 'fixtures.json', 'index.json', 'players.json']);
   });
