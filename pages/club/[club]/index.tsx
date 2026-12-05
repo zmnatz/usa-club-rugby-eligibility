@@ -1,19 +1,22 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
-import { ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
+import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
+  clubCompetitionEntries,
   clubFixtures,
+  type ClubCompetitionEntry,
   type FeedFixture,
   type ParticipationSnapshot,
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
-import { playerPath } from '@/utils/paths';
+import { competitionPath, matchPath, playerPath } from '@/utils/paths';
 import { published, type PublishedClub } from '@/utils/published';
 
 interface ClubPageProps {
   club: PublishedClub;
   saved: ParticipationSnapshot;
   fixtures: FeedFixture[];
+  competitions: ClubCompetitionEntry[];
 }
 
 // No club page is generated at build time. The first request for one renders it in
@@ -27,7 +30,11 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
   const club = (await published.clubs()).find((candidate) => candidate.key === key);
   // A key that isn't in the published index is the site's 404, cached like a page.
   if (!club) return { notFound: true };
-  const [{ snapshot }, fixtures] = await Promise.all([published.club(club.key), published.fixtures()]);
+  const [{ snapshot }, fixtures, competitionFiles] = await Promise.all([
+    published.club(club.key),
+    published.fixtures(),
+    published.currentCompetitionFiles(),
+  ]);
 
   return {
     props: {
@@ -36,11 +43,12 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
       // The fixtures in the club's divisions, including playoff dates with no
       // teams assigned, which its possible matches are worked out from.
       fixtures: clubFixtures(fixtures, club),
+      competitions: clubCompetitionEntries(club, competitionFiles),
     },
   };
 };
 
-export default function ClubPage({ club, saved, fixtures }: ClubPageProps) {
+export default function ClubPage({ club, saved, fixtures, competitions }: ClubPageProps) {
   return (
     <>
       <Head>
@@ -53,6 +61,14 @@ export default function ClubPage({ club, saved, fixtures }: ClubPageProps) {
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: club.name }]} />
       <h1>{club.name}</h1>
       <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
+      <ClubCompetitionSummary
+        entries={competitions}
+        competitionHref={competitionPath}
+        matchHref={(fixtureId) => {
+          const entry = competitions.find((item) => item.recentResults.some((f) => f.id === fixtureId));
+          return entry ? matchPath(entry.competitionId, fixtureId) : '#';
+        }}
+      />
       <ClubEligibilityReport
         club={club}
         saved={saved}

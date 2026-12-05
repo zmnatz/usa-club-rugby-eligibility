@@ -8,11 +8,17 @@
 //   public/data/seasons.json         PublishedSeasonsFile
 //   public/data/seasons/<slug>.json  PublishedSeasonFile
 //   public/data/seasons/<slug>.players.json  PublishedPlayersFile
+//   public/data/competitions.json    PublishedCompetitionsFile
+//   public/data/competitions/<id>.json  PublishedCompetitionFile
+//   public/data/competitions/<id>.matches.json  PublishedCompetitionMatchesFile
 //   archive/manifest.json            ArchiveManifest
 //   archive/fixtures/<season>.json   ArchiveFixturesFile
 //   archive/matches/<season>.json    ArchiveMatchesFile
+//   archive/ladders/<season>.json    ArchiveLaddersFile
 
 import type { ArchiveManifest, LockedSeasonData } from './archive.ts';
+import type { PublishedCompetitionFile, PublishedCompetitionsFile } from './competitions.ts';
+import type { ArchiveLaddersFile } from './ladders.ts';
 import type { FeedFixture } from './feeds.ts';
 import type { ParticipationSnapshot } from './snapshot.ts';
 import type { MatchCentreData } from './playerHistory.ts';
@@ -69,6 +75,16 @@ export interface ArchiveMatchesFile {
 }
 
 export type { ArchiveManifest, FeedFixture, MatchCentreData, ParticipationSnapshot, PublishedIndex };
+export type { ArchiveLaddersFile, PublishedCompetitionFile, PublishedCompetitionsFile };
+export type { CompetitionSeason, CompetitionSummary } from './competitions.ts';
+export type { CompLadder, LadderPool, LadderTeam } from './ladders.ts';
+export type {
+  MatchEvent,
+  MatchDetail,
+  MatchSheet,
+  MatchSheetPlayer,
+  PublishedCompetitionMatchesFile,
+} from './matchDetail.ts';
 export type {
   MatchCommentary,
   MatchData,

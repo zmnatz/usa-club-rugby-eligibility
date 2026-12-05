@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'bun:test';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { CompetitionSummary, CompLadder, FeedFixture, LadderTeam } from '@zmnatz/usa-club-rugby-data';
+import type { ReactNode } from 'react';
+import { CompetitionDirectory, CompetitionFixtures, CompetitionStandings } from './Competitions.tsx';
+import { EligibilityLinksProvider, type EligibilityRoutes } from './links.tsx';
+
+const routes: EligibilityRoutes = {
+  club: (key) => `/club/${key}`,
+  player: (id) => `/player/${id}`,
+  methodology: () => '/about',
+  competition: (id) => `/competition/${id}`,
+};
+
+const withLinks = (children: ReactNode, given: EligibilityRoutes = routes) =>
+  render(
+    <EligibilityLinksProvider Link="a" routes={given}>
+      {children}
+    </EligibilityLinksProvider>,
+  );
+
+const competitions: CompetitionSummary[] = [
+  { id: 'c1', name: '2027 Capital Men D1', teams: 6, results: 12, fixtures: 30, hasLadder: true },
+  { id: 'c2', name: 'NERFU Women D2', teams: 4, results: 3, fixtures: 3, hasLadder: false },
+];
+
+describe('CompetitionDirectory', () => {
+  it('lists each competition without its year, linking to its page', () => {
+    withLinks(<CompetitionDirectory competitions={competitions} />);
+    expect(screen.getByRole('link', { name: 'Capital Men D1' }).getAttribute('href')).toBe('/competition/c1');
+    expect(screen.getByText('12 of 30')).toBeTruthy();
+  });
+
+  it('filters by name, keeping the filter its host gives it', () => {
+    const changes: string[] = [];
+    withLinks(<CompetitionDirectory competitions={competitions} filter="nerfu" onFilterChange={(next) => changes.push(next)} />);
+    expect(screen.queryByRole('link', { name: 'Capital Men D1' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'NERFU Women D2' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'capital' } });
+    expect(changes).toEqual(['capital']);
+  });
+
+  it("doesn't link a competition when the host has no page for one", () => {
+    const { competition: _, ...withoutCompetitions } = routes;
+    withLinks(<CompetitionDirectory competitions={competitions} />, withoutCompetitions);
+    expect(screen.queryByRole('link', { name: 'Capital Men D1' })).toBeNull();
+    expect(screen.getByText('Capital Men D1')).toBeTruthy();
+  });
+});
+
+const team = (name: string, position: number, points: number): LadderTeam => ({
+  id: name,
+  name,
+  crest: '',
+  position,
+  matchesPlayed: 2,
+  matchesWon: points > 4 ? 2 : 0,
+  matchesLost: points > 4 ? 0 : 2,
+  matchesDrawn: 0,
+  pointsFor: 0,
+  pointsAgainst: 0,
+  pointsDifference: 0,
+  pointsRatio: 0,
+  pointsADJ: 0,
+  pointsForADJ: 0,
+  bonusPoints3T: 0,
+  bonusPoints4T: 0,
+  bonusPoints7P: 0,
+  totalBonusPoints: 0,
+  totalMatchPoints: points,
+  totalTries: 0,
+  byes: 0,
+});
+
+const ladder: CompLadder = {
+  id: 'ladder-c1',
+  hasPools: false,
+  ladderPools: [{ id: 'p', poolName: 'pool-default', teams: [team('Potomac MD1', 2, 2), team('NOVA MD1', 1, 10)] }],
+};
+
+describe('CompetitionStandings', () => {
+  it('shows the table in position order, linking each team with a club to its page', () => {
+    withLinks(<CompetitionStandings ladder={ladder} clubs={{ 'NOVA MD1': 'nova' }} />);
+    const rows = within(screen.getByRole('table', { name: 'Standings' })).getAllByRole('row');
+    expect(rows[1].textContent).toContain('NOVA MD1');
+    expect(rows[2].textContent).toContain('Potomac MD1');
+    expect(screen.getByRole('link', { name: 'NOVA MD1' }).getAttribute('href')).toBe('/club/nova');
+    expect(screen.queryByRole('link', { name: 'Potomac MD1' })).toBeNull();
+  });
+
+  it("links a team to a past season's club page when given where", () => {
+    withLinks(<CompetitionStandings ladder={ladder} clubs={{ 'NOVA MD1': 'nova' }} clubHref={(key) => `/season/2024-25/${key}`} />);
+    expect(screen.getByRole('link', { name: 'NOVA MD1' }).getAttribute('href')).toBe('/season/2024-25/nova');
+  });
+
+  it('says so when Rugby Xplorer publishes no table', () => {
+    withLinks(<CompetitionStandings ladder={null} clubs={{}} />);
+    expect(screen.getByText(/publishes no table/)).toBeTruthy();
+  });
+});
+
+const fixture = (id: string, overrides: Partial<FeedFixture> = {}): FeedFixture => ({
+  id,
+  compId: 'c1',
+  compName: 'Capital Men D1',
+  season: '2026/2027',
+  dateTime: '2026-10-01T15:00:00Z',
+  round: 'Round 1',
+  status: 'Result',
+  sourceType: '2',
+  homeTeam: { name: 'NOVA MD1', score: '24' },
+  awayTeam: { name: 'Potomac MD1', score: '17' },
+  ...overrides,
+});
+
+describe('CompetitionFixtures', () => {
+  const results = [
+    fixture('m1'),
+    fixture('m2', { dateTime: '2026-09-24T15:00:00Z', status: 'Forfeit', awayTeam: { name: 'Potomac MD1', score: '0' } }),
+  ];
+
+  it("shows each result as a card, a row per side with its score, linking to the match", () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={results} clubs={{ 'NOVA MD1': 'nova' }} />);
+    const [first] = screen.getAllByRole('listitem');
+    expect(first.textContent).toContain('NOVA MD1');
+    expect(first.textContent).toContain('24');
+    expect(first.textContent).toContain('17');
+    expect(within(first).getByRole('link', { name: /In Rugby Xplorer/ }).getAttribute('href')).toContain('/match-centre/m1');
+    expect(within(first).getByRole('link', { name: 'NOVA MD1' }).getAttribute('href')).toBe('/club/nova');
+    expect(screen.getByText('Forfeit')).toBeTruthy();
+  });
+
+  it('groups the games by day, with a jump link to each', () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={results} clubs={{}} />);
+    expect(screen.getByRole('heading', { name: /Thursday, October 1, 2026/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Thursday, September 24, 2026/ })).toBeTruthy();
+    const jumps = within(screen.getByRole('navigation', { name: 'Jump to a day' })).getAllByRole('link');
+    expect(jumps.map((link) => link.getAttribute('href'))).toEqual(['#ec-results-2026-10-01', '#ec-results-2026-09-24']);
+  });
+
+  it("shows a team's crest from those given, and its initials without one", () => {
+    const { container } = withLinks(
+      <CompetitionFixtures kind="results" fixtures={[fixture('m1')]} clubs={{}} crests={{ 'NOVA MD1': 'https://cdn/91262.png' }} />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn/91262.png');
+    expect(screen.getByText('PM')).toBeTruthy();
+  });
+
+  it('lists fixtures to play with no score and no match link', () => {
+    withLinks(
+      <CompetitionFixtures
+        kind="fixtures"
+        fixtures={[fixture('m3', { status: 'Fixture', homeTeam: { name: 'A', score: '' }, awayTeam: { name: 'B', score: '' } })]}
+        clubs={{}}
+      />,
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('says so when there is nothing to list', () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={[]} clubs={{}} />);
+    expect(screen.getByText('No results yet.')).toBeTruthy();
+  });
+});
+
+describe('CompetitionFixtures with match pages', () => {
+  it("links each result to its match page when the host has one", () => {
+    withLinks(<CompetitionFixtures kind="results" fixtures={[fixture('m1')]} clubs={{}} matchHref={(id) => `/competition/c1/${id}`} />);
+    expect(screen.getByRole('link', { name: 'Match center' }).getAttribute('href')).toBe('/competition/c1/m1');
+    expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
+  });
+});

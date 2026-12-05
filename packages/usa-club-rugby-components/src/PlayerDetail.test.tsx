@@ -138,7 +138,7 @@ describe('PlayerDetailBody', () => {
     expect(screen.getByText('D3 ON TRACK')).toBeTruthy();
   });
 
-  it("takes small print's colour from the host's palette", () => {
+  it("takes small print's color from the host's palette", () => {
     const hostTheme = createTheme({ palette: { text: { secondary: 'rgb(1, 2, 3)' } } });
     render(
       <ThemeProvider theme={hostTheme}>

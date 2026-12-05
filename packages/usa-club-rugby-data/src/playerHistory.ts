@@ -81,7 +81,7 @@ const surname = (name: string) => name.split(/\s+/).pop();
 // Each event accounts for one substitute. A name with no exact match falls back
 // to its surname only when one listed substitute has that surname, since a
 // surname can be shared within a side or with the opposition.
-function substitutesWhoCameOn(
+export function substitutesWhoCameOn(
   players: MatchPlayer[],
   substitutes: MatchPlayer[],
   commentary: MatchCentreData['commentary']
@@ -431,7 +431,7 @@ export async function fetchMatchCentres(
     variables: Object.fromEntries(fixtures.map((fixture, index) => [`c${index}`, compInput(fixture)])),
   }, null, transport);
   if (response.errors?.length || !response.data) {
-    throw new Error(`Match centre batch failed: ${response.errors?.[0]?.message ?? 'no data'}`);
+    throw new Error(`Match center batch failed: ${response.errors?.[0]?.message ?? 'no data'}`);
   }
   const data = response.data;
   return new Map(
@@ -493,7 +493,7 @@ export async function fetchMatchCentre(
   // A throttled or failed query can still answer 200, so it mustn't read as a
   // fixture with no data.
   if (response.errors?.length) {
-    throw new Error(`Match centre query failed: ${response.errors[0].message}`);
+    throw new Error(`Match center query failed: ${response.errors[0].message}`);
   }
 
   return toMatchCentreData(fixture, response.data);

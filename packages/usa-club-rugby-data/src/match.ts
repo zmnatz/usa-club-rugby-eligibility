@@ -14,7 +14,7 @@ export interface FixtureItem {
   venue: string;
   homeTeam: Team;
   awayTeam: Team;
-  // Present only when the query projects them (match centre does;
+  // Present only when the query projects them (match center does;
   // the player-history projection does not).
   isLive?: boolean;
   status?: string;

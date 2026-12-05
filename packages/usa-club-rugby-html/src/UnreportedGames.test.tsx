@@ -226,7 +226,7 @@ describe('UnreportedGames', () => {
     expect(within(second).getAllByRole('cell')[1].textContent).toBe('Capital Men D3');
   });
 
-  it('colours each reason, its toggle and the side it names by the rule, the more serious gap winning', () => {
+  it('colors each reason, its toggle and the side it names by the rule, the more serious gap winning', () => {
     renderGames([
       {
         ...game,

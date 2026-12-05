@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 
 // Netlify's Next.js runtime builds and serves this app (ADR 012). Club and player pages
 // are generated on first request (ADRs 014, 015), and so are a Locked Season's pages and
-// its stats page (ADR 016). The all-seasons stats page is rendered on request and cached
+// its stats page (ADR 016), and the competition pages (ADR 022). The all-seasons stats page is rendered on request and cached
 // by the CDN until the next deploy (ADR 018); every other page at build time.
 
 // A deployed page's function reads the published data over HTTP from its own deploy's copy

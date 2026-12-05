@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seasonFile, serializeSeasonFixtures, serializeSeasonMatches } from '../archive.ts';
 import type { FeedFixture } from '../feeds.ts';
+import { serializeSeasonLadders } from '../ladders.ts';
 import { runSnapshot, verifyPublished } from '../node/snapshot.ts';
 import type { ParticipationSnapshot } from '../snapshot.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
@@ -145,6 +146,62 @@ describe('build and verify', () => {
   });
 });
 
+describe('competitions', () => {
+  const ladder = {
+    id: 'ladder-c1',
+    hasPools: false,
+    ladderPools: [{ id: 'c1-pool-default', poolName: 'pool-default', teams: [] }],
+  };
+
+  it('publishes each competition with its archived ladder, and verify checks it', async () => {
+    mkdirSync(path.join(archiveDir, 'ladders'));
+    writeFileSync(
+      path.join(archiveDir, 'ladders', seasonFile('2026/2027')),
+      serializeSeasonLadders('2026/2027', { c1: ladder }),
+    );
+    await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
+    const file = path.join(publishedDir, 'competitions', 'c1.json');
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+      id: 'c1',
+      season: '2026/2027',
+      current: true,
+      ladder,
+      fixtures: [fixture],
+      clubs: { 'NOVA MD3': 'nova', 'Potomac MD3': 'potomac' },
+    });
+    expect(JSON.parse(readFileSync(path.join(publishedDir, 'competitions.json'), 'utf8')).seasons[0]).toMatchObject({
+      season: '2026/2027',
+      competitions: [{ id: 'c1', results: 1, fixtures: 1 }],
+    });
+    expect(verifyPublished({ archiveDir, publishedDir }).ok).toBe(true);
+
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"score":"12"', '"score":"13"'));
+    writeFileSync(path.join(publishedDir, 'competitions', 'gone.json'), '{}');
+    expect(verifyPublished({ archiveDir, publishedDir })).toMatchObject({
+      ok: false,
+      different: ['competitions/c1.json'],
+      extra: ['competitions/gone.json'],
+    });
+  });
+
+  it("publishes each competition's match reports, and verify checks them", async () => {
+    await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
+    const file = path.join(publishedDir, 'competitions', 'c1.matches.json');
+    const published = JSON.parse(readFileSync(file, 'utf8'));
+    expect(published.id).toBe('c1');
+    expect(published.matches.m1.sheets.home.starters).toMatchObject([{ id: 'p1', name: 'Ann Test' }]);
+    expect(verifyPublished({ archiveDir, publishedDir }).ok).toBe(true);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('Ann Test', 'Anne Test'));
+    expect(verifyPublished({ archiveDir, publishedDir })).toMatchObject({ ok: false, different: ['competitions/c1.matches.json'] });
+  });
+
+  it('still lists a competition and its fixtures when no ladders are archived', async () => {
+    await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
+    const file = JSON.parse(readFileSync(path.join(publishedDir, 'competitions', 'c1.json'), 'utf8'));
+    expect(file).toMatchObject({ id: 'c1', ladder: null, fixtures: [fixture] });
+  });
+});
+
 describe('summer 7s', () => {
   it('doesn\'t count a match played in June or July', async () => {
     const summer: FeedFixture = { ...fixture, id: 'm2', dateTime: '2026-07-11T15:00:00Z' };
@@ -185,14 +242,17 @@ describe('an Archive holding a Locked Season', () => {
 
   it('leaves the current season as it was and adds the Locked Season beside it', async () => {
     await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
-    const currentOnly = files(publishedDir);
+    const { 'competitions.json': _, ...currentOnly } = files(publishedDir);
 
     archiveLocked(LOCKED_SEASON, [lockedFixture], { o1: lockedMatch });
     const withHistory = path.join(dir, 'data-with-history');
     await runSnapshot({ archiveDir, publishedDir: withHistory, offline: true, now: NOW });
 
     const published = files(withHistory);
-    const current = Object.fromEntries(Object.entries(published).filter(([name]) => !name.startsWith('season')));
+    // The competitions list names every season, so it gains the Locked Season's.
+    const current = Object.fromEntries(
+      Object.entries(published).filter(([name]) => !name.startsWith('season') && name !== 'competitions.json'),
+    );
     expect(current).toEqual(currentOnly);
     expect(Object.keys(published).filter((name) => name.startsWith('season')).sort()).toEqual([
       'seasons.json',
@@ -362,7 +422,7 @@ describe('an Archive holding a Locked Season', () => {
       expect(log).toContain(`Locked Seasons: 0 of 1 reused from ${cacheDir}`);
       expect(readFileSync(path.join(publishedDir, 'seasons/2025-26.json'), 'utf8')).toContain('"firstName":"New"');
       const after = readdirSync(cacheDir).sort();
-      expect(after).toHaveLength(2);
+      expect(after).toHaveLength(3);
       expect(after.some((name) => before.includes(name))).toBe(false);
     });
   });

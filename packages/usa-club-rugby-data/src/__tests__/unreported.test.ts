@@ -109,11 +109,11 @@ describe('unreportedGames', () => {
     expect(run([unplayed('f1', { compName: 'MAC Friendlies' })])).toEqual([]);
   });
 
-  it('leaves out byes, and cancelled, postponed and forfeited games', () => {
+  it('leaves out byes, and canceled, postponed and forfeited games', () => {
     expect(
       run([
         unplayed('bye', { awayTeam: { name: '', score: '' } }),
-        unplayed('cancelled', { status: 'Cancelled' }),
+        unplayed('canceled', { status: 'Cancelled' }),
         unplayed('postponed', { status: 'Postponed' }),
         unplayed('forfeit', { status: 'Forfeit' }),
       ]),

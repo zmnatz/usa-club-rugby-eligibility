@@ -18,6 +18,9 @@ import {
 import { mapConcurrent } from './api.ts';
 import { rulesForSeason } from './rules.ts';
 import { clubKey } from './teamSide.ts';
+import { buildCompetitions, type CompetitionSeason, type PublishedCompetitionFile } from './competitions.ts';
+import type { SeasonLadders } from './ladders.ts';
+import { competitionMatchDetails, type MatchDetail } from './matchDetail.ts';
 
 // The raw match archive (archive/, committed but not published). The nightly job
 // saves every played match's full CMS record here, and everything published is
@@ -34,6 +37,9 @@ export interface ArchiveManifest {
   seasons: string[];
   /** Clubs whose own feeds are read, found from the crests in match records. */
   clubIds: number[];
+  /** A hash of the ladder query the archive's ladders were read with. A change re-reads
+   *  every season's ladders, and nothing else. Absent before ladders were archived. */
+  ladderFields?: string;
   /** When the archive was last read from the CMS. The published data is calculated
    *  as of this time, so it is a function of the archive alone. Absent in an archive
    *  from before it was recorded. */
@@ -173,6 +179,11 @@ export interface PublishedData {
   players: PublishedPlayersFile;
   /** The Locked Seasons published beside it, newest first. */
   history?: LockedSeasonData[];
+  /** Every published season's competitions, newest season first, and a file for each. */
+  competitions?: { seasons: CompetitionSeason[]; files: PublishedCompetitionFile[] };
+  /** Each competition's match details, by competition id then fixture id: the current
+   *  season's and every Locked Season's. */
+  matchDetails?: Record<string, Record<string, MatchDetail>>;
 }
 
 /** What the site publishes for one Locked Season. */
@@ -229,7 +240,14 @@ export function buildPublished(
       breakdown: clubContext(club, clubFiles[club.key], seasonFixtures, { rules, now }).breakdown,
     })),
   );
-  return { season, fixtures: seasonFixtures, clubs, clubFiles, players };
+  return {
+    season,
+    fixtures: seasonFixtures,
+    clubs,
+    clubFiles,
+    players,
+    matchDetails: competitionMatchDetails(seasonFixtures, seasonMatches),
+  };
 }
 
 /** Calculates one Locked Season's published data from its archive. Its clubs come
@@ -261,4 +279,29 @@ export function buildLockedSeason(
     rules,
   );
   return { season, slug: seasonSlug(season), fixtures: seasonFixtures, clubs, clubFiles, unplacedTeams };
+}
+
+/** The competitions of the current season and every Locked Season published beside it,
+ *  newest first, from their fixtures and archived ladders. A season with no ladders
+ *  archived still lists its competitions and their fixtures. */
+export function publishCompetitions(
+  data: PublishedData,
+  ladders: (season: string) => SeasonLadders,
+  now: Date,
+): NonNullable<PublishedData['competitions']> {
+  const sources = [
+    { season: data.season, slug: seasonSlug(data.season), current: true, fixtures: data.fixtures, clubs: data.clubs },
+    ...(data.history ?? []).map(({ season, slug, fixtures, clubs }) => ({ season, slug, current: false, fixtures, clubs })),
+  ];
+  // A competition id is the CMS's, unique across seasons, and names its file. Should one
+  // ever repeat, the newest season keeps it rather than one file overwriting another.
+  const seen = new Set<string>();
+  const built = sources.map((source) => {
+    const { season, files } = buildCompetitions({ ...source, ladders: ladders(source.season) }, now);
+    const fresh = files.filter((file) => !seen.has(file.id));
+    for (const file of fresh) seen.add(file.id);
+    const kept = new Set(fresh.map((file) => file.id));
+    return { season: { ...season, competitions: season.competitions.filter((item) => kept.has(item.id)) }, files: fresh };
+  });
+  return { seasons: built.map((item) => item.season), files: built.flatMap((item) => item.files) };
 }

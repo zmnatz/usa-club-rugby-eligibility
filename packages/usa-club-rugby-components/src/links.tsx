@@ -5,6 +5,9 @@ export interface EligibilityRoutes {
   club: (clubKey: string) => string;
   player: (playerId: string) => string;
   methodology: () => string;
+  /** A competition's page, by its CMS id. Without it, the competition directory's
+   *  competitions aren't links unless it is given `competitionHref`. */
+  competition?: (competitionId: string) => string;
   /** Where people report a problem with a report. Without it, no report-a-problem note shows. */
   reportProblem?: (report?: ProblemReport) => string;
 }

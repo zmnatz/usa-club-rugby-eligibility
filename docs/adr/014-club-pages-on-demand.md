@@ -1,6 +1,6 @@
 # Club pages are generated on first request
 
-**Supersedes "Page behaviour doesn't change yet" in [ADR 012](012-netlify-next-runtime.md) for the club page only.**
+**Supersedes "Page behavior doesn't change yet" in [ADR 012](012-netlify-next-runtime.md) for the club page only.**
 
 Issue #84. Every club page was generated at build time, one `getStaticProps` per club in the published index. ADR 012 moved the site onto Netlify's Next.js runtime so that a page could be rendered on demand; the club page is the first to be.
 

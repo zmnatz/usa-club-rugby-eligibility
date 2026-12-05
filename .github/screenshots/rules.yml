@@ -48,6 +48,20 @@ rules:
       - path: /stats/
       - path: /stats/2024-25/
   - files:
+      - pages/competitions/**
+      - pages/competition/**
+      - src/components/CompetitionsPage.tsx
+      - packages/usa-club-rugby-html/src/Competitions.tsx
+      - packages/usa-club-rugby-html/src/MatchCenter.tsx
+    routes:
+      - path: /competitions/
+      - path: /competitions/2024-25/
+      # MAC Men D1 in 2025-26: a ladder, and every team a club.
+      - path: /competition/wa2qruTx4gcHZLaHn/
+      - path: /competition/wa2qruTx4gcHZLaHn/?tab=results
+      # A played match in it, with team sheets and events.
+      - path: /competition/wa2qruTx4gcHZLaHn/e0a6e40aee502e66a/
+  - files:
       - pages/csv.tsx
       - packages/usa-club-rugby-html/src/MatchParticipationReport.tsx
     routes:

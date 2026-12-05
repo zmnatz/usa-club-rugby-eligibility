@@ -9,6 +9,7 @@ import {
   lockedSeasons,
   parseSeasonFixtures,
   parseSeasonMatches,
+  publishCompetitions,
   type PublishedData,
   refreshFrom,
   type SeasonMatches,
@@ -18,8 +19,17 @@ import {
   serializeSeasonMatches,
 } from '../archive.ts';
 import { currentSeason, hashFeedQueries, type FeedFixture, type FeedSource, fetchFeedPage } from '../feeds.ts';
+import {
+  fetchLadders,
+  hashLadderQuery,
+  ladderRequests,
+  parseSeasonLadders,
+  type SeasonLadders,
+  serializeSeasonLadders,
+} from '../ladders.ts';
 import { discoverFixtures } from '../live.ts';
 import { hashMatchCentreQueries, type MatchCentreData } from '../playerHistory.ts';
+import { competitionMatchDetails } from '../matchDetail.ts';
 import { DEFAULT_RULES } from '../rules.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
 import { DEFAULT_SOURCES, type SourcesConfig } from '../sources.ts';
@@ -38,9 +48,10 @@ import {
 // See docs/snapshots.md.
 
 export interface SnapshotPaths {
-  /** The raw match archive: manifest.json, fixtures/ and matches/. */
+  /** The raw match archive: manifest.json, fixtures/, matches/ and ladders/. */
   archiveDir: string;
-  /** The published data: index.json, fixtures.json, players.json, clubs/, seasons.json and seasons/. */
+  /** The published data: index.json, fixtures.json, players.json, clubs/, seasons.json, seasons/,
+   *  competitions.json and competitions/. */
   publishedDir: string;
 }
 
@@ -63,6 +74,14 @@ export interface SnapshotOptions extends SnapshotPaths {
 const manifestFile = (archiveDir: string) => path.join(archiveDir, 'manifest.json');
 const fixturesDir = (archiveDir: string) => path.join(archiveDir, 'fixtures');
 const matchesDir = (archiveDir: string) => path.join(archiveDir, 'matches');
+const laddersDir = (archiveDir: string) => path.join(archiveDir, 'ladders');
+const laddersFile = (archiveDir: string, season: string) => path.join(laddersDir(archiveDir), seasonFile(season));
+
+/** A season's archived ladders by competition id; none if they haven't been read. */
+export function readSeasonLadders(archiveDir: string, season: string): SeasonLadders {
+  const text = readText(laddersFile(archiveDir, season));
+  return text ? parseSeasonLadders(text) : {};
+}
 
 export function readManifest(archiveDir: string): ArchiveManifest | null {
   return readJson<ArchiveManifest>(manifestFile(archiveDir));
@@ -90,10 +109,13 @@ function parseSeason({ fixturesText, matchesText }: ReturnType<typeof readSeason
   };
 }
 
-/** A Locked Season's two published files. */
-const renderLockedSeason = (locked: LockedSeasonData): LockedSeasonFiles => ({
+type MatchDetails = NonNullable<PublishedData['matchDetails']>;
+
+/** A Locked Season's published files, and its match details to split by competition. */
+const renderLockedSeason = (locked: LockedSeasonData, details: MatchDetails): LockedSeasonFiles => ({
   file: JSON.stringify(locked),
   players: JSON.stringify(lockedSeasonPlayerIndex(locked)),
+  matches: JSON.stringify(details),
 });
 
 /** The files the nightly job publishes, by path under the published directory.
@@ -125,10 +147,24 @@ export function renderPublished(
       }),
     );
   }
+  // Each competition's ladder and fixtures, and the list of them by season.
+  if (data.competitions) {
+    files.set('competitions.json', JSON.stringify({ seasons: data.competitions.seasons }));
+    for (const competition of data.competitions.files) {
+      files.set(`competitions/${competition.id}.json`, JSON.stringify(competition));
+    }
+  }
+  // Each published competition's match details, when it has any.
+  for (const competition of data.competitions?.files ?? []) {
+    const matches = data.matchDetails?.[competition.id];
+    if (matches && Object.keys(matches).length > 0) {
+      files.set(`competitions/${competition.id}.matches.json`, JSON.stringify({ id: competition.id, matches }));
+    }
+  }
   // One file a season, and its player index. A Locked Season doesn't change, so neither
   // carries a time.
   for (const locked of history) {
-    const { file, players } = lockedFiles.get(locked.slug) ?? renderLockedSeason(locked);
+    const { file, players } = lockedFiles.get(locked.slug) ?? renderLockedSeason(locked, {});
     files.set(`seasons/${locked.slug}.json`, file);
     files.set(`seasons/${locked.slug}.players.json`, players);
   }
@@ -159,11 +195,14 @@ function publishWithCache(
   const lockedFiles = new Map<string, LockedSeasonFiles>();
   const keys: { slug: string; key: string }[] = [];
   const reused: string[] = [];
+  const lockedDetails: MatchDetails[] = [];
   const history = lockedSeasons(manifest).map((season) => {
     const text = readSeasonText(archiveDir, season);
     if (!cacheDir) {
-      const locked = parseSeason(text);
-      return buildLockedSeason(locked.fixtures, locked.matches, season, now);
+      const parsed = parseSeason(text);
+      const locked = buildLockedSeason(parsed.fixtures, parsed.matches, season, now);
+      lockedDetails.push(competitionMatchDetails(locked.fixtures, parsed.matches));
+      return locked;
     }
     const slug = seasonSlug(season);
     const key = lockedSeasonKey(season, text.fixturesText ?? '', text.matchesText ?? '');
@@ -172,11 +211,14 @@ function publishWithCache(
     if (cached) {
       reused.push(season);
       lockedFiles.set(slug, cached);
+      lockedDetails.push(JSON.parse(cached.matches) as MatchDetails);
       return JSON.parse(cached.file) as LockedSeasonData;
     }
     const parsed = parseSeason(text);
     const locked = buildLockedSeason(parsed.fixtures, parsed.matches, season, now);
-    const files = renderLockedSeason(locked);
+    const details = competitionMatchDetails(locked.fixtures, parsed.matches);
+    lockedDetails.push(details);
+    const files = renderLockedSeason(locked, details);
     writeCachedSeason(cacheDir, slug, key, files);
     lockedFiles.set(slug, files);
     return locked;
@@ -185,7 +227,13 @@ function publishWithCache(
     pruneCache(cacheDir, keys);
     log(`Locked Seasons: ${reused.length} of ${history.length} reused from ${cacheDir}`);
   }
-  return { data: { ...buildPublished(fixtures, matches, rules, now), history }, lockedFiles };
+  const current = buildPublished(fixtures, matches, rules, now);
+  // A competition id is unique across seasons; should one repeat, the newest season's wins,
+  // as its competition file does.
+  const matchDetails = Object.assign({}, ...[...lockedDetails].reverse(), current.matchDetails) as MatchDetails;
+  const data: PublishedData = { ...current, history, matchDetails };
+  data.competitions = publishCompetitions(data, (season) => readSeasonLadders(archiveDir, season), now);
+  return { data, lockedFiles };
 }
 
 /** Writes the published files, changing only those whose content changed: a
@@ -195,6 +243,7 @@ export function writePublished(publishedDir: string, files: Map<string, string>)
   const keep = new Map<string, Set<string>>([
     ['clubs', new Set()],
     ['seasons', new Set()],
+    ['competitions', new Set()],
   ]);
   for (const [name, content] of files) {
     if (name === 'index.json') continue;
@@ -236,6 +285,25 @@ async function refreshArchive(
   // Each refreshed season's files hold exactly this run's fixtures and records, so a
   // fixture dropped from every feed goes too. Locked seasons aren't touched.
   const refreshed = [...new Set(fixtures.map((fixture) => fixture.season))].sort();
+
+  // Ladders for the refreshed seasons, and for any other season whose ladders haven't been
+  // read with this query. All are read before anything is written, so a failure leaves
+  // the archive as it was.
+  const ladderHash = createHash('sha256');
+  hashLadderQuery((text) => ladderHash.update(text));
+  const ladderFields = ladderHash.digest('hex').slice(0, 12);
+  const stale = (manifest?.seasons ?? []).filter(
+    (season) =>
+      !refreshed.includes(season) &&
+      (manifest?.ladderFields !== ladderFields || readText(laddersFile(archiveDir, season)) === null),
+  );
+  const ladderSeasons = [
+    ...refreshed.map((season) => ({ season, fixtures: fixtures.filter((fixture) => fixture.season === season) })),
+    ...stale.map((season) => ({ season, fixtures: readSeason(archiveDir, season).fixtures })),
+  ];
+  const requests = ladderSeasons.flatMap((item) => ladderRequests(item.fixtures));
+  log(`Reading ${requests.length} ladders across ${ladderSeasons.length} seasons`);
+  const ladders = await fetchLadders(requests);
   for (const season of refreshed) {
     const seasonFixtures = fixtures.filter((fixture) => fixture.season === season);
     const seasonMatches: SeasonMatches = {};
@@ -254,12 +322,21 @@ async function refreshArchive(
       `${season}: ${seasonFixtures.length} fixtures, ${Object.keys(seasonMatches).length} match records${fixturesChanged || matchesChanged ? '' : ' (unchanged)'}`,
     );
   }
+  for (const item of ladderSeasons) {
+    const seasonLadders: SeasonLadders = Object.fromEntries(
+      ladderRequests(item.fixtures).map(({ compId }) => [compId, ladders.get(compId) ?? null]),
+    );
+    const changed = writeIfChanged(laddersFile(archiveDir, item.season), serializeSeasonLadders(item.season, seasonLadders));
+    const tables = Object.values(seasonLadders).filter(Boolean).length;
+    log(`${item.season}: ${tables} ladders${changed ? '' : ' (unchanged)'}`);
+  }
 
   return {
     fields,
     currentSeason: currentSeason(fixtures, now) || manifest?.currentSeason || latest,
     seasons: [...new Set([...(manifest?.seasons ?? []), ...refreshed])].sort(),
     clubIds,
+    ladderFields,
     pulledAt: now.toISOString(),
   };
 }
@@ -322,7 +399,7 @@ export function verifyPublished(options: SnapshotPaths & { rules?: EligibilityRu
     if (saved === null) missing.push(name);
     else if (withoutStamp(saved) !== withoutStamp(content)) different.push(name);
   }
-  const extra = ['clubs', 'seasons']
+  const extra = ['clubs', 'seasons', 'competitions']
     .flatMap((dir) => listJson(path.join(publishedDir, dir)).map((name) => `${dir}/${name}`))
     .filter((name) => !expected.has(name));
   return {

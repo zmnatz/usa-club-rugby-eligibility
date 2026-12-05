@@ -23,6 +23,9 @@ const players = await client.players('rocky-gorge'); // a verdict per player per
 const report = await client.eligibility('rocky-gorge'); // the same, grouped by side
 const ann = await client.player('12345');          // one player's verdict on every side they're listed on
 const past = await client.seasons();               // the Locked Seasons published
+const comps = await client.competitions();         // every season's competitions, newest first
+const table = await client.competition('wa2qruTx4gcHZLaHn'); // one competition's ladder and fixtures
+const game = await client.match('wa2qruTx4gcHZLaHn', fixtureId); // a played match's team sheets and events
 ```
 
 The client reads each file once and keeps it. It reads through a `PublishedReader`, `(file) => Promise<unknown>`, given a path such as `clubs/rocky-gorge.json`. By default that is `httpReader({ baseUrl, fetch })`. Pass `read` for anything else: `fsReader(dir)` from `@zmnatz/usa-club-rugby-data/node` reads a checkout's generated `public/data` (see [Reproduce the published data](#reproduce-the-published-data)), and `memoryReader(files)` reads from an object, which is handy in tests. A reader rejects with `MissingPublishedFile` when a file isn't there.
@@ -54,9 +57,13 @@ import type { PublishedClubFile, PublishedFixturesFile, PublishedIndexFile } fro
 | `clubs/<key>.json` | `PublishedClubFile` (`PlayerRow[]`, `ParticipationGap[]`) |
 | `players.json` | `PublishedPlayersFile` |
 | `seasons/<slug>.players.json` | `PublishedPlayersFile` |
+| `competitions.json` | `PublishedCompetitionsFile` (`CompetitionSeason[]`) |
+| `competitions/<id>.json` | `PublishedCompetitionFile` (`CompLadder`, `FeedFixture[]`) |
+| `competitions/<id>.matches.json` | `PublishedCompetitionMatchesFile` (`MatchDetail` by fixture id) |
 | `archive/manifest.json` | `ArchiveManifest` |
 | `archive/fixtures/<season>.json` | `ArchiveFixturesFile` |
 | `archive/matches/<season>.json` | `ArchiveMatchesFile` (the raw CMS record, `MatchCentreData`) |
+| `archive/ladders/<season>.json` | `ArchiveLaddersFile` (`CompLadder`, as Rugby Xplorer publishes it) |
 
 The verdict types (`PlayerEligibility`, `EligibilityRules`, `Side`, `Club`) are there too. They are also exported from the main entry point.
 
@@ -94,7 +101,7 @@ const games = unreportedGames({ fixtures, gaps, clubs, rules: rulesForSeason(sea
 
 | Export | What |
 | --- | --- |
-| `unreportedGames`, `UNREPORTED_LEEWAY_DAYS`, `FULL_SIDE` | This season's Qualifying Matches more than 14 days past kickoff with no result, a side with no lineup, or a side that listed more than 15 players with no substitute coming on. Forfeits, cancelled and postponed games and byes are left out. `gaps` is every club file's gaps; repeats are ignored |
+| `unreportedGames`, `UNREPORTED_LEEWAY_DAYS`, `FULL_SIDE` | This season's Qualifying Matches more than 14 days past kickoff with no result, a side with no lineup, or a side that listed more than 15 players with no substitute coming on. Forfeits, canceled and postponed games and byes are left out. `gaps` is every club file's gaps; repeats are ignored |
 | `competitionLabel` | A competition's name without its year, e.g. "2027 Midwest Men's D1 - Eastern" as "Midwest Men's D1 - Eastern" |
 | `isForfeit`, `markForfeits`, `isPenaltyTryForfeit`, `FORFEIT_PENALTY_TRIES` | A forfeit: marked Forfeit in Rugby Xplorer, or entered as a result where one side scored nothing and every score was a penalty try, at least three. The nightly job marks the second kind Forfeit in the published fixtures, so Reg 3.4(h) applies to it |
 
