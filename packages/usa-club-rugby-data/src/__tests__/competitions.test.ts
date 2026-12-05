@@ -183,7 +183,7 @@ describe('filterCompetitions', () => {
 describe('clubCompetitionEntries', () => {
   it("includes a side's competition only when it has played games", () => {
     const club = { key: 'nova', name: 'NOVA', sides: [{ teamName: 'NOVA MD1', label: 'D1' }] };
-    const competitions = [
+    const competitions: import('../competitions.ts').PublishedCompetitionFile[] = [
       {
         id: 'played',
         name: '2026 Capital Men D1',
