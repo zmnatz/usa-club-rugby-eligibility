@@ -380,3 +380,90 @@ export function CompetitionFixtures({ fixtures, kind, matchHref, ...links }: Com
     </Stack>
   );
 }
+
+export interface ClubCompetitionSummaryProps {
+  entries: import('@zmnatz/usa-club-rugby-data').ClubCompetitionEntry[];
+  /** Where a competition links, when not the host's competition route. */
+  competitionHref?: (id: string) => string;
+  /** Where a club links, when not the host's club route. */
+  clubHref?: (clubKey: string) => string;
+  /** Where a result's match page is, by fixture id. Without it, a result links to Rugby Xplorer. */
+  matchHref?: (fixtureId: string) => string;
+}
+
+const ordinal = (n: number) => {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1: return `${n}st`;
+    case 2: return `${n}nd`;
+    case 3: return `${n}rd`;
+    default: return `${n}th`;
+  }
+};
+
+/** A club's standings and recent games, one section per side/competition, for the top of a team page. */
+export function ClubCompetitionSummary({ entries, competitionHref, clubHref, matchHref }: ClubCompetitionSummaryProps) {
+  const { Link, routes } = useEligibilityLinks();
+  if (entries.length === 0) return null;
+  return (
+    <Stack component="section" spacing={2} aria-label="Standings and recent results">
+      {entries.map((entry) => {
+        const href = (competitionHref ?? routes.competition)(entry.competitionId);
+        const links = { clubs: entry.clubs, clubHref, crests: entry.crests };
+        const standing = entry.standing;
+        return (
+          <Card key={`${entry.competitionId}-${entry.teamName}`} component="section" variant="outlined">
+            <CardContent>
+              <Stack spacing={1.5}>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                  <Box>
+                    <Typography variant="body2" color="text.secondary">{entry.sideLabel} · {entry.teamName}</Typography>
+                    <Typography variant="h6" component="h2">
+                      <MuiLink component={Link} href={href} underline="hover">{competitionLabel(entry.competitionName)}</MuiLink>
+                    </Typography>
+                  </Box>
+                  <MuiLink component={Link} href={href} variant="body2" underline="hover">Full standings</MuiLink>
+                </Stack>
+
+                {standing ? (
+                  <Typography variant="body2">
+                    <strong>{ordinal(standing.rank)}</strong>{standing.pool && standing.pool !== 'pool-default' ? ` in ${standing.pool}` : ''}
+                    <Typography component="span" variant="body2" color="text.secondary">
+                      {' · '}{standing.totalMatchPoints} pts · {standing.matchesWon}W-{standing.matchesLost}L-{standing.matchesDrawn}D
+                      {standing.pointsDifference !== 0 ? ` · PD ${standing.pointsDifference > 0 ? '+' : ''}${standing.pointsDifference}` : ''}
+                    </Typography>
+                  </Typography>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">No standings table published for this competition.</Typography>
+                )}
+
+                {entry.recentResults.length > 0 && (
+                  <Box>
+                    <Typography variant="overline" color="text.secondary" display="block">Recent results</Typography>
+                    <Box component="ul" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
+                      {entry.recentResults.map((fixture) => (
+                        <ScoreCard key={fixture.id} fixture={fixture} results matchHref={matchHref} {...links} />
+                      ))}
+                    </Box>
+                  </Box>
+                )}
+
+                {entry.upcomingFixtures.length > 0 && (
+                  <Box>
+                    <Typography variant="overline" color="text.secondary" display="block">Next fixture</Typography>
+                    <Box component="ul" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
+                      {entry.upcomingFixtures.map((fixture) => (
+                        <ScoreCard key={fixture.id} fixture={fixture} results={false} matchHref={matchHref} {...links} />
+                      ))}
+                    </Box>
+                  </Box>
+                )}
+              </Stack>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </Stack>
+  );
+}

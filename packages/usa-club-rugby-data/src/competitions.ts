@@ -53,6 +53,25 @@ export interface PublishedCompetitionFile {
   clubs: Record<string, string>;
 }
 
+/** One side's standing and recent games in a competition, for a club page. */
+export interface ClubCompetitionEntry {
+  competitionId: string;
+  competitionName: string;
+  teamName: string;
+  sideLabel: string;
+  /** The side's row in the ladder, with its pool name and 1-based rank, or null when there is no ladder. */
+  standing: (LadderTeam & { pool: string; rank: number }) | null;
+  /** Played fixtures involving this side, newest first. */
+  recentResults: FeedFixture[];
+  /** Fixtures still to play involving this side, soonest first. */
+  upcomingFixtures: FeedFixture[];
+  /** The key of the club each team in this competition belongs to, for linking fixture cards. */
+  clubs: Record<string, string>;
+  /** Each team's crest in this competition, by team name. */
+  crests: Record<string, string>;
+}
+
+
 /** What a season's competitions are built from: its fixtures in date order with forfeits
  *  marked, its archived ladders, and its clubs. */
 export interface CompetitionSource {
@@ -66,6 +85,62 @@ export interface CompetitionSource {
 
 const compareLabels = (a: { name: string; id: string }, b: { name: string; id: string }) =>
   competitionLabel(a.name).localeCompare(competitionLabel(b.name)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+const fixtureMoment = (fixture: FeedFixture) => +new Date(fixture.dateTime);
+const hasScore = (fixture: FeedFixture) => fixture.homeTeam.score !== '' && fixture.awayTeam.score !== '';
+
+/** Find a side's ladder row across the competition's pools. */
+export function findStanding(
+  ladder: CompLadder | null,
+  teamName: string,
+): (LadderTeam & { pool: string; rank: number }) | null {
+  if (!ladder) return null;
+  for (const pool of ladder.ladderPools) {
+    const index = pool.teams.findIndex((team) => team.name === teamName);
+    if (index >= 0) return { ...pool.teams[index]!, pool: pool.poolName, rank: index + 1 };
+  }
+  return null;
+}
+
+/** A club's entries for the competitions its sides appear in, in competition name order. */
+export function clubCompetitionEntries(
+  club: Club & { key: string },
+  competitions: PublishedCompetitionFile[],
+  {
+    recent = 3,
+    upcoming = 1,
+  }: { recent?: number; upcoming?: number } = {},
+): ClubCompetitionEntry[] {
+  const entries: ClubCompetitionEntry[] = [];
+  for (const competition of competitions) {
+    for (const side of club.sides) {
+      const fixtures = competition.fixtures.filter(
+        (fixture) => fixture.homeTeam.name === side.teamName || fixture.awayTeam.name === side.teamName,
+      );
+      if (fixtures.length === 0) continue;
+      const played = fixtures.filter(hasScore).sort((a, b) => fixtureMoment(b) - fixtureMoment(a));
+      const ahead = fixtures.filter((fixture) => !hasScore(fixture)).sort((a, b) => fixtureMoment(a) - fixtureMoment(b));
+      entries.push({
+        competitionId: competition.id,
+        competitionName: competition.name,
+        teamName: side.teamName,
+        sideLabel: side.label,
+        standing: findStanding(competition.ladder, side.teamName),
+        recentResults: played.slice(0, recent),
+        upcomingFixtures: ahead.slice(0, upcoming),
+        clubs: competition.clubs,
+        crests: ladderCrests(competition.ladder),
+      });
+    }
+  }
+  return entries.sort(
+    (a, b) =>
+      competitionLabel(a.competitionName).localeCompare(competitionLabel(b.competitionName)) ||
+      a.sideLabel.localeCompare(b.sideLabel) ||
+      (a.competitionId < b.competitionId ? -1 : a.competitionId > b.competitionId ? 1 : 0),
+  );
+}
+
 
 /** A season's competitions, listed and one file each, as of `now`. */
 export function buildCompetitions(

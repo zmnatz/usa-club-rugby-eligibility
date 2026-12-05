@@ -295,3 +295,86 @@ export function CompetitionFixtures({ fixtures, kind, matchHref, ...links }: Com
     </section>
   );
 }
+
+export interface ClubCompetitionSummaryProps {
+  entries: import('@zmnatz/usa-club-rugby-data').ClubCompetitionEntry[];
+  /** Where a competition links, when not the host's competition route. */
+  competitionHref?: (id: string) => string;
+  /** Where a club links, when not the host's club route. */
+  clubHref?: (clubKey: string) => string;
+  /** Where a result's match page is, by fixture id. Without it, a result links to Rugby Xplorer. */
+  matchHref?: (fixtureId: string) => string;
+}
+
+/** A club's standings and recent games, one section per side/competition, for the top of a team page. */
+export function ClubCompetitionSummary({ entries, competitionHref, clubHref, matchHref }: ClubCompetitionSummaryProps) {
+  const { Link, routes } = useEligibilityLinks();
+  if (entries.length === 0) return null;
+  return (
+    <section className="ec-stack" aria-label="Standings and recent results">
+      {entries.map((entry) => {
+        const href = (competitionHref ?? routes.competition)(entry.competitionId);
+        const links = { clubs: entry.clubs, clubHref, crests: entry.crests };
+        const standing = entry.standing;
+        return (
+          <section key={`${entry.competitionId}-${entry.teamName}`} className="ec-card ec-stack">
+            <div className="ec-row ec-spread">
+              <div>
+                <p className="ec-muted ec-small" style={{ margin: 0 }}>{entry.sideLabel} · {entry.teamName}</p>
+                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
+                  <Link href={href}>{competitionLabel(entry.competitionName)}</Link>
+                </h2>
+              </div>
+              <Link href={href} className="ec-small">Full standings</Link>
+            </div>
+
+            {standing ? (
+              <p style={{ margin: 0 }}>
+                <strong>{ordinal(standing.rank)}</strong>{standing.pool && standing.pool !== 'pool-default' ? ` in ${standing.pool}` : ''}
+                <span className="ec-muted">
+                  {' · '}{standing.totalMatchPoints} pts · {standing.matchesWon}W-{standing.matchesLost}L-{standing.matchesDrawn}D
+                  {standing.pointsDifference !== 0 ? ` · PD ${standing.pointsDifference > 0 ? '+' : ''}${standing.pointsDifference}` : ''}
+                </span>
+              </p>
+            ) : (
+              <p className="ec-muted" style={{ margin: 0 }}>No standings table published for this competition.</p>
+            )}
+
+            {entry.recentResults.length > 0 && (
+              <div className="ec-stack" style={{ gap: 8 }}>
+                <h3 className="ec-small ec-muted" style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '.04em' }}>Recent results</h3>
+                <ul className="ec-scoreboard">
+                  {entry.recentResults.map((fixture) => (
+                    <ScoreCard key={fixture.id} fixture={fixture} results matchHref={matchHref} {...links} />
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {entry.upcomingFixtures.length > 0 && (
+              <div className="ec-stack" style={{ gap: 8 }}>
+                <h3 className="ec-small ec-muted" style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '.04em' }}>Next fixture</h3>
+                <ul className="ec-scoreboard">
+                  {entry.upcomingFixtures.map((fixture) => (
+                    <ScoreCard key={fixture.id} fixture={fixture} results={false} matchHref={matchHref} {...links} />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
+const ordinal = (n: number) => {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1: return `${n}st`;
+    case 2: return `${n}nd`;
+    case 3: return `${n}rd`;
+    default: return `${n}th`;
+  }
+};

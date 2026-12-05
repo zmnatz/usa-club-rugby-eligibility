@@ -1,15 +1,17 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
-import { ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
+import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
+  clubCompetitionEntries,
   clubFixtures,
+  type ClubCompetitionEntry,
   type FeedFixture,
   type ParticipationSnapshot,
   type PublishedSeasonFile,
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
-import { playerSeasonPath, seasonPath, seasonsPath } from '@/utils/paths';
-import { lockedSeason } from '@/utils/published';
+import { competitionPath, matchPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
+import { lockedSeason, published } from '@/utils/published';
 
 interface SeasonClubPageProps {
   season: string;
@@ -17,6 +19,7 @@ interface SeasonClubPageProps {
   club: PublishedSeasonFile['clubs'][number];
   saved: ParticipationSnapshot;
   fixtures: FeedFixture[];
+  competitions: ClubCompetitionEntry[];
 }
 
 // Generated on first request and cached until the next deploy, like a club page
@@ -29,13 +32,21 @@ export const getStaticProps: GetStaticProps<SeasonClubPageProps> = async ({ para
   const club = file?.clubs.find((candidate) => candidate.key === params?.club);
   const saved = club && file?.clubFiles[club.key];
   if (!file || !club || !saved) return { notFound: true };
+  const competitionFiles = await published.competitionFiles(file.slug);
   return {
-    props: { season: file.season, slug: file.slug, club, saved, fixtures: clubFixtures(file.fixtures, club) },
+    props: {
+      season: file.season,
+      slug: file.slug,
+      club,
+      saved,
+      fixtures: clubFixtures(file.fixtures, club),
+      competitions: clubCompetitionEntries(club, competitionFiles),
+    },
   };
 };
 
 /** One club's final report for a Locked Season. */
-export default function SeasonClubPage({ season, slug, club, saved, fixtures }: SeasonClubPageProps) {
+export default function SeasonClubPage({ season, slug, club, saved, fixtures, competitions }: SeasonClubPageProps) {
   return (
     <>
       <Head>
@@ -51,6 +62,15 @@ export default function SeasonClubPage({ season, slug, club, saved, fixtures }: 
       />
       <h1>{club.name}</h1>
       <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
+      <ClubCompetitionSummary
+        entries={competitions}
+        competitionHref={competitionPath}
+        clubHref={(clubKey) => seasonClubPath(slug, clubKey)}
+        matchHref={(fixtureId) => {
+          const entry = competitions.find((item) => item.recentResults.some((f) => f.id === fixtureId));
+          return entry ? matchPath(entry.competitionId, fixtureId) : '#';
+        }}
+      />
       <ClubEligibilityReport
         key={`${slug}/${club.key}`}
         club={club}

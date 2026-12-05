@@ -283,6 +283,24 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
     async competition(id: string): Promise<PublishedCompetitionFile | null> {
       return (await listed(id)) ? getJson<PublishedCompetitionFile>(`competitions/${id}.json`) : null;
     },
+    /** One season's competition files, by slug (or the current season when omitted). */
+    async competitionFiles(slug?: string): Promise<PublishedCompetitionFile[]> {
+      const seasons = await competitions();
+      const season = slug ? seasons.find((item) => item.slug === slug) : seasons.find((item) => item.current);
+      if (!season) return [];
+      return Promise.all(
+        season.competitions.map((item) => getJson<PublishedCompetitionFile>(`competitions/${item.id}.json`)),
+      );
+    },
+    /** The current season's competition files. */
+    async currentCompetitionFiles(): Promise<PublishedCompetitionFile[]> {
+      const seasons = await competitions();
+      const current = seasons.find((season) => season.current);
+      if (!current) return [];
+      return Promise.all(
+        current.competitions.map((item) => getJson<PublishedCompetitionFile>(`competitions/${item.id}.json`)),
+      );
+    },
     /** One played match's team sheets and events, by its competition's id and its fixture
      *  id, or null when the competition isn't listed or the match has no record. Reads the
      *  competition's match file, which holds all its played matches. */
