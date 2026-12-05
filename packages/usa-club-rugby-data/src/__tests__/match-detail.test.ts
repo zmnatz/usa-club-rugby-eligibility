@@ -37,7 +37,7 @@ const match: MatchCentreData = {
     event('13', 'Conversion Unsuccessful', 'Conversion Unsuccessful - Ann Test'),
     event('30', 'Yellow Card - Foul Play', 'Yellow Card - Foul Play Bob Away'),
     event('40', 'Try', 'Try - Name Withheld'),
-    event('70', 'Penalty Try', 'Penalty Try'),
+    event('0', 'Penalty Try', 'Penalty Try'),
   ],
   players: [player('a', 'Ann Test', '9', true), player('h', 'Name Withheld', '1', true), player('b', 'Bob Away', '10', false)],
   substitutes: [player('c', 'Cat Bench', '16', true), player('d', 'Dan Bench', '17', true)],
@@ -62,14 +62,15 @@ describe('buildMatchDetail', () => {
 
   it('puts events in minute order, each on the side of the player it names', () => {
     expect(report.events.map((item) => [item.minute, item.kind, item.player ?? item.on, item.side])).toEqual([
+      // A minute of 0 is the record's default when none was entered, so it has none.
+      [undefined, 'score', undefined, null],
       ['12', 'score', 'Ann Test', 'home'],
       ['13', 'miss', 'Ann Test', 'home'],
       ['30', 'card', 'Bob Away', 'away'],
       ['40', 'score', 'Name Withheld', null],
       ['60', 'substitution', 'Cat Bench', 'home'],
-      ['70', 'score', undefined, null],
     ]);
-    expect(report.events[4]).toMatchObject({ off: 'Ann Test', on: 'Cat Bench' });
+    expect(report.events[5]).toMatchObject({ off: 'Ann Test', on: 'Cat Bench' });
   });
 
   it("doesn't say who came on when the record has no substitutions", () => {

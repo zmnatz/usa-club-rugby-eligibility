@@ -12,7 +12,7 @@ import {
   matchUrl,
   readMatchEventFilters,
 } from '@zmnatz/usa-club-rugby-data';
-import { MatchCentre } from '@zmnatz/usa-club-rugby-html';
+import { MatchCenter } from '@zmnatz/usa-club-rugby-html';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import {
   competitionPath,
@@ -109,7 +109,7 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
         ]}
       />
       <h1 className="ec-sr">{title}</h1>
-      <MatchCentre
+      <MatchCenter
         fixture={fixture}
         detail={detail}
         clubs={clubs}

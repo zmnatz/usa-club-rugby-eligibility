@@ -239,7 +239,7 @@ function ScoreCard({
           <span className="ec-muted">{note ?? ''}</span>
           {results &&
             (matchHref ? (
-              <Link href={matchHref(fixture.id)}>Match centre</Link>
+              <Link href={matchHref(fixture.id)}>Match center</Link>
             ) : (
               <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
                 In Rugby Xplorer

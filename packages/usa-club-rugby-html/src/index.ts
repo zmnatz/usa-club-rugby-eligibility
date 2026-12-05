@@ -23,7 +23,7 @@ export {
 } from './PlayerDetail.tsx';
 export { ClubEligibilityReport, type ClubEligibilityReportProps } from './ClubEligibilityReport.tsx';
 export { EligibilityReportView, type EligibilityReportViewProps } from './EligibilityReportView.tsx';
-export { MatchCentre, type MatchCentreProps } from './MatchCentre.tsx';
+export { MatchCenter, type MatchCenterProps } from './MatchCenter.tsx';
 export { MatchParticipationReport, type MatchParticipationReportProps } from './MatchParticipationReport.tsx';
 export { ReportProblemNote, type ReportProblemNoteProps } from './ReportProblemNote.tsx';
 export { SeasonRules, type SeasonRulesProps } from './SeasonRules.tsx';

@@ -30,7 +30,7 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { useEligibilityLinks } from './links.tsx';
 
-/** Read by screen readers, out of sight: what the greyed-out style says. */
+/** Read by screen readers, out of sight: what the grayed-out style says. */
 const visuallyHidden = {
   position: 'absolute',
   width: 1,
@@ -41,9 +41,9 @@ const visuallyHidden = {
 } as const;
 
 // One played match: the score, each side's team sheet and the match's events: the HTML
-// package's MatchCentre, with MUI's components.
+// package's MatchCenter, with MUI's components.
 
-export interface MatchCentreProps {
+export interface MatchCenterProps {
   /** The fixture, for its teams, score, date and status. */
   fixture: FeedFixture;
   /** The match's record, or null when Rugby Xplorer has none. */
@@ -78,7 +78,7 @@ function Crest({ name, crests }: { name: string; crests?: Record<string, string>
   );
 }
 
-function ClubLink({ name, clubs, clubHref }: Pick<MatchCentreProps, 'clubs' | 'clubHref'> & { name: string }) {
+function ClubLink({ name, clubs, clubHref }: Pick<MatchCenterProps, 'clubs' | 'clubHref'> & { name: string }) {
   const { Link, routes } = useEligibilityLinks();
   const key = clubs[name];
   return key ? (
@@ -90,7 +90,7 @@ function ClubLink({ name, clubs, clubHref }: Pick<MatchCentreProps, 'clubs' | 'c
   );
 }
 
-function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCentreProps, 'fixture' | 'clubs' | 'clubHref' | 'crests'>) {
+function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCenterProps, 'fixture' | 'clubs' | 'clubHref' | 'crests'>) {
   const winner = fixtureWinner(fixture);
   const note = fixtureNote(fixture);
   const team = (which: MatchSide) => {
@@ -126,7 +126,7 @@ function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCentreProps, 
   );
 }
 
-function PlayerName({ player, playerHref }: { player: MatchSheetPlayer; playerHref?: MatchCentreProps['playerHref'] }) {
+function PlayerName({ player, playerHref }: { player: MatchSheetPlayer; playerHref?: MatchCenterProps['playerHref'] }) {
   const { Link } = useEligibilityLinks();
   if (player.withheld) {
     return (
@@ -145,7 +145,7 @@ function PlayerName({ player, playerHref }: { player: MatchSheetPlayer; playerHr
   );
 }
 
-function Roster({ players, playerHref }: { players: MatchSheetPlayer[]; playerHref?: MatchCentreProps['playerHref'] }) {
+function Roster({ players, playerHref }: { players: MatchSheetPlayer[]; playerHref?: MatchCenterProps['playerHref'] }) {
   return (
     <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {players.map((player) => (
@@ -177,7 +177,7 @@ const SectionLabel = ({ children }: { children: string }) => (
   </Typography>
 );
 
-function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchSheet; playerHref?: MatchCentreProps['playerHref'] }) {
+function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchSheet; playerHref?: MatchCenterProps['playerHref'] }) {
   const unused = sheet.substitutes.some((player) => player.cameOn === false);
   const withheld = [...sheet.starters, ...sheet.substitutes].some((player) => player.withheld);
   return (
@@ -200,7 +200,7 @@ function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchShee
             )}
             {unused && (
               <Typography variant="caption" color="text.secondary" component="p">
-                Greyed-out substitutes aren&apos;t recorded coming on.
+                Grayed-out substitutes aren&apos;t recorded coming on.
               </Typography>
             )}
             {withheld && (
@@ -225,7 +225,8 @@ function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchShee
   );
 }
 
-function EventRow({ event, fixture }: { event: MatchEvent; fixture: FeedFixture }) {
+/** `timed` when an event in the list has a minute, so each row keeps a column for one. */
+function EventRow({ event, fixture, timed }: { event: MatchEvent; fixture: FeedFixture; timed: boolean }) {
   const team = event.side === 'home' ? fixture.homeTeam.name : event.side === 'away' ? fixture.awayTeam.name : '';
   return (
     <Paper
@@ -240,9 +241,11 @@ function EventRow({ event, fixture }: { event: MatchEvent; fixture: FeedFixture 
         borderLeftColor: event.side === 'home' ? 'primary.main' : event.side === 'away' ? 'text.secondary' : 'divider',
       }}
     >
-      <Typography variant="body2" sx={{ minWidth: '3.5ch', textAlign: 'right', fontWeight: 700 }}>
-        {event.minute}&apos;
-      </Typography>
+      {timed && (
+        <Typography variant="body2" sx={{ minWidth: '3.5ch', textAlign: 'right', fontWeight: 700 }}>
+          {event.minute ? `${event.minute}'` : ''}
+        </Typography>
+      )}
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', columnGap: 1, alignItems: 'center' }}>
         <Typography
           variant="body2"
@@ -339,12 +342,12 @@ function Events({
               <Stack component="ol" spacing={0.75} sx={{ m: 0, p: 0, listStyle: 'none' }}>
                 {shown.map((event, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: events have no id of their own, and the list only filters
-                  <EventRow key={index} event={event} fixture={fixture} />
+                  <EventRow key={index} event={event} fixture={fixture} timed={shown.some((item) => item.minute)} />
                 ))}
               </Stack>
             )}
             <Typography variant="caption" color="text.secondary">
-              An event is put on a team when the player it names is on that team&apos;s sheet. Minutes are as entered, often 0.
+              An event is put on a team when the player it names is on that team&apos;s sheet. Minutes show where they were entered.
             </Typography>
           </Stack>
         )}
@@ -354,7 +357,7 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCentre({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCentreProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
   return (
     <Stack spacing={2}>

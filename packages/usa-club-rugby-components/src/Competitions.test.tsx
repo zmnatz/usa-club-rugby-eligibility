@@ -168,7 +168,7 @@ describe('CompetitionFixtures', () => {
 describe('CompetitionFixtures with match pages', () => {
   it("links each result to its match page when the host has one", () => {
     withLinks(<CompetitionFixtures kind="results" fixtures={[fixture('m1')]} clubs={{}} matchHref={(id) => `/competition/c1/${id}`} />);
-    expect(screen.getByRole('link', { name: 'Match centre' }).getAttribute('href')).toBe('/competition/c1/m1');
+    expect(screen.getByRole('link', { name: 'Match center' }).getAttribute('href')).toBe('/competition/c1/m1');
     expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
   });
 });

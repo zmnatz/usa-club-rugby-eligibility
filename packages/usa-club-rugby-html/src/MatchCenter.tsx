@@ -18,10 +18,10 @@ import { useState } from 'react';
 import { useEligibilityLinks } from './links.tsx';
 
 // One played match: the score, each side's team sheet and the match's events, from its
-// archived record (`buildMatchDetail` in the data package). The MUI package's MatchCentre
+// archived record (`buildMatchDetail` in the data package). The MUI package's MatchCenter
 // shows the same.
 
-export interface MatchCentreProps {
+export interface MatchCenterProps {
   /** The fixture, for its teams, score, date and status. */
   fixture: FeedFixture;
   /** The match's record, or null when Rugby Xplorer has none. */
@@ -53,14 +53,14 @@ function Crest({ name, crests }: { name: string; crests?: Record<string, string>
   );
 }
 
-function ClubLink({ name, clubs, clubHref }: Pick<MatchCentreProps, 'clubs' | 'clubHref'> & { name: string }) {
+function ClubLink({ name, clubs, clubHref }: Pick<MatchCenterProps, 'clubs' | 'clubHref'> & { name: string }) {
   const { Link, routes } = useEligibilityLinks();
   const key = clubs[name];
   return key ? <Link href={(clubHref ?? routes.club)(key)}>{name}</Link> : name;
 }
 
 /** The score, large, each side under its crest. */
-function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCentreProps, 'fixture' | 'clubs' | 'clubHref' | 'crests'>) {
+function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCenterProps, 'fixture' | 'clubs' | 'clubHref' | 'crests'>) {
   const winner = fixtureWinner(fixture);
   const note = fixtureNote(fixture);
   const team = (which: MatchSide) => {
@@ -92,14 +92,14 @@ function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCentreProps, 
   );
 }
 
-function PlayerName({ player, playerHref }: { player: MatchSheetPlayer; playerHref?: MatchCentreProps['playerHref'] }) {
+function PlayerName({ player, playerHref }: { player: MatchSheetPlayer; playerHref?: MatchCenterProps['playerHref'] }) {
   const { Link } = useEligibilityLinks();
   if (player.withheld) return <span className="ec-withheld">{player.name}</span>;
   const href = player.id && playerHref ? playerHref(player.id) : null;
   return href ? <Link href={href}>{player.name}</Link> : player.name;
 }
 
-function Roster({ players, playerHref }: { players: MatchSheetPlayer[]; playerHref?: MatchCentreProps['playerHref'] }) {
+function Roster({ players, playerHref }: { players: MatchSheetPlayer[]; playerHref?: MatchCenterProps['playerHref'] }) {
   return (
     <ol className="ec-roster">
       {players.map((player) => (
@@ -116,7 +116,7 @@ function Roster({ players, playerHref }: { players: MatchSheetPlayer[]; playerHr
 }
 
 /** One side's starters, substitutes and coaches. */
-function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchSheet; playerHref?: MatchCentreProps['playerHref'] }) {
+function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchSheet; playerHref?: MatchCenterProps['playerHref'] }) {
   const unused = sheet.substitutes.some((player) => player.cameOn === false);
   const withheld = [...sheet.starters, ...sheet.substitutes].some((player) => player.withheld);
   return (
@@ -134,7 +134,7 @@ function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchShee
               <Roster players={sheet.substitutes} playerHref={playerHref} />
             </>
           )}
-          {unused && <p className="ec-caption ec-muted">Greyed-out substitutes aren&apos;t recorded coming on.</p>}
+          {unused && <p className="ec-caption ec-muted">Grayed-out substitutes aren&apos;t recorded coming on.</p>}
           {withheld && <p className="ec-caption ec-muted">&ldquo;Name Withheld&rdquo; is a profile that isn&apos;t public in Rugby Xplorer.</p>}
         </>
       )}
@@ -156,7 +156,7 @@ function EventRow({ event, fixture }: { event: MatchEvent; fixture: FeedFixture 
   const team = event.side === 'home' ? fixture.homeTeam.name : event.side === 'away' ? fixture.awayTeam.name : null;
   return (
     <li className={`ec-event ec-event--${event.kind}${event.side ? ` ec-event--${event.side}` : ''}`}>
-      <span className="ec-event-minute">{event.minute}&apos;</span>
+      <span className="ec-event-minute">{event.minute ? `${event.minute}'` : ''}</span>
       <span className="ec-event-body">
         {event.kind === 'substitution' ? (
           <>
@@ -241,7 +241,8 @@ function Events({
           {shown.length === 0 ? (
             <p className="ec-muted">No events match these filters.</p>
           ) : (
-            <ol className="ec-event-list">
+            // Without a minute on any event, no column is kept for one.
+            <ol className={shown.some((event) => event.minute) ? 'ec-event-list' : 'ec-event-list ec-event-list--untimed'}>
               {shown.map((event, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: events have no id of their own, and the list only filters
                 <EventRow key={index} event={event} fixture={fixture} />
@@ -249,7 +250,7 @@ function Events({
             </ol>
           )}
           <p className="ec-caption ec-muted">
-            An event is put on a team when the player it names is on that team&apos;s sheet. Minutes are as entered, often 0.
+            An event is put on a team when the player it names is on that team&apos;s sheet. Minutes show where they were entered.
           </p>
         </>
       )}
@@ -258,7 +259,7 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCentre({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCentreProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
   return (
     <div className="ec-stack ec-match">

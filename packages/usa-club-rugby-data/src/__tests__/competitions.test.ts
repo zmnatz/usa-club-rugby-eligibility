@@ -132,6 +132,7 @@ describe('a fixture as shown', () => {
   it('notes a forfeit or a fixture called off, and nothing else', () => {
     expect(fixtureNote(fixture('m1', { status: 'Forfeit' }))).toBe('Forfeit');
     expect(fixtureNote(fixture('m1', { status: 'Postponed' }))).toBe('Postponed');
+    expect(fixtureNote(fixture('m1', { status: 'Cancelled' }))).toBe('Canceled');
     expect(fixtureNote(fixture('m1'))).toBeNull();
     expect(fixtureNote(fixture('m1', { status: 'Fixture' }))).toBeNull();
   });

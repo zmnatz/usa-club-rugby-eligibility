@@ -140,10 +140,12 @@ export function splitFixtures(fixtures: FeedFixture[], now: Date): { results: Fe
 export const fixtureScore = (fixture: FeedFixture): string => `${fixture.homeTeam.score}–${fixture.awayTeam.score}`;
 
 /** What to say about a fixture's status beside its score or date, or null when there's
- *  nothing to add: a forfeit, or a fixture cancelled, postponed or disputed. */
+ *  nothing to add: a forfeit, or a fixture canceled, postponed or disputed. */
 export function fixtureNote(fixture: FeedFixture): string | null {
   if (isForfeit(fixture)) return 'Forfeit';
-  return ['Cancelled', 'Postponed', 'Disputed', 'Abandoned'].includes(fixture.status) ? fixture.status : null;
+  // The CMS spells it "Cancelled"; shown in US spelling.
+  if (fixture.status === 'Cancelled') return 'Canceled';
+  return ['Postponed', 'Disputed', 'Abandoned'].includes(fixture.status) ? fixture.status : null;
 }
 
 /** Which side won a result, or null for a draw or a fixture with no score. */

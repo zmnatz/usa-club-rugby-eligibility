@@ -307,7 +307,7 @@ function ScoreCard({
             {results &&
               (matchHref ? (
                 <MuiLink variant="body2" component={Link} href={matchHref(fixture.id)}>
-                  Match centre
+                  Match center
                 </MuiLink>
               ) : (
                 <MuiLink variant="body2" href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">

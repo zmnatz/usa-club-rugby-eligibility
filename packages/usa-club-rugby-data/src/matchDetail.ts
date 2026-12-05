@@ -34,8 +34,9 @@ export type MatchEventKind = 'score' | 'miss' | 'substitution' | 'card' | 'other
 
 /** One event in the match's timeline. */
 export interface MatchEvent {
-  /** As the record gives it; often 0 where the minute wasn't entered. */
-  minute: string;
+  /** The minute, when one was entered. The record gives 0 for an event entered without one,
+   *  so 0 leaves it out. */
+  minute?: string;
   kind: MatchEventKind;
   /** The CMS's type, e.g. "Try", "Yellow Card - Foul Play", "Substitution - Tactical". */
   type: string;
@@ -66,6 +67,11 @@ export interface PublishedCompetitionMatchesFile {
 
 const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 const shirt = (player: MatchPlayer) => Number.parseInt(player.shirtNumber, 10) || 99;
+
+/** An event's minute, left out when the record gives 0 or none: its default when no minute
+ *  was entered. */
+const minuteOf = (minute: string): { minute?: string } =>
+  (Number.parseInt(minute, 10) || 0) > 0 ? { minute: String(Number.parseInt(minute, 10)) } : {};
 
 /** The kind of a CMS event type. */
 export function matchEventKind(type: string): MatchEventKind {
@@ -100,14 +106,14 @@ export function buildMatchDetail(match: MatchCentreData): MatchDetail {
       const parts = event.comment.match(/off:\s*(.+?)(?:,\s*on:\s*(.+?))?\s*$/i) ?? event.comment.match(/()on:\s*(.+?)\s*$/i);
       const off = parts?.[1]?.trim().replace(/\s+/g, ' ') || undefined;
       const on = parts?.[2]?.trim().replace(/\s+/g, ' ') || undefined;
-      return { minute: event.minute, kind, type: event.type, on, off, side: sideOf(off) ?? sideOf(on) };
+      return { ...minuteOf(event.minute), kind, type: event.type, on, off, side: sideOf(off) ?? sideOf(on) };
     }
     const player = namedPlayer(event.type, event.comment);
-    return { minute: event.minute, kind, type: event.type, player, side: sideOf(player) };
+    return { ...minuteOf(event.minute), kind, type: event.type, player, side: sideOf(player) };
   });
   // In minute order, keeping the record's order within a minute.
   const ordered = events
-    .map((event, index) => ({ event, index, minute: Number.parseInt(event.minute, 10) || 0 }))
+    .map((event, index) => ({ event, index, minute: Number.parseInt(event.minute ?? '0', 10) || 0 }))
     .sort((a, b) => a.minute - b.minute || a.index - b.index)
     .map(({ event }) => event);
 

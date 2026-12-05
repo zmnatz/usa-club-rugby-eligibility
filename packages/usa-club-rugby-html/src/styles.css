@@ -1,5 +1,5 @@
 /* The eligibility screens' styles: plain CSS, no framework. Import this once.
- * Retheme by overriding the --ec-* variables on :root (or any ancestor). Both colour
+ * Retheme by overriding the --ec-* variables on :root (or any ancestor). Both color
  * schemes follow the visitor's prefers-color-scheme. Class names all start with `ec-`. */
 
 :root {
@@ -305,7 +305,7 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-col-date { width: calc(10ch + var(--ec-cell-pad)); }
 .ec-col-club { width: calc(var(--ec-club-chars, 20) * 1.05ch + var(--ec-cell-pad)); }
 .ec-reasons { margin: 0; padding-left: 1.1em; }
-/* Each reason's colour, on its text, its toggle (the key) and the side it names. */
+/* Each reason's color, on its text, its toggle (the key) and the side it names. */
 .ec-tone-error { color: var(--ec-error); }
 .ec-tone-warning { color: var(--ec-warning); }
 .ec-tone-info { color: var(--ec-info); }
@@ -318,7 +318,7 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-table td.ec-flagged > :first-child { font-weight: 600; }
 
 /* Tables on a narrow screen (under 600px, as the club directory's columns). Cells pad less.
- * A table of records (`ec-table-stack`) turns each row into a card, each cell labelled from
+ * A table of records (`ec-table-stack`) turns each row into a card, each cell labeled from
  * its `data-label`, so nothing sits off screen. Its headers stay for screen readers, out of
  * sight. A sortable or by-column table (`ec-table-sticky`) stays a table and scrolls sideways,
  * its first column held at the left so every row keeps its name. */
@@ -401,6 +401,8 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
   border-radius: var(--ec-radius);
   font-size: 0.875rem;
 }
+.ec-event-list--untimed .ec-event { grid-template-columns: 1fr auto; }
+.ec-event-list--untimed .ec-event-minute { display: none; }
 .ec-event--home { border-left-color: var(--ec-primary); }
 .ec-event--away { border-left-color: var(--ec-muted); }
 .ec-event-minute { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
@@ -415,4 +417,6 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
   .ec-hero-score { font-size: 1.75rem; }
   .ec-event { grid-template-columns: 3.5ch 1fr; }
   .ec-event-team { grid-column: 2; text-align: left; max-width: none; }
+  .ec-event-list--untimed .ec-event { grid-template-columns: 1fr; }
+  .ec-event-list--untimed .ec-event-team { grid-column: 1; }
 }

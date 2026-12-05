@@ -52,7 +52,7 @@ rules:
       - pages/competition/**
       - src/components/CompetitionsPage.tsx
       - packages/usa-club-rugby-html/src/Competitions.tsx
-      - packages/usa-club-rugby-html/src/MatchCentre.tsx
+      - packages/usa-club-rugby-html/src/MatchCenter.tsx
     routes:
       - path: /competitions/
       - path: /competitions/2024-25/

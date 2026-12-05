@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { FeedFixture, MatchEventFilters, MatchDetail } from '@zmnatz/usa-club-rugby-data';
 import { EligibilityLinksProvider, type EligibilityRoutes } from './links.tsx';
-import { MatchCentre, type MatchCentreProps } from './MatchCentre.tsx';
+import { MatchCenter, type MatchCenterProps } from './MatchCenter.tsx';
 
 const routes: EligibilityRoutes = {
   club: (key) => `/club/${key}`,
@@ -51,14 +51,14 @@ const detail: MatchDetail = {
   ],
 };
 
-const show = (props: Partial<MatchCentreProps> = {}) =>
+const show = (props: Partial<MatchCenterProps> = {}) =>
   render(
     <EligibilityLinksProvider Link="a" routes={routes}>
-      <MatchCentre fixture={fixture} detail={detail} clubs={{ 'NOVA MD1': 'nova' }} {...props} />
+      <MatchCenter fixture={fixture} detail={detail} clubs={{ 'NOVA MD1': 'nova' }} {...props} />
     </EligibilityLinksProvider>,
   );
 
-describe('MatchCentre', () => {
+describe('MatchCenter', () => {
   it('shows the score with each team, linking a team with a club', () => {
     show();
     const score = screen.getByRole('region', { name: 'Score' });
@@ -84,6 +84,12 @@ describe('MatchCentre', () => {
     expect(within(events).getByText('Bob Away')).toBeTruthy();
     fireEvent.click(within(events).getByText(/Scores \(1\)/));
     expect(changes).toEqual([{ kind: 'scores', side: 'away' }]);
+  });
+
+  it("shows no time for an event entered without a minute", () => {
+    show({ detail: { ...detail, events: [{ kind: 'score', type: 'Try', player: 'Ann Test', side: 'home' }] } });
+    const events = screen.getByRole('region', { name: 'Match events' });
+    expect(within(events).getByRole('listitem').textContent).not.toMatch(/\d'/);
   });
 
   it('says so when Rugby Xplorer has no record of the match', () => {
