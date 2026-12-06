@@ -1,6 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 import {
   competitionLabel,
   DEFAULT_MATCH_EVENT_FILTERS,
@@ -20,14 +21,19 @@ import {
   competitionTabHref,
   MATCH_EVENTS_PARAM,
   MATCH_SIDE_PARAM,
+  matchReportUrl,
+  pageHref,
   playerPath,
   playerSeasonPath,
   seasonClubPath,
+  matchPath,
 } from '@/utils/paths';
+import { findCompetition } from '@/utils/competitionRoutes';
 import { published } from '@/utils/published';
 
 interface MatchProps {
-  competition: { id: string; name: string; season: string; slug: string; current: boolean };
+  /** `path` is the competition's own, which this match is under. */
+  competition: { id: string; name: string; season: string; slug: string; current: boolean; path: string };
   fixture: FeedFixture;
   detail: MatchDetail | null;
   clubs: Record<string, string>;
@@ -42,13 +48,17 @@ interface MatchProps {
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
 export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => {
-  const { competition: id, match: fixtureId } = params ?? {};
-  if (typeof id !== 'string' || typeof fixtureId !== 'string') return { notFound: true };
+  const { season, competition: slug, match: fixtureId } = params ?? {};
+  if (typeof season !== 'string' || typeof slug !== 'string' || typeof fixtureId !== 'string') return { notFound: true };
+  const route = await findCompetition(season, slug);
+  if (!route) return { notFound: true };
+  const id = route.id;
   const file = await published.competition(id);
   const fixture = file?.fixtures.find((item) => item.id === fixtureId);
   const { generatedAt } = await published.index();
   if (!file || !fixture || !isResult(fixture, new Date(generatedAt))) return { notFound: true };
   const detail = await published.match(id, fixtureId);
+  const path = competitionPath(route.seasonSlug, route.slug);
   // A player links to their page only when the season's index has them, so no link 404s.
   const index = file.current ? await published.playerIndex() : await published.seasonPlayerIndex(file.slug);
   const sheetIds = detail
@@ -58,7 +68,7 @@ export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => 
   const pick = (record: Record<string, string>) => Object.fromEntries(Object.entries(record).filter(([team]) => teams.has(team)));
   return {
     props: {
-      competition: { id: file.id, name: file.name, season: file.season, slug: file.slug, current: file.current },
+      competition: { id: file.id, name: file.name, season: file.season, slug: file.slug, current: file.current, path },
       fixture,
       detail,
       clubs: pick(file.clubs),
@@ -69,10 +79,14 @@ export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => 
 };
 
 export default function MatchPage({ competition, fixture, detail, clubs, crests, linked }: MatchProps) {
-  const { id, name, season, slug, current } = competition;
+  const { id, name, season, slug, current, path } = competition;
   // The event filters live in the URL. The static HTML has no query, so it shows every
   // event until the router reads it.
   const router = useRouter();
+  // The report links back to this page by its full address, which only the browser knows (a
+  // deploy preview has its own), so until then it carries the path.
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
   const filters = router.isReady
     ? readMatchEventFilters(router.query[MATCH_EVENTS_PARAM], router.query[MATCH_SIDE_PARAM])
     : DEFAULT_MATCH_EVENT_FILTERS;
@@ -89,6 +103,24 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
     players.has(player) ? (current ? playerPath(player) : playerSeasonPath(player, slug)) : null;
   const clubHref = current ? undefined : (key: string) => seasonClubPath(slug, key);
   const label = competitionLabel(name);
+  // What the archive holds, so a report says what the page was built from.
+  const side = (team: FeedFixture['homeTeam'], sheet: MatchDetail['sheets']['home'] | undefined) => ({
+    name: team.name,
+    score: team.score ?? '',
+    starters: sheet ? sheet.starters.length : null,
+    substitutes: sheet ? sheet.substitutes.length : null,
+  });
+  const reportHref = matchReportUrl({
+    season,
+    competition: { id, name },
+    fixtureId: fixture.id,
+    home: side(fixture.homeTeam, detail?.sheets.home),
+    away: side(fixture.awayTeam, detail?.sheets.away),
+    dateTime: fixture.dateTime,
+    events: detail ? detail.events.length : null,
+    pageUrl: `${origin}${pageHref(matchPath(path, fixture.id))}`,
+    xplorerUrl: matchUrl(fixture.id),
+  });
   const title = `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`;
 
   return (
@@ -104,7 +136,7 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
             label: current ? 'Standings and results' : `${season} standings and results`,
             href: competitionsPath(current ? '' : slug),
           },
-          { label, href: competitionTabHref(id, 'results', '') },
+          { label, href: competitionTabHref(path, 'results', '') },
           { label: `${fixture.homeTeam.name} v ${fixture.awayTeam.name}` },
         ]}
       />
@@ -118,12 +150,20 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
         playerHref={playerHref}
         filters={filters}
         onFiltersChange={setFilters}
+        links={
+          <>
+            <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
+              See this match in Rugby Xplorer
+            </a>{' '}
+            ·{' '}
+            <a href={reportHref} target="_blank" rel="noopener noreferrer">
+              Report incorrect data
+            </a>
+          </>
+        }
       />
       <p className="small" style={{ textAlign: 'center' }}>
-        <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
-          See this match in Rugby Xplorer
-        </a>{' '}
-        · <PageLink href={competitionPath(id)}>Back to {label}</PageLink>
+        <PageLink href={path}>Back to {label}</PageLink>
       </p>
     </>
   );

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   clubPath,
   competitionPath,
+  legacyCompetitionPath,
   competitionsPath,
   competitionTabHref,
   matchPath,
@@ -9,6 +10,7 @@ import {
   pageHref,
   playerPath,
   playerSeasonPath,
+  matchReportUrl,
   reportProblemUrl,
   seasonClubPath,
   seasonPath,
@@ -38,6 +40,49 @@ describe('reportProblemUrl', () => {
     expect(url.searchParams.get('title')).toBe('2023/2024: ');
     expect(url.searchParams.get('body')).toContain('Season: 2023/2024');
     expect(url.searchParams.get('body')).not.toContain('Club:');
+  });
+});
+
+describe('matchReportUrl', () => {
+  const match = {
+    season: '2026/2027',
+    competition: { id: 'dtRvBMCGAzMh77mmn', name: 'MAC Men D1' },
+    fixtureId: '1052f61547a0905e3',
+    home: { name: 'Schuylkill River MD1', score: '33', starters: 15, substitutes: 8 },
+    away: { name: 'Baltimore Chesapeake MD1', score: '12', starters: 0, substitutes: 0 },
+    dateTime: '2026-10-31T17:00:00Z',
+    events: 28,
+    pageUrl: 'https://site.example/competition/dtRvBMCGAzMh77mmn/1052f61547a0905e3/',
+    xplorerUrl: 'https://xplorer.example/match/1052f61547a0905e3',
+  };
+
+  it('opens a match-record issue whose body has one `Key: value` line per fact a CI check can compare to the CMS', () => {
+    const url = new URL(matchReportUrl(match));
+    expect(url.origin + url.pathname).toBe('https://github.com/zmnatz/usa-club-rugby-eligibility/issues/new');
+    expect(url.searchParams.get('labels')).toBe('match-record');
+    expect(url.searchParams.get('title')).toBe('Schuylkill River MD1 v Baltimore Chesapeake MD1 (MAC Men D1, 2026/2027): ');
+    const body = url.searchParams.get('body') ?? '';
+    const fields = Object.fromEntries(
+      body.split('\n').flatMap((line) => (/^[A-Za-z ]+: /.test(line) ? [[line.split(': ')[0], line.slice(line.indexOf(': ') + 2)]] : [])),
+    );
+    expect(fields).toMatchObject({
+      Kind: 'match-record',
+      Season: '2026/2027',
+      Competition: 'MAC Men D1 (`dtRvBMCGAzMh77mmn`)',
+      Fixture: '`1052f61547a0905e3`',
+      Kickoff: '2026-10-31T17:00:00Z',
+      Home: 'Schuylkill River MD1 | score 33 | starters 15 | substitutes 8',
+      Away: 'Baltimore Chesapeake MD1 | score 12 | starters 0 | substitutes 0',
+      Events: '28',
+      Page: 'https://site.example/competition/dtRvBMCGAzMh77mmn/1052f61547a0905e3/',
+      'Rugby Xplorer': 'https://xplorer.example/match/1052f61547a0905e3',
+    });
+  });
+
+  it('says the archive holds no record when the match has none', () => {
+    const body = new URL(matchReportUrl({ ...match, home: { ...match.home, starters: null, substitutes: null }, away: { ...match.away, starters: null, substitutes: null }, events: null })).searchParams.get('body');
+    expect(body).toContain('Home: Schuylkill River MD1 | score 33 | no record');
+    expect(body).toContain('Events: no record');
   });
 });
 
@@ -103,12 +148,14 @@ describe('competition paths', () => {
   it("gives the current season's competitions no slug and a Locked Season's its own", () => {
     expect(competitionsPath()).toBe('/competitions');
     expect(competitionsPath('2024-25')).toBe('/competitions/2024-25');
-    expect(competitionPath('wa2qruTx4gcHZLaHn')).toBe('/competition/wa2qruTx4gcHZLaHn');
-    expect(matchPath('c1', 'f1')).toBe('/competition/c1/f1');
+    expect(competitionPath('2026-27', 'mac-men-d1')).toBe('/competition/2026-27/mac-men-d1');
+    expect(legacyCompetitionPath('wa2qruTx4gcHZLaHn')).toBe('/competition/wa2qruTx4gcHZLaHn');
+    expect(matchPath('/competition/2026-27/mac-men-d1', 'f1')).toBe('/competition/2026-27/mac-men-d1/f1');
   });
 
   it("links a competition's default tab to its own path and any other by query", () => {
-    expect(competitionTabHref('c1', 'standings', 'standings')).toBe('/competition/c1/');
-    expect(competitionTabHref('c1', 'results', 'standings')).toBe('/competition/c1/?tab=results');
+    const path = '/competition/2026-27/mac-men-d1';
+    expect(competitionTabHref(path, 'standings', 'standings')).toBe(`${path}/`);
+    expect(competitionTabHref(path, 'results', 'standings')).toBe(`${path}/?tab=results`);
   });
 });

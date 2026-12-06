@@ -46,7 +46,11 @@ bun run data                          # calculate public/data from the archive, 
                                       # (reuses the Locked Seasons in .next/cache/locked-seasons, ADR 019)
 bun run snapshot --full-history   # also read every past season the feeds list
 SNAPSHOT_CONCURRENCY=8 bun run snapshot
+bun run snapshot --null-records        # read only the played fixtures archived as null
+bun run snapshot --match <fixture-id>  # read only this match (repeat --match for more)
 ```
+
+`--null-records` and `--match` fill in individual match records without the full nightly read: they skip the feeds and ladders, take seconds, and touch only those records in `archive/matches/`. A record is only ever filled in: if the CMS still answers a match with no lineup, the archive keeps what it had. They can fill a Locked Season too, as a record correction. Forfeits aren't picked by `--null-records`, since their records can be empty.
 
 `--full-history` is an input on the workflow's manual run (Actions, "Snapshot and deploy", Run workflow).
 

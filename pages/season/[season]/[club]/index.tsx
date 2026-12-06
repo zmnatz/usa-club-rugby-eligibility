@@ -10,7 +10,8 @@ import {
   type PublishedSeasonFile,
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
-import { competitionPath, matchPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
+import { competitionPathsOf } from '@/utils/competitionRoutes';
+import { matchPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
 import { lockedSeason, published } from '@/utils/published';
 
 interface SeasonClubPageProps {
@@ -20,6 +21,8 @@ interface SeasonClubPageProps {
   saved: ParticipationSnapshot;
   fixtures: FeedFixture[];
   competitions: ClubCompetitionEntry[];
+  /** Each of those competitions' own path, by id. */
+  competitionPaths: Record<string, string>;
 }
 
 // Generated on first request and cached until the next deploy, like a club page
@@ -33,6 +36,7 @@ export const getStaticProps: GetStaticProps<SeasonClubPageProps> = async ({ para
   const saved = club && file?.clubFiles[club.key];
   if (!file || !club || !saved) return { notFound: true };
   const competitionFiles = await published.competitionFiles(file.slug);
+  const competitions = clubCompetitionEntries(club, competitionFiles);
   return {
     props: {
       season: file.season,
@@ -40,13 +44,14 @@ export const getStaticProps: GetStaticProps<SeasonClubPageProps> = async ({ para
       club,
       saved,
       fixtures: clubFixtures(file.fixtures, club),
-      competitions: clubCompetitionEntries(club, competitionFiles),
+      competitions,
+      competitionPaths: await competitionPathsOf(competitions.map((entry) => entry.competitionId)),
     },
   };
 };
 
 /** One club's final report for a Locked Season. */
-export default function SeasonClubPage({ season, slug, club, saved, fixtures, competitions }: SeasonClubPageProps) {
+export default function SeasonClubPage({ season, slug, club, saved, fixtures, competitions, competitionPaths }: SeasonClubPageProps) {
   return (
     <>
       <Head>
@@ -64,11 +69,12 @@ export default function SeasonClubPage({ season, slug, club, saved, fixtures, co
       <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
       <ClubCompetitionSummary
         entries={competitions}
-        competitionHref={competitionPath}
+        competitionHref={(id) => competitionPaths[id] ?? '#'}
         clubHref={(clubKey) => seasonClubPath(slug, clubKey)}
         matchHref={(fixtureId) => {
           const entry = competitions.find((item) => item.recentResults.some((f) => f.id === fixtureId));
-          return entry ? matchPath(entry.competitionId, fixtureId) : '#';
+          const path = entry && competitionPaths[entry.competitionId];
+          return path ? matchPath(path, fixtureId) : '#';
         }}
       />
       <ClubEligibilityReport

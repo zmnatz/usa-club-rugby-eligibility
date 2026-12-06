@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   Avatar,
   Box,
@@ -61,9 +61,11 @@ export interface MatchCenterProps {
    *  component keeps its own, starting from every event. */
   filters?: MatchEventFilters;
   onFiltersChange?: (filters: MatchEventFilters) => void;
+  /** Links for the match, such as where to see it in Rugby Xplorer, shown under the score. */
+  links?: ReactNode;
 }
 
-function Crest({ name, crests }: { name: string; crests?: Record<string, string> }) {
+function Crest({ name, crests, small = false }: { name: string; crests?: Record<string, string>; small?: boolean }) {
   const src = crests?.[name];
   return (
     <Avatar
@@ -71,7 +73,13 @@ function Crest({ name, crests }: { name: string; crests?: Record<string, string>
       alt=""
       aria-hidden
       slotProps={{ img: { sx: { objectFit: 'contain' } } }}
-      sx={{ width: { xs: 40, sm: 56 }, height: { xs: 40, sm: 56 }, fontWeight: 600, bgcolor: src ? 'transparent' : 'primary.main' }}
+      sx={{
+        width: small ? 24 : { xs: 40, sm: 56 },
+        height: small ? 24 : { xs: 40, sm: 56 },
+        fontWeight: 600,
+        fontSize: small ? '0.625rem' : undefined,
+        bgcolor: src ? 'transparent' : 'primary.main',
+      }}
     >
       {teamInitials(name)}
     </Avatar>
@@ -226,7 +234,17 @@ function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchShee
 }
 
 /** `timed` when an event in the list has a minute, so each row keeps a column for one. */
-function EventRow({ event, fixture, timed }: { event: MatchEvent; fixture: FeedFixture; timed: boolean }) {
+function EventRow({
+  event,
+  fixture,
+  timed,
+  crests,
+}: {
+  event: MatchEvent;
+  fixture: FeedFixture;
+  timed: boolean;
+  crests?: Record<string, string>;
+}) {
   const team = event.side === 'home' ? fixture.homeTeam.name : event.side === 'away' ? fixture.awayTeam.name : '';
   return (
     <Paper
@@ -241,6 +259,10 @@ function EventRow({ event, fixture, timed }: { event: MatchEvent; fixture: FeedF
         borderLeftColor: event.side === 'home' ? 'primary.main' : event.side === 'away' ? 'text.secondary' : 'divider',
       }}
     >
+      {/* The team leads each event as its crest, named for a screen reader; an event with no team keeps the space. */}
+      <Box role={team ? 'img' : undefined} aria-label={team || undefined} title={team || undefined} sx={{ width: 24, height: 24, flexShrink: 0 }}>
+        {team && <Crest name={team} crests={crests} small />}
+      </Box>
       {timed && (
         <Typography variant="body2" sx={{ minWidth: '3.5ch', textAlign: 'right', fontWeight: 700 }}>
           {event.minute ? `${event.minute}'` : ''}
@@ -277,9 +299,6 @@ function EventRow({ event, fixture, timed }: { event: MatchEvent; fixture: FeedF
           event.player && <Typography variant="body2">{event.player}</Typography>
         )}
       </Box>
-      <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: '12ch' }}>
-        {team}
-      </Typography>
     </Paper>
   );
 }
@@ -289,7 +308,14 @@ function Events({
   fixture,
   filters,
   onFiltersChange,
-}: { detail: MatchDetail; fixture: FeedFixture; filters: MatchEventFilters; onFiltersChange: (next: MatchEventFilters) => void }) {
+  crests,
+}: {
+  detail: MatchDetail;
+  fixture: FeedFixture;
+  filters: MatchEventFilters;
+  onFiltersChange: (next: MatchEventFilters) => void;
+  crests?: Record<string, string>;
+}) {
   const { shown, counts } = filterMatchEvents(detail.events, filters);
   // Only the kinds the match has, and the one chosen, so an empty filter isn't offered.
   const kinds = MATCH_EVENT_KINDS.filter(([kind]) => kind === 'all' || counts[kind] > 0 || kind === filters.kind);
@@ -342,7 +368,7 @@ function Events({
               <Stack component="ol" spacing={0.75} sx={{ m: 0, p: 0, listStyle: 'none' }}>
                 {shown.map((event, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: events have no id of their own, and the list only filters
-                  <EventRow key={index} event={event} fixture={fixture} timed={shown.some((item) => item.minute)} />
+                  <EventRow key={index} event={event} fixture={fixture} timed={shown.some((item) => item.minute)} crests={crests} />
                 ))}
               </Stack>
             )}
@@ -357,11 +383,16 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCenterProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
   return (
     <Stack spacing={2}>
       <Scoreline fixture={fixture} clubs={clubs} clubHref={clubHref} crests={crests} />
+      {links && (
+        <Typography variant="body2" align="center">
+          {links}
+        </Typography>
+      )}
       {detail === null ? (
         <Card component="section">
           <CardContent>
@@ -380,7 +411,7 @@ export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHr
         >
           <TeamSheet name={fixture.homeTeam.name} sheet={detail.sheets.home} playerHref={playerHref} />
           <TeamSheet name={fixture.awayTeam.name} sheet={detail.sheets.away} playerHref={playerHref} />
-          <Events detail={detail} fixture={fixture} filters={filters ?? own} onFiltersChange={onFiltersChange ?? setOwn} />
+          <Events detail={detail} fixture={fixture} filters={filters ?? own} onFiltersChange={onFiltersChange ?? setOwn} crests={crests} />
         </Box>
       )}
     </Stack>

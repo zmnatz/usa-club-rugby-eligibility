@@ -3,13 +3,15 @@ import { useRouter } from 'next/router';
 import type { CompetitionSeason } from '@zmnatz/usa-club-rugby-data';
 import { CompetitionDirectory } from '@zmnatz/usa-club-rugby-html';
 import { Crumbs, PageLink } from '@/components/Crumbs';
-import { COMPETITION_FILTER_PARAM, competitionsPath } from '@/utils/paths';
+import { COMPETITION_FILTER_PARAM, competitionsPath, pageHref } from '@/utils/paths';
 
 export interface CompetitionsPageProps {
   /** The season shown, with its competitions. */
   shown: CompetitionSeason;
   /** Every published season, newest first, for moving between them. */
   seasons: Pick<CompetitionSeason, 'season' | 'slug' | 'current'>[];
+  /** Each competition's own path, by id. */
+  competitionPaths: Record<string, string>;
 }
 
 /** The current season's competitions are at `/competitions/`, a Locked Season's under its slug. */
@@ -17,7 +19,7 @@ const seasonHref = ({ slug, current }: Pick<CompetitionSeason, 'slug' | 'current
   competitionsPath(current ? '' : slug);
 
 /** A season's competitions, each linking to its standings, results and fixtures. */
-export function CompetitionsPage({ shown, seasons }: CompetitionsPageProps) {
+export function CompetitionsPage({ shown, seasons, competitionPaths }: CompetitionsPageProps) {
   // The filter lives in the URL, so a refresh or a shared link keeps it. The static HTML has
   // no query, so it shows every competition until the router reads it.
   const router = useRouter();
@@ -67,7 +69,13 @@ export function CompetitionsPage({ shown, seasons }: CompetitionsPageProps) {
           ))}
         </p>
       )}
-      <CompetitionDirectory competitions={shown.competitions} filter={filter} onFilterChange={setFilter} />
+      <CompetitionDirectory
+        competitions={shown.competitions}
+        filter={filter}
+        onFilterChange={setFilter}
+        // An anchor in the directory, so with the trailing slash (see pageHref).
+        competitionHref={(id) => pageHref(competitionPaths[id] ?? '/competitions')}
+      />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import type { ArchiveFixturesFile, ArchiveMatchesFile, PublishedPlayersFile } from './data.ts';
-import { markForfeits } from './forfeit.ts';
+import { isForfeit, markForfeits } from './forfeit.ts';
 import type { Club, EligibilityRules } from './types.ts';
 import { currentSeason, type FeedFixture, isResult, sortFixtures } from './feeds.ts';
 import { historicalClubs, type HistoricalClub } from './historicalSides.ts';
@@ -49,6 +49,55 @@ export interface ArchiveManifest {
 /** A season's match records by fixture id. null records a match the CMS has no
  *  details for, so a locked season doesn't ask for it again. */
 export type SeasonMatches = Record<string, MatchCentreData | null>;
+
+const hasLineup = (match: MatchCentreData | null | undefined): match is MatchCentreData =>
+  !!match && match.players.length + match.substitutes.length > 0;
+
+/** A refresh's match records, with each one the CMS answered empty for put back as the
+ *  archive had it. A match that had a lineup and then comes back null or empty is a
+ *  failed read, not a lost record: the CMS answers that way now and then, and replacing
+ *  a good record would flag both sides "no lineup" until a later night read it again.
+ *  Only matches in `pulled` are kept. */
+export function keepRecordedMatches(pulled: SeasonMatches, archived: SeasonMatches | null): SeasonMatches {
+  return Object.fromEntries(
+    Object.entries(pulled).map(([id, match]) => {
+      const before = archived?.[id];
+      return [id, !hasLineup(match) && hasLineup(before) ? before : match];
+    }),
+  );
+}
+
+/** Which matches a targeted refill reads: the fixtures named, and/or every played fixture
+ *  the archive holds `null` for (not a forfeit, whose record can be empty, nor one not
+ *  played yet). Each fixture once, in the order given. */
+export function fixturesToRefill(
+  fixtures: FeedFixture[],
+  archived: SeasonMatches,
+  { ids = [], nullRecords = false }: { ids?: string[]; nullRecords?: boolean },
+  now: Date,
+): FeedFixture[] {
+  const named = new Set(ids);
+  return fixtures.filter(
+    (fixture) =>
+      named.has(fixture.id) ||
+      (nullRecords && archived[fixture.id] === null && !isForfeit(fixture) && isResult(fixture, now)),
+  );
+}
+
+/** A season's archived records with the pulled ones filled in: a pulled record that has a
+ *  lineup replaces what the archive held, and anything else leaves it as it was, so a
+ *  refill can fill a record in but never take one away. A match the archive didn't list
+ *  is added as the CMS answered. */
+export function fillMatchRecords(
+  archived: SeasonMatches,
+  pulled: Map<string, MatchCentreData | null>,
+): SeasonMatches {
+  const filled = { ...archived };
+  for (const [id, match] of pulled) {
+    if (hasLineup(match) || !(id in archived)) filled[id] = match;
+  }
+  return filled;
+}
 
 /** The first season with regulations encoded and match records in Rugby Xplorer. */
 export const FIRST_PUBLISHED_SEASON = '2022/2023';

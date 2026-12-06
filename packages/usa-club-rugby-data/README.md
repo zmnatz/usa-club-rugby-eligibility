@@ -139,6 +139,7 @@ It fails if a file differs from the recalculation, is missing, or has no source 
 | Command | What |
 | --- | --- |
 | `snapshot [--offline] [--full-history]` | Refresh the archive from the CMS, then calculate the published data |
+| `snapshot --match <fixture-id> [--match …] [--null-records]` | Read only those matches (and/or every played fixture archived as `null`) and fill them into the archive, then calculate the published data. Skips the feeds and ladders; a record is only filled in, never replaced by an empty one |
 | `build` | Calculate the published data from the archive alone (`snapshot --offline`) |
 | `verify` | Recalculate and compare; exit 1 on any difference |
 | `rules` | Print the rules and sources in effect |

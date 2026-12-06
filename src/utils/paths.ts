@@ -66,12 +66,18 @@ export const statsPath = (slug: string): string => (slug ? `/stats/${slug}` : '/
 export const competitionsPath = (slug = ''): string =>
   slug ? `/competitions/${encodeURIComponent(slug)}` : '/competitions';
 
-/** One competition's standings, results and fixtures, by its CMS id, whatever its season. */
-export const competitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
+/** One competition's standings, results and fixtures: its season's slug and its own, which
+ *  `competitionSlugs` makes from its name, e.g. `/competition/2026-27/mac-men-d1`. The page
+ *  that renders it reads the competition from these two. */
+export const competitionPath = (seasonSlug: string, slug: string): string =>
+  `/competition/${encodeURIComponent(seasonSlug)}/${encodeURIComponent(slug)}`;
 
-/** One played match's page: its score, team sheets and events, under its competition. */
-export const matchPath = (competitionId: string, fixtureId: string): string =>
-  `${competitionPath(competitionId)}/${encodeURIComponent(fixtureId)}`;
+/** The old path of a competition, by its CMS id. It redirects to the competition's own. */
+export const legacyCompetitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
+
+/** One played match's page: its score, team sheets and events, under its competition's path. */
+export const matchPath = (competition: string, fixtureId: string): string =>
+  `${competition}/${encodeURIComponent(fixtureId)}`;
 
 /** The query parameters of a match page's event filters: the kind of event and the side.
  *  Left out at their defaults (every event, both sides). */
@@ -91,10 +97,10 @@ export const LEADERS_TEAM_PARAM = 'team';
 export const LEADERS_ALL_PARAM = 'all';
 
 /** A competition page's tab, as a link: the default tab is the page's own path. */
-export const competitionTabHref = (id: string, tab: string, defaultTab: string): string =>
+export const competitionTabHref = (competition: string, tab: string, defaultTab: string): string =>
   tab === defaultTab
-    ? pageHref(competitionPath(id))
-    : `${pageHref(competitionPath(id))}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
+    ? pageHref(competition)
+    : `${pageHref(competition)}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
 
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';
@@ -127,12 +133,67 @@ export const reportProblemUrl = (report?: ProblemReport): string => {
   return `${ISSUES_URL}/new?${params}`;
 };
 
+/** A played match as the archive holds it, for a report that it is wrong. */
+export interface MatchReport {
+  season: string;
+  competition: { id: string; name: string };
+  fixtureId: string;
+  /** A side's score and how many it listed; `starters` is null when the archive has no
+   *  record of the match. */
+  home: MatchReportSide;
+  away: MatchReportSide;
+  dateTime: string;
+  /** The events the archive holds, or null with no record. */
+  events: number | null;
+  /** This site's page for the match, which shows what the archive holds: a full URL, since
+   *  the issue is read on GitHub. */
+  pageUrl: string;
+  xplorerUrl: string;
+}
+interface MatchReportSide {
+  name: string;
+  score: string;
+  starters: number | null;
+  substitutes: number | null;
+}
+
+const reportSide = ({ name, score, starters, substitutes }: MatchReportSide) =>
+  starters === null
+    ? `${name} | score ${score} | no record`
+    : `${name} | score ${score} | starters ${starters} | substitutes ${substitutes}`;
+
+/** Where to report that a match's record is wrong. It opens a new `match-record` issue whose
+ *  body is one `Key: value` line per fact, so a CI check can read the fixture, what the
+ *  archive holds and where Rugby Xplorer has it, and compare them with the CMS. */
+export const matchReportUrl = (match: MatchReport): string => {
+  const { competition, season, home, away } = match;
+  const body = [
+    'Kind: match-record',
+    `Season: ${season}`,
+    `Competition: ${competition.name} (\`${competition.id}\`)`,
+    `Fixture: \`${match.fixtureId}\``,
+    `Kickoff: ${match.dateTime}`,
+    `Home: ${reportSide(home)}`,
+    `Away: ${reportSide(away)}`,
+    `Events: ${match.events ?? 'no record'}`,
+    `Page: ${match.pageUrl}`,
+    `Rugby Xplorer: ${match.xplorerUrl}`,
+    '',
+    'What is wrong (e.g. Rugby Xplorer shows a lineup, substitutions or a score this page doesn’t):',
+    '',
+  ].join('\n');
+  const params = new URLSearchParams({
+    labels: 'match-record',
+    title: `${home.name} v ${away.name} (${competition.name}, ${season}): `,
+    body,
+  });
+  return `${ISSUES_URL}/new?${params}`;
+};
+
 /** This site's pages, for the component package. */
 export const routes: EligibilityRoutes = {
   club: clubPath,
   player: playerPath,
   methodology: () => '/methodology',
-  // An anchor in the competition directory, so with the trailing slash (see pageHref).
-  competition: (id) => pageHref(competitionPath(id)),
   reportProblem: reportProblemUrl,
 };

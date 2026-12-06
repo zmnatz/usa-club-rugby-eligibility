@@ -59,6 +59,23 @@ const show = (props: Partial<MatchCenterProps> = {}) =>
   );
 
 describe('MatchCenter', () => {
+  it("leads each event with its team's crest, named for a screen reader, instead of a team-name column", () => {
+    show({ crests: { 'NOVA MD1': 'https://crest.example/nova.png' } });
+    const events = screen.getByRole('region', { name: 'Match events' });
+    const crest = within(events).getAllByRole('img', { name: 'NOVA MD1' })[0];
+    expect(crest.closest('li')?.firstElementChild).toBe(crest);
+    // The name is no longer text in the row, only the crest's label.
+    expect(crest.closest('li')?.textContent).not.toContain('NOVA MD1');
+  });
+
+  it('shows the host\'s links after the score and before the team sheets', () => {
+    show({ links: <a href="https://xplorer.example/m">See this match in Rugby Xplorer</a> });
+    const link = screen.getByRole('link', { name: 'See this match in Rugby Xplorer' });
+    const score = screen.getByRole('region', { name: 'Score' });
+    expect(score.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link.compareDocumentPosition(screen.getAllByText(/Ann Test/)[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('shows the score with each team, linking a team with a club', () => {
     show();
     const score = screen.getByRole('region', { name: 'Score' });

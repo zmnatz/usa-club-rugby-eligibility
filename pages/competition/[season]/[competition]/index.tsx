@@ -20,20 +20,25 @@ import { Crumbs } from '@/components/Crumbs';
 import {
   COMPETITION_TAB_PARAM,
   competitionsPath,
+  competitionPath,
   competitionTabHref,
   LEADERS_ALL_PARAM,
   LEADERS_SORT_PARAM,
   LEADERS_TEAM_PARAM,
   matchPath,
+  pageHref,
   playerPath,
   playerSeasonPath,
   seasonClubPath,
 } from '@/utils/paths';
+import { competitionPathOf, findCompetition } from '@/utils/competitionRoutes';
 import { published } from '@/utils/published';
 
 /** The competition's file, its fixtures split as of when the data was pulled. */
 interface CompetitionProps {
   competition: Omit<PublishedCompetitionFile, 'fixtures'>;
+  /** The competition's own path, which its tabs and matches are under. */
+  path: string;
   results: FeedFixture[];
   upcoming: FeedFixture[];
   asOf: string;
@@ -42,12 +47,22 @@ interface CompetitionProps {
 }
 
 // Generated on first request and cached until the next deploy, like a club page (ADR 014).
-// A competition id names its file, whatever its season; an id not listed is a 404.
+// A competition is at its season's slug and its own, made from its name (`competitionSlugs`);
+// a path not listed is a 404. The old `/competition/<id>/<fixture-id>` is also two segments,
+// so a first segment that is a competition id redirects to that match's page.
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
 export const getStaticProps: GetStaticProps<CompetitionProps> = async ({ params }) => {
-  const id = params?.competition;
-  const file = typeof id === 'string' ? await published.competition(id) : null;
+  const { season, competition: slug } = params ?? {};
+  if (typeof season !== 'string' || typeof slug !== 'string') return { notFound: true };
+  const route = await findCompetition(season, slug);
+  if (!route) {
+    const legacy = await competitionPathOf(season);
+    return legacy
+      ? { redirect: { destination: pageHref(matchPath(legacy, slug)), permanent: true } }
+      : { notFound: true };
+  }
+  const file = await published.competition(route.id);
   if (!file) return { notFound: true };
   // As of the last pull, as the published counts are, so a page agrees with the list.
   const { generatedAt } = await published.index();
@@ -57,11 +72,11 @@ export const getStaticProps: GetStaticProps<CompetitionProps> = async ({ params 
   const linked = file.leaders.players.flatMap((player) =>
     player.playerId && Object.hasOwn(index.players, player.playerId) ? [player.playerId] : [],
   );
-  return { props: { competition, ...splitFixtures(fixtures, new Date(generatedAt)), asOf: generatedAt, linked } };
+  return { props: { competition, path: competitionPath(route.seasonSlug, route.slug), ...splitFixtures(fixtures, new Date(generatedAt)), asOf: generatedAt, linked } };
 };
 
-export default function CompetitionPage({ competition, results, upcoming, asOf, linked }: CompetitionProps) {
-  const { id, name, season, slug, current, ladder, clubs, leaders } = competition;
+export default function CompetitionPage({ competition, path, results, upcoming, asOf, linked }: CompetitionProps) {
+  const { name, season, slug, current, ladder, clubs, leaders } = competition;
   // The open tab lives in the URL. The static HTML has no query, so it shows the default tab
   // until the router reads it.
   const router = useRouter();
@@ -124,7 +139,7 @@ export default function CompetitionPage({ competition, results, upcoming, asOf, 
         tabs={COMPETITION_TABS.map(([key, title]) => ({
           key,
           label: key in counts ? `${title} (${counts[key]})` : title,
-          href: competitionTabHref(id, key, fallback),
+          href: competitionTabHref(path, key, fallback),
         }))}
       >
         {tab === 'standings' && <CompetitionStandings ladder={ladder} clubs={clubs} clubHref={clubHref} crests={crests} />}
@@ -134,7 +149,7 @@ export default function CompetitionPage({ competition, results, upcoming, asOf, 
             clubs={clubs}
             clubHref={clubHref}
             crests={crests}
-            matchHref={(fixtureId) => matchPath(id, fixtureId)}
+            matchHref={(fixtureId) => matchPath(path, fixtureId)}
           />}
         {tab === 'fixtures' && <CompetitionFixtures kind="fixtures" fixtures={upcoming} clubs={clubs} clubHref={clubHref} crests={crests} />}
         {tab === 'leaders' && (

@@ -14,7 +14,7 @@ import {
   type MatchSide,
   teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useEligibilityLinks } from './links.tsx';
 
 // One played match: the score, each side's team sheet and the match's events, from its
@@ -39,15 +39,18 @@ export interface MatchCenterProps {
    *  component keeps its own, starting from every event. */
   filters?: MatchEventFilters;
   onFiltersChange?: (filters: MatchEventFilters) => void;
+  /** Links for the match, such as where to see it in Rugby Xplorer, shown under the score. */
+  links?: ReactNode;
 }
 
-function Crest({ name, crests }: { name: string; crests?: Record<string, string> }) {
+function Crest({ name, crests, size = 'hero' }: { name: string; crests?: Record<string, string>; size?: 'hero' | 'small' }) {
   const [failed, setFailed] = useState(false);
   const src = crests?.[name];
+  const className = size === 'hero' ? 'ec-crest ec-crest--hero' : 'ec-crest';
   return src && !failed ? (
-    <img className="ec-crest ec-crest--hero" src={src} alt="" onError={() => setFailed(true)} />
+    <img className={className} src={src} alt="" onError={() => setFailed(true)} />
   ) : (
-    <span className="ec-crest ec-crest--hero ec-crest--initials" aria-hidden="true">
+    <span className={`${className} ec-crest--initials`} aria-hidden="true">
       {teamInitials(name)}
     </span>
   );
@@ -152,10 +155,14 @@ function TeamSheet({ name, sheet, playerHref }: { name: string; sheet: MatchShee
   );
 }
 
-function EventRow({ event, fixture }: { event: MatchEvent; fixture: FeedFixture }) {
+function EventRow({ event, fixture, crests }: { event: MatchEvent; fixture: FeedFixture; crests?: Record<string, string> }) {
   const team = event.side === 'home' ? fixture.homeTeam.name : event.side === 'away' ? fixture.awayTeam.name : null;
   return (
     <li className={`ec-event ec-event--${event.kind}${event.side ? ` ec-event--${event.side}` : ''}`}>
+      {/* The team leads each event as its crest, named for a screen reader; an event with no team keeps the space. */}
+      <span className="ec-event-crest" {...(team ? { role: 'img', 'aria-label': team, title: team } : {})}>
+        {team && <Crest name={team} crests={crests} size="small" />}
+      </span>
       <span className="ec-event-minute">{event.minute ? `${event.minute}'` : ''}</span>
       <span className="ec-event-body">
         {event.kind === 'substitution' ? (
@@ -181,7 +188,6 @@ function EventRow({ event, fixture }: { event: MatchEvent; fixture: FeedFixture 
           </>
         )}
       </span>
-      <span className="ec-event-team ec-muted ec-small">{team ?? ''}</span>
     </li>
   );
 }
@@ -192,7 +198,14 @@ function Events({
   fixture,
   filters,
   onFiltersChange,
-}: { detail: MatchDetail; fixture: FeedFixture; filters: MatchEventFilters; onFiltersChange: (next: MatchEventFilters) => void }) {
+  crests,
+}: {
+  detail: MatchDetail;
+  fixture: FeedFixture;
+  filters: MatchEventFilters;
+  onFiltersChange: (next: MatchEventFilters) => void;
+  crests?: Record<string, string>;
+}) {
   const { shown, counts } = filterMatchEvents(detail.events, filters);
   // Only the kinds the match has, and the one chosen, so an empty filter isn't offered.
   const kinds = MATCH_EVENT_KINDS.filter(([kind]) => kind === 'all' || counts[kind] > 0 || kind === filters.kind);
@@ -245,7 +258,7 @@ function Events({
             <ol className={shown.some((event) => event.minute) ? 'ec-event-list' : 'ec-event-list ec-event-list--untimed'}>
               {shown.map((event, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: events have no id of their own, and the list only filters
-                <EventRow key={index} event={event} fixture={fixture} />
+                <EventRow key={index} event={event} fixture={fixture} crests={crests} />
               ))}
             </ol>
           )}
@@ -259,11 +272,12 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCenterProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
   return (
     <div className="ec-stack ec-match">
       <Scoreline fixture={fixture} clubs={clubs} clubHref={clubHref} crests={crests} />
+      {links && <p className="ec-match-links">{links}</p>}
       {detail === null ? (
         <section className="ec-card">
           <p className="ec-muted">Rugby Xplorer has no lineup or events for this match.</p>
@@ -272,7 +286,7 @@ export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHr
         <div className="ec-match-grid">
           <TeamSheet name={fixture.homeTeam.name} sheet={detail.sheets.home} playerHref={playerHref} />
           <TeamSheet name={fixture.awayTeam.name} sheet={detail.sheets.away} playerHref={playerHref} />
-          <Events detail={detail} fixture={fixture} filters={filters ?? own} onFiltersChange={onFiltersChange ?? setOwn} />
+          <Events detail={detail} fixture={fixture} filters={filters ?? own} onFiltersChange={onFiltersChange ?? setOwn} crests={crests} />
         </div>
       )}
     </div>
