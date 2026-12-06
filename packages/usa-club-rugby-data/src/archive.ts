@@ -50,6 +50,22 @@ export interface ArchiveManifest {
  *  details for, so a locked season doesn't ask for it again. */
 export type SeasonMatches = Record<string, MatchCentreData | null>;
 
+/** A refresh's match records, with each one the CMS answered empty for put back as the
+ *  archive had it. A match that had a lineup and then comes back null or empty is a
+ *  failed read, not a lost record: the CMS answers that way now and then, and replacing
+ *  a good record would flag both sides "no lineup" until a later night read it again.
+ *  Only matches in `pulled` are kept. */
+export function keepRecordedMatches(pulled: SeasonMatches, archived: SeasonMatches | null): SeasonMatches {
+  const hasLineup = (match: MatchCentreData | null | undefined): match is MatchCentreData =>
+    !!match && match.players.length + match.substitutes.length > 0;
+  return Object.fromEntries(
+    Object.entries(pulled).map(([id, match]) => {
+      const before = archived?.[id];
+      return [id, !hasLineup(match) && hasLineup(before) ? before : match];
+    }),
+  );
+}
+
 /** The first season with regulations encoded and match records in Rugby Xplorer. */
 export const FIRST_PUBLISHED_SEASON = '2022/2023';
 

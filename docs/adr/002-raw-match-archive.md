@@ -8,6 +8,7 @@ Decisions, so they are not "fixed" later:
 
 - **Committed, not published**: the archive is build data. It lives outside `public/`, so Pages never serves it.
 - **Current season re-read every night**: the CMS shows no sign of what changed and late corrections affect verdicts, so every result in the current season is fetched again.
+- **An empty read doesn't replace a record**: the CMS sometimes answers a match it has a full record for with none (or an empty lineup), which flagged both sides "no lineup" until a later night read it again (issue #133). A refresh that gets no lineup for a match whose archived record has one keeps the archived record (`keepRecordedMatches`); a match the archive never had a lineup for is archived as the CMS answered.
 - **Locked seasons**: a season gets one last read as the next begins, then is never fetched again, unless the fields requested change (the manifest holds a hash of the queries, so editing a query re-reads every archived season) or a `--full-history` run asks.
 - **First run**: reads the latest season only. A manual `--full-history` run fills in past seasons.
 - **A match with no record**: archived as `null`, so it isn't requested again for a locked season, and published as a "no lineup" gap.

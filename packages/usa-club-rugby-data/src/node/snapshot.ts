@@ -8,6 +8,7 @@ import {
   type LockedSeasonData,
   lockedSeasons,
   parseSeasonFixtures,
+  keepRecordedMatches,
   parseSeasonMatches,
   publishCompetitions,
   type PublishedData,
@@ -314,12 +315,15 @@ async function refreshArchive(
       path.join(fixturesDir(archiveDir), seasonFile(season)),
       serializeSeasonFixtures(season, seasonFixtures),
     );
+    // A read that comes back empty for a match the archive holds is kept as archived.
+    const archivedText = readSeasonText(archiveDir, season).matchesText;
+    const kept = keepRecordedMatches(seasonMatches, archivedText ? parseSeasonMatches(archivedText) : null);
     const matchesChanged = writeIfChanged(
       path.join(matchesDir(archiveDir), seasonFile(season)),
-      serializeSeasonMatches(season, seasonMatches),
+      serializeSeasonMatches(season, kept),
     );
     log(
-      `${season}: ${seasonFixtures.length} fixtures, ${Object.keys(seasonMatches).length} match records${fixturesChanged || matchesChanged ? '' : ' (unchanged)'}`,
+      `${season}: ${seasonFixtures.length} fixtures, ${Object.keys(kept).length} match records${fixturesChanged || matchesChanged ? '' : ' (unchanged)'}`,
     );
   }
   for (const item of ladderSeasons) {
