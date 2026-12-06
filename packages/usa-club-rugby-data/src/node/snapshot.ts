@@ -6,6 +6,9 @@ import {
   buildLockedSeason,
   buildPublished,
   type LockedSeasonData,
+  fetchMatchRecords,
+  fillMatchRecords,
+  fixturesToRefill,
   keepRecordedMatches,
   lockedSeasons,
   parseSeasonFixtures,
@@ -369,6 +372,54 @@ export async function runSnapshot(options: SnapshotOptions): Promise<{ changed: 
       ` (requests ${requestStats.requests}, rate-limit pauses ${rateLimitState.pauses})`,
   );
   return { changed, season: data.season, clubs: data.clubs.length };
+}
+
+export interface RefillOptions extends SnapshotPaths {
+  rules?: EligibilityRules;
+  /** Fixtures to read again, by id, in any season. */
+  ids?: string[];
+  /** Also read every played fixture the archive holds `null` for. */
+  nullRecords?: boolean;
+  now?: Date;
+  cacheDir?: string;
+  log?: (message: string) => void;
+}
+
+/** Reads only the matches asked for from the CMS and fills them into the archive, then
+ *  calculates the published files again. It never reads the feeds or ladders, so it takes
+ *  seconds, and a record is only ever filled in: one the CMS answers with no lineup stays
+ *  as the archive had it. Seasons already locked can be filled too, for a correction. */
+export async function runRefill(options: RefillOptions): Promise<{ read: number; filled: string[]; changed: boolean }> {
+  const { archiveDir, ids = [], nullRecords = false, now = new Date(), log = () => {} } = options;
+  const manifest = readManifest(archiveDir);
+  if (!manifest) throw new Error('No archive yet: run a full snapshot first.');
+  const seasons = manifest.seasons.map((season) => {
+    const { fixturesText, matchesText } = readSeasonText(archiveDir, season);
+    return {
+      season,
+      fixtures: fixturesText ? parseSeasonFixtures(fixturesText) : [],
+      matches: matchesText ? parseSeasonMatches(matchesText) : ({} as SeasonMatches),
+    };
+  });
+  const known = new Set(seasons.flatMap(({ fixtures }) => fixtures.map((fixture) => fixture.id)));
+  const unknown = ids.filter((id) => !known.has(id));
+  if (unknown.length > 0) throw new Error(`Not in the archive's fixtures: ${unknown.join(', ')}`);
+
+  const targets = seasons.map(({ fixtures, matches }) => fixturesToRefill(fixtures, matches, { ids, nullRecords }, now));
+  const read = targets.reduce((sum, list) => sum + list.length, 0);
+  log(`Reading ${read} match records`);
+  // Nothing is written until every request has succeeded.
+  const pulled = await fetchMatchRecords(targets.flat());
+  const filled: string[] = [];
+  seasons.forEach(({ season, matches }, index) => {
+    const mine = new Map(targets[index].map((fixture) => [fixture.id, pulled.get(fixture.id) ?? null] as const));
+    const next = fillMatchRecords(matches, mine);
+    for (const [id, match] of Object.entries(next)) if (match !== matches[id]) filled.push(id);
+    writeIfChanged(path.join(matchesDir(archiveDir), seasonFile(season)), serializeSeasonMatches(season, next));
+  });
+  log(`Filled ${filled.length} of ${read}${filled.length ? `: ${filled.join(', ')}` : ''}`);
+  const result = await runSnapshot({ ...options, offline: true });
+  return { read, filled, changed: result.changed };
 }
 
 export interface VerifyResult {

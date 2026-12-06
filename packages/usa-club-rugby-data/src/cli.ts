@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { requestStats } from './api.ts';
-import { runSnapshot, verifyPublished } from './node/snapshot.ts';
+import { runRefill, runSnapshot, verifyPublished } from './node/snapshot.ts';
 import { DEFAULT_RULES } from './rules.ts';
 import { DEFAULT_SOURCES } from './sources.ts';
 
@@ -18,6 +18,8 @@ Options
   --published <dir>   Published data               (default: ./public/data)
   --offline           snapshot: make no CMS requests
   --full-history      snapshot: also read every past season the feeds list
+  --match <id>        snapshot: read only this fixture's match record and fill it in (repeat for more)
+  --null-records      snapshot: read only the played fixtures the archive holds no record for (null)
   --now <iso>         build/verify: the time to calculate for (verify defaults to the published index's generatedAt)
   --cache <dir>       snapshot/build: keep the Locked Seasons' files here and reuse them while their archive and this
                       package's code are unchanged (verify always recalculates)
@@ -30,6 +32,8 @@ const { positionals, values } = parseArgs({
     published: { type: 'string', default: 'public/data' },
     offline: { type: 'boolean', default: false },
     'full-history': { type: 'boolean', default: false },
+    match: { type: 'string', multiple: true },
+    'null-records': { type: 'boolean', default: false },
     now: { type: 'string' },
     cache: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
@@ -44,6 +48,22 @@ const now = values.now ? new Date(values.now) : undefined;
 
 if (values.help || !command) {
   console.log(USAGE);
+} else if (command === 'snapshot' && (values.match?.length || values['null-records'])) {
+  // A targeted refill reads those matches only: no feeds, ladders or other seasons.
+  if (values.offline || values['full-history']) {
+    console.error('--match and --null-records read the CMS for those matches only; leave out --offline and --full-history.');
+    process.exitCode = 2;
+  } else {
+    const result = await runRefill({
+      ...paths,
+      ids: values.match,
+      nullRecords: values['null-records'],
+      now,
+      cacheDir: values.cache,
+      log,
+    });
+    log(`Done: ${result.filled.length} of ${result.read} filled, ${requestStats.requests} CMS requests`);
+  }
 } else if (command === 'snapshot' || command === 'build') {
   const result = await runSnapshot({
     ...paths,

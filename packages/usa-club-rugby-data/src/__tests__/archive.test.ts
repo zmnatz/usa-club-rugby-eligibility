@@ -4,6 +4,8 @@ import {
   type ArchiveManifest,
   buildPublished,
   fetchMatchRecords,
+  fillMatchRecords,
+  fixturesToRefill,
   keepRecordedMatches,
   matchesToRead,
   parseSeasonFixtures,
@@ -126,8 +128,8 @@ describe('fetchMatchRecords', () => {
   });
 });
 
-describe('keepRecordedMatches', () => {
-  const record = (id: string, players: number): MatchCentreData => ({
+function keepRecord(id: string, players: number): MatchCentreData {
+  return {
     fixture: {
       id,
       compId: 'c',
@@ -148,7 +150,11 @@ describe('keepRecordedMatches', () => {
     })),
     substitutes: [],
     coaches: [],
-  });
+  };
+}
+
+describe('keepRecordedMatches', () => {
+  const record = keepRecord;
 
   it('keeps the archived record when the CMS answers with none, which is a failed read, not a lost match', () => {
     const archived = { a: record('a', 15) };
@@ -168,6 +174,54 @@ describe('keepRecordedMatches', () => {
   it('keeps null for a match the archive never had, and adds nothing the pull dropped', () => {
     expect(keepRecordedMatches({ a: null }, { a: null, gone: record('gone', 15) })).toEqual({ a: null });
     expect(keepRecordedMatches({ a: null }, null)).toEqual({ a: null });
+  });
+});
+
+describe('fixturesToRefill', () => {
+  const record = keepRecord;
+  const fixtures = [
+    fixture('null-result'),
+    fixture('has-lineup'),
+    fixture('empty-lineup'),
+    fixture('null-forfeit', { status: 'Forfeit' }),
+    fixture('null-unplayed', { status: 'Fixture', homeTeam: { name: 'A', score: '' }, awayTeam: { name: 'B', score: '' } }),
+    fixture('not-read'),
+  ];
+  const archived = {
+    'null-result': null,
+    'has-lineup': record('has-lineup', 15),
+    'empty-lineup': record('empty-lineup', 0),
+    'null-forfeit': null,
+    'null-unplayed': null,
+  };
+  const ids = (list: FeedFixture[]) => list.map((f) => f.id);
+
+  it('picks the played fixtures archived as null, and not forfeits, unplayed fixtures, or records with players', () => {
+    expect(ids(fixturesToRefill(fixtures, archived, { nullRecords: true }, NOW))).toEqual(['null-result']);
+  });
+
+  it('picks the fixtures named, whatever the archive holds for them', () => {
+    expect(ids(fixturesToRefill(fixtures, archived, { ids: ['has-lineup', 'not-read'] }, NOW))).toEqual(['has-lineup', 'not-read']);
+  });
+
+  it('picks both when asked for both, once each', () => {
+    expect(ids(fixturesToRefill(fixtures, archived, { ids: ['null-result', 'has-lineup'], nullRecords: true }, NOW))).toEqual(['null-result', 'has-lineup']);
+  });
+});
+
+describe('fillMatchRecords', () => {
+  it('takes a pulled record that has a lineup, and keeps what the archive holds when the pull has none', () => {
+    const archived = { a: keepRecord('a', 15), b: null, c: keepRecord('c', 15) };
+    const pulledA = keepRecord('a', 16);
+    const pulledB = keepRecord('b', 15);
+    const filled = fillMatchRecords(archived, new Map([['a', pulledA], ['b', pulledB], ['c', null]]));
+    expect(filled.a).toBe(pulledA);
+    expect(filled.b).toBe(pulledB);
+    expect(filled.c).toBe(archived.c);
+  });
+
+  it('leaves a match the CMS still has no record for as the archive had it', () => {
+    expect(fillMatchRecords({ a: null }, new Map([['a', null]]))).toEqual({ a: null });
   });
 });
 
