@@ -8,6 +8,9 @@ export const pageHref = (path: string): string => `${path}/`;
 
 export const clubPath = (clubKey: string): string => `/club/${clubKey}`;
 
+/** A club's players round by round, a page of its own beside its eligibility report. */
+export const clubDetailedPath = (clubKey: string): string => `${clubPath(clubKey)}/detailed`;
+
 /** A player's page is not under a club: they can play for several over time. It shows
  *  this season, or the newest they're in; a Locked Season they're in has a page of its own. */
 export const playerPath = (playerId: string): string => `/player/${encodeURIComponent(playerId)}`;
