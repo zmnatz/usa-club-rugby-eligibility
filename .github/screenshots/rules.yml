@@ -26,6 +26,11 @@ rules:
     routes:
       - path: /club/pittsburgh-forge/
   - files:
+      - pages/club/**/detailed/**
+      - packages/usa-club-rugby-html/src/DetailedParticipation.tsx
+    routes:
+      - path: /club/pittsburgh-forge/detailed/
+  - files:
       - pages/player/**
       - src/components/PlayerPage.tsx
       - src/utils/playerPage.ts

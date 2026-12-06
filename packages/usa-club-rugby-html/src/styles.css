@@ -227,6 +227,13 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-table a { color: var(--ec-primary); }
 .ec-table-outlined { border: 1px solid var(--ec-border); border-radius: var(--ec-radius); }
 /* A result's winner, and a ladder's competition points. */
+/* Every other player's rows are shaded, so a player who spans several rows reads as one. The
+   cells carry it, which keeps a sticky first column's own background in step. */
+.ec-table.ec-table-striped tr.ec-stripe > * { background: var(--ec-hover); }
+/* The row under the pointer is a step stronger than the stripe, so it stands out on either. */
+.ec-table.ec-table-striped tbody tr:hover > * { background: color-mix(in srgb, var(--ec-hover), var(--ec-fg) 7%); }
+.ec-table a.ec-badge-link { text-decoration: none; }
+.ec-table a.ec-badge-link:hover { text-decoration: underline; }
 .ec-table .ec-strong { font-weight: 600; }
 
 /* A team's crest, or its initials where it has none. */

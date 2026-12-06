@@ -6,6 +6,7 @@ export * from './clubAliases.ts';
 export { clubFixtures, clubSnapshot, listClubs } from './clubFixtures.ts';
 export * from './clubReport.ts';
 export * from './clubSeason.ts';
+export * from './detailedParticipation.ts';
 export * from './competitions.ts';
 export * from './csv.ts';
 export * from './dates.ts';

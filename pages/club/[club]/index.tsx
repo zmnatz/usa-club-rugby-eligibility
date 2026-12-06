@@ -10,7 +10,7 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
-import { matchPath, playerPath } from '@/utils/paths';
+import { clubDetailedPath, matchPath, pageHref, playerPath } from '@/utils/paths';
 import { published, type PublishedClub } from '@/utils/published';
 
 interface ClubPageProps {
@@ -66,6 +66,9 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: club.name }]} />
       <h1>{club.name}</h1>
       <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
+      <p>
+        <a href={pageHref(clubDetailedPath(club.key))}>See every player round by round</a>
+      </p>
       <ClubCompetitionSummary
         entries={competitions}
         competitionHref={(id) => competitionPaths[id] ?? '#'}
