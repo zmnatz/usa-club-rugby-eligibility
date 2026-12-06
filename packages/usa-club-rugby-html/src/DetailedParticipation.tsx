@@ -3,6 +3,7 @@ import {
   clubSeason,
   detailedParticipation,
   isNameWithheld,
+  type DetailedCell,
   type FeedFixture,
   type ParticipationSnapshot,
   type PublishedClub,
@@ -18,6 +19,9 @@ export interface DetailedParticipationProps {
   fixtures: FeedFixture[];
   /** The host's page for a player in this season, which each name links to. */
   playerHref?: (playerId: string) => string;
+  /** The host's page for a played match, which each badge links to. Without it, or for a
+   *  fixture it returns nothing for, a badge is plain. */
+  matchHref?: (fixtureId: string) => string | undefined;
 }
 
 const BADGES: Record<RoundBadge, { text: string; className: string }> = {
@@ -25,10 +29,23 @@ const BADGES: Record<RoundBadge, { text: string; className: string }> = {
   subbed: { text: 'Subbed', className: 'ec-chip ec-chip--outlined' },
 };
 
+function Badge({ cell, href }: { cell: DetailedCell; href?: string }) {
+  const { Link } = useEligibilityLinks();
+  const { text, className } = BADGES[cell.badge];
+  return href ? (
+    <Link className={`${className} ec-badge-link`} href={href}>
+      {text}
+      <span className="ec-sr"> (match)</span>
+    </Link>
+  ) : (
+    <span className={className}>{text}</span>
+  );
+}
+
 /** A club's Match Participation round by round: each player has a row for every division
  *  they appear in, and a Played or Subbed badge under each round, empty when they took no
  *  part. */
-export function DetailedParticipation({ club, saved, fixtures, playerHref }: DetailedParticipationProps) {
+export function DetailedParticipation({ club, saved, fixtures, playerHref, matchHref }: DetailedParticipationProps) {
   const { Link } = useEligibilityLinks();
   const { rounds, players } = useMemo(() => {
     const season = clubSeason(saved, fixtures, club);
@@ -73,7 +90,7 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                 {row.cells.map((cell, column) => (
                   <td key={rounds[column].label} className="ec-center">
                     {cell ? (
-                      <span className={BADGES[cell].className}>{BADGES[cell].text}</span>
+                      <Badge cell={cell} href={matchHref?.(cell.fixtureId)} />
                     ) : (
                       <span className="ec-sr">Did not take part</span>
                     )}

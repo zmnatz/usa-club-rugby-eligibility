@@ -43,8 +43,8 @@ describe('detailedParticipation', () => {
   it('gives a player a row for each division they are in, with a badge per round', () => {
     const one = detail.players.find((player) => player.playerId === 'one');
     expect(one?.rows.map((entry) => [entry.label, entry.cells])).toEqual([
-      ['D1', ['played', null]],
-      ['D2', [null, 'subbed']],
+      ['D1', [{ badge: 'played', fixtureId: 'a1' }, null]],
+      ['D2', [null, { badge: 'subbed', fixtureId: 'b2' }]],
     ]);
   });
 

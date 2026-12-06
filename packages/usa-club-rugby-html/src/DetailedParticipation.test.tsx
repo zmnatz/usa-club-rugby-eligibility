@@ -51,4 +51,21 @@ describe('the detailed view', () => {
     expect(all).toContain(true);
     expect(all).toContain(false);
   });
+
+  it('links each badge to its fixture’s match page, when the host has one', async () => {
+    await renderInHost(
+      <DetailedParticipation
+        club={club}
+        saved={saved}
+        fixtures={fixtures}
+        matchHref={(id) => (id === 'a1' ? `/competition/x/y/${id}` : undefined)}
+      />,
+    );
+    const links = screen.getAllByRole('link', { name: /Played/ });
+    // Round 1 of D1 is the only fixture with a page; three players started it.
+    expect(new Set(links.map((link) => link.getAttribute('href')))).toEqual(new Set(['/competition/x/y/a1']));
+    expect(links).toHaveLength(3);
+    // The rest have no page, so they stay plain badges.
+    expect(screen.getAllByText('Played').length).toBeGreaterThan(1);
+  });
 });

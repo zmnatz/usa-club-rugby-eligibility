@@ -19,12 +19,15 @@ export interface DetailedParticipationProps {
   fixtures: FeedFixture[];
   /** The host's page for a player in this season, which each name links to. */
   playerHref?: (playerId: string) => string;
+  /** The host's page for a played match, which each badge links to. Without it, or for a
+   *  fixture it returns nothing for, a badge is plain. */
+  matchHref?: (fixtureId: string) => string | undefined;
 }
 
 /** A club's Match Participation round by round: each player has a row for every division
  *  they appear in, and a Played or Subbed badge under each round, empty when they took no
  *  part. */
-export function DetailedParticipation({ club, saved, fixtures, playerHref }: DetailedParticipationProps) {
+export function DetailedParticipation({ club, saved, fixtures, playerHref, matchHref }: DetailedParticipationProps) {
   const { Link } = useEligibilityLinks();
   const { rounds, players } = useMemo(() => {
     const season = clubSeason(saved, fixtures, club);
@@ -80,8 +83,17 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                 <TableCell>{row.label}</TableCell>
                 {row.cells.map((cell, column) => (
                   <TableCell key={rounds[column].label} align="center">
-                    {cell === 'played' && <Chip size="small" color="success" label="Played" />}
-                    {cell === 'subbed' && <Chip size="small" variant="outlined" label="Subbed" />}
+                    {cell && (
+                      <Chip
+                        size="small"
+                        color={cell.badge === 'played' ? 'success' : 'default'}
+                        variant={cell.badge === 'played' ? 'filled' : 'outlined'}
+                        label={cell.badge === 'played' ? 'Played' : 'Subbed'}
+                        {...(matchHref?.(cell.fixtureId)
+                          ? { component: Link, href: matchHref(cell.fixtureId), clickable: true }
+                          : {})}
+                      />
+                    )}
                   </TableCell>
                 ))}
               </TableRow>

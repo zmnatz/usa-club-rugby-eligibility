@@ -26,4 +26,12 @@ describe('the detailed view', () => {
     await renderDetail();
     expect(screen.getByRole('link', { name: 'Ina Over' }).getAttribute('href')).toBe('/player/ina');
   });
+
+  it('links each badge to its fixture’s match page, when the host has one', async () => {
+    await renderInHost(
+      <DetailedParticipation club={club} saved={saved} fixtures={fixtures} matchHref={(id) => `/match/${id}`} />,
+    );
+    const links = screen.getAllByRole('link', { name: 'Played' });
+    expect(links[0].getAttribute('href')).toMatch(/^\/match\//);
+  });
 });

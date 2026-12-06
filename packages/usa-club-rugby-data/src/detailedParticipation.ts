@@ -11,12 +11,18 @@ export interface DetailedRoundColumn {
   label: string;
 }
 
+/** A round the player took part in, and the fixture it was. */
+export interface DetailedCell {
+  badge: RoundBadge;
+  fixtureId: string;
+}
+
 /** One player's rounds for one of the club's divisions. A cell is empty (null) when the
  *  player wasn't in the lineup or on the bench for that round, or only sat on it. */
 export interface DetailedRow {
   teamName: string;
   label: string;
-  cells: (RoundBadge | null)[];
+  cells: (DetailedCell | null)[];
 }
 
 export interface DetailedPlayer {
@@ -76,10 +82,12 @@ export function detailedParticipation(
           }
         }
       }
-      const cells = labels.map((label): RoundBadge | null => {
-        const inRound = sideFixtures.filter((fixture) => labelOf(fixture) === label).map((fixture) => codes[fixture.id]);
-        if (inRound.includes('Start')) return 'played';
-        return inRound.includes('Sub') ? 'subbed' : null;
+      const cells = labels.map((label): DetailedCell | null => {
+        const inRound = sideFixtures.filter((fixture) => labelOf(fixture) === label && codes[fixture.id]);
+        const started = inRound.find((fixture) => codes[fixture.id] === 'Start');
+        if (started) return { badge: 'played', fixtureId: started.id };
+        const subbed = inRound.find((fixture) => codes[fixture.id] === 'Sub');
+        return subbed ? { badge: 'subbed', fixtureId: subbed.id } : null;
       });
       const detail = players.get(player.playerId) ?? { playerId: player.playerId, name: player.name, rows: [] };
       detail.rows.push({
