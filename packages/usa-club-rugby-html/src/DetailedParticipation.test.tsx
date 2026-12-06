@@ -39,4 +39,16 @@ describe('the detailed view', () => {
     expect(screen.getAllByRole('link', { name: 'Ina Over' })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Ina Over' }).getAttribute('href')).toBe('/player/ina');
   });
+
+  it('shades every other player, so a player’s rows read as one block', async () => {
+    await renderDetail();
+    const body = screen.getAllByRole('row').slice(1);
+    const shaded = (name: string) => body.filter((row) => rowsFor(name).includes(row)).map((row) => row.classList.contains('ec-stripe'));
+    const ina = shaded('Ina Over');
+    expect(ina.length).toBe(2);
+    expect(new Set(ina).size).toBe(1);
+    const all = body.map((row) => row.classList.contains('ec-stripe'));
+    expect(all).toContain(true);
+    expect(all).toContain(false);
+  });
 });

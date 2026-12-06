@@ -41,7 +41,7 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
 
   return (
     <div className="ec-table-wrap ec-table-outlined">
-      <table className="ec-table ec-table-sticky">
+      <table className="ec-table ec-table-sticky ec-table-striped">
         <caption className="ec-sr">Match Participation by round</caption>
         <thead>
           <tr>
@@ -55,9 +55,9 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
           </tr>
         </thead>
         <tbody>
-          {players.flatMap((player) =>
+          {players.flatMap((player, position) =>
             player.rows.map((row, index) => (
-              <tr key={`${player.playerId}-${row.teamName}`}>
+              <tr key={`${player.playerId}-${row.teamName}`} className={position % 2 === 1 ? 'ec-stripe' : undefined}>
                 <th scope="row">
                   {index === 0 &&
                     (playerHref && !isNameWithheld(player.name) ? (

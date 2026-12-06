@@ -49,9 +49,10 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
           </TableRow>
         </TableHead>
         <TableBody>
-          {players.flatMap((player) =>
+          {players.flatMap((player, position) =>
             player.rows.map((row, index) => (
-              <TableRow key={`${player.playerId}-${row.teamName}`}>
+              // Every other player's rows are shaded, so a player who spans several rows reads as one.
+              <TableRow key={`${player.playerId}-${row.teamName}`} sx={position % 2 === 1 ? { bgcolor: 'action.hover' } : undefined}>
                 <TableCell component="th" scope="row">
                   {index === 0 ? (
                     playerHref && !isNameWithheld(player.name) ? (
