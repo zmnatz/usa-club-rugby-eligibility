@@ -1,6 +1,8 @@
 import { type FeedFixture, isResult } from './feeds.ts';
 import { isForfeit } from './forfeit.ts';
 import type { CompLadder, LadderPool, LadderTeam, SeasonLadders } from './ladders.ts';
+import { competitionLeaders, type CompetitionLeaders } from './leaders.ts';
+import type { MatchDetail } from './matchDetail.ts';
 import type { Club } from './types.ts';
 import { competitionLabel } from './unreported.ts';
 
@@ -51,6 +53,8 @@ export interface PublishedCompetitionFile {
   fixtures: FeedFixture[];
   /** The key of the club each team belongs to that season, by team name, where it has one. */
   clubs: Record<string, string>;
+  /** The competition's scoring leaders from its played matches' records. */
+  leaders: CompetitionLeaders;
 }
 
 /** One side's standing and recent games in a competition, for a club page. */
@@ -73,7 +77,8 @@ export interface ClubCompetitionEntry {
 
 
 /** What a season's competitions are built from: its fixtures in date order with forfeits
- *  marked, its archived ladders, and its clubs. */
+ *  marked, its archived ladders, its clubs, and its played matches' records by
+ *  competition and fixture id. */
 export interface CompetitionSource {
   season: string;
   slug: string;
@@ -81,6 +86,7 @@ export interface CompetitionSource {
   fixtures: FeedFixture[];
   ladders: SeasonLadders;
   clubs: (Club & { key: string })[];
+  matches?: Record<string, Record<string, MatchDetail>>;
 }
 
 const compareLabels = (a: { name: string; id: string }, b: { name: string; id: string }) =>
@@ -145,7 +151,7 @@ export function clubCompetitionEntries(
 
 /** A season's competitions, listed and one file each, as of `now`. */
 export function buildCompetitions(
-  { season, slug, current, fixtures, ladders, clubs }: CompetitionSource,
+  { season, slug, current, fixtures, ladders, clubs, matches }: CompetitionSource,
   now: Date,
 ): { season: CompetitionSeason; files: PublishedCompetitionFile[] } {
   const clubOf = new Map(clubs.flatMap((club) => club.sides.map((side) => [side.teamName, club.key] as const)));
@@ -176,6 +182,10 @@ export function buildCompetitions(
       ladder,
       fixtures: list,
       clubs: Object.fromEntries(teamClubs),
+      leaders: competitionLeaders(
+        list.filter((fixture) => isResult(fixture, now)),
+        matches?.[id] ?? {},
+      ),
     };
   });
   files.sort(compareLabels);
@@ -277,6 +287,7 @@ export const COMPETITION_TABS = [
   ['standings', 'Standings'],
   ['results', 'Results'],
   ['fixtures', 'Fixtures'],
+  ['leaders', 'Leaders'],
 ] as const;
 
 export type CompetitionTab = (typeof COMPETITION_TABS)[number][0];

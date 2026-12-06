@@ -24,6 +24,7 @@ export * from './feeds.ts';
 export * from './forfeit.ts';
 export * from './historicalSides.ts';
 export * from './ladders.ts';
+export * from './leaders.ts';
 export * from './live.ts';
 export * from './matchDetail.ts';
 export type * from './match.ts';

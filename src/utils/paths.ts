@@ -83,6 +83,13 @@ export const MATCH_SIDE_PARAM = 'side';
 export const COMPETITION_FILTER_PARAM = 'q';
 export const COMPETITION_TAB_PARAM = 'tab';
 
+/** The query parameters of a competition's Leaders tab: the tally it's ranked by, one
+ *  team's players, and whether every player is listed. Left out at their defaults (points,
+ *  every team, the top 25). */
+export const LEADERS_SORT_PARAM = 'sort';
+export const LEADERS_TEAM_PARAM = 'team';
+export const LEADERS_ALL_PARAM = 'all';
+
 /** A competition page's tab, as a link: the default tab is the page's own path. */
 export const competitionTabHref = (id: string, tab: string, defaultTab: string): string =>
   tab === defaultTab

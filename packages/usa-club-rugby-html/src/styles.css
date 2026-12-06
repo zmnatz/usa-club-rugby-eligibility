@@ -245,6 +245,8 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-crest--large.ec-crest--initials { font-size: 0.75rem; }
 .ec-ladder-team { display: inline-flex; align-items: center; gap: 8px; }
 .ec-ladder-position { min-width: 1.5ch; text-align: right; }
+/* A scoring leader's team: a column of its own, or under the player's name on a phone. */
+.ec-leader-team { display: none; font-weight: 400; }
 
 /* A competition's scoreboard: a card per game, grouped by day, as many columns as fit. */
 .ec-day-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -334,6 +336,8 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
   .ec-table-sticky .ec-text-cell { min-width: 14rem; }
   /* A ladder's team wraps, so its numbers stay in view beside it. */
   .ec-ladder-team { white-space: normal; min-width: 9rem; }
+  .ec-table .ec-leader-team-col { display: none; }
+  .ec-leader-team { display: block; }
   .ec-table-stack, .ec-table-stack tbody, .ec-table-stack tr, .ec-table-stack td { display: block; }
   .ec-table-stack { min-width: 0; table-layout: auto; }
   .ec-table-stack colgroup { display: none; }
