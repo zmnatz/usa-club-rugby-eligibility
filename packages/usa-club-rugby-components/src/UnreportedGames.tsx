@@ -59,6 +59,10 @@ export interface UnreportedGamesProps {
    *  as `all`. */
   filters?: UnreportedFilters;
   onFiltersChange?: (filters: UnreportedFilters) => void;
+  /** Where a game's match page is, or null for a game without one (no result yet). A game
+   *  with a page links its date there, with the Rugby Xplorer link beside it; without this,
+   *  the date links to Rugby Xplorer. */
+  matchHref?: (game: UnreportedGame) => string | null;
 }
 
 /** A cell flagged in a reason's color: the theme's, so it follows the host's palette. The
@@ -78,15 +82,36 @@ function Side({ side }: { side: UnreportedSide }) {
   );
 }
 
-function GameRow({ game, showCompetition }: { game: UnreportedGame; showCompetition: boolean }) {
+function GameRow({
+  game,
+  showCompetition,
+  matchHref,
+}: {
+  game: UnreportedGame;
+  showCompetition: boolean;
+  matchHref?: UnreportedGamesProps['matchHref'];
+}) {
+  const { Link } = useEligibilityLinks();
+  const page = matchHref?.(game) ?? null;
   // A missing result is the game's, not a side's, so it marks the date.
   const noResult = game.reasons.some((reason) => reason.kind === 'no-result');
   return (
     <TableRow>
       <TableCell sx={flagged(noResult ? 'info' : null)} data-tone={noResult ? 'info' : undefined}>
-        <MuiLink href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
-          {formatDate(game.dateTime)}
-        </MuiLink>
+        {page ? (
+          <>
+            <MuiLink component={Link} href={page}>
+              {formatDate(game.dateTime)}
+            </MuiLink>{' '}
+            <MuiLink variant="caption" href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
+              Rugby Xplorer
+            </MuiLink>
+          </>
+        ) : (
+          <MuiLink href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
+            {formatDate(game.dateTime)}
+          </MuiLink>
+        )}
       </TableCell>
       {showCompetition && <TableCell>{competitionLabel(game.competition)}</TableCell>}
       {[game.home, game.away].map((side) => (
@@ -118,7 +143,15 @@ function GameRow({ game, showCompetition }: { game: UnreportedGame; showCompetit
 }
 
 /** One table of games. Without the grouping, it names each game's competition. */
-function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showCompetition: boolean }) {
+function GamesTable({
+  games,
+  showCompetition,
+  matchHref,
+}: {
+  games: UnreportedGame[];
+  showCompetition: boolean;
+  matchHref?: UnreportedGamesProps['matchHref'];
+}) {
   return (
     <TableContainer>
       <Table size="small">
@@ -133,7 +166,7 @@ function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showC
         </TableHead>
         <TableBody>
           {games.map((game) => (
-            <GameRow key={game.fixtureId} game={game} showCompetition={showCompetition} />
+            <GameRow key={game.fixtureId} game={game} showCompetition={showCompetition} matchHref={matchHref} />
           ))}
         </TableBody>
       </Table>
@@ -143,7 +176,7 @@ function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showC
 
 /** Current-season games whose record still needs entering, in a collapsible group per
  *  competition or one list, filterable by division, competition and reasons. */
-export function UnreportedGames({ games, filters, onFiltersChange }: UnreportedGamesProps) {
+export function UnreportedGames({ games, filters, onFiltersChange, matchHref }: UnreportedGamesProps) {
   const [own, setOwn] = useState(DEFAULT_UNREPORTED);
   const [grouped, setGrouped] = useState(true);
   // The groups closed, by competition, so Expand all and Collapse all and a group's own
@@ -251,7 +284,7 @@ export function UnreportedGames({ games, filters, onFiltersChange }: UnreportedG
           </Button>
         </Stack>
         {shown.length === 0 && <Typography color="text.secondary">No games match these filters.</Typography>}
-        {!grouped && shown.length > 0 && <GamesTable games={shown} showCompetition />}
+        {!grouped && shown.length > 0 && <GamesTable games={shown} showCompetition matchHref={matchHref} />}
         {grouped &&
           groups.map((group) => (
             <Accordion
@@ -269,7 +302,7 @@ export function UnreportedGames({ games, filters, onFiltersChange }: UnreportedG
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <GamesTable games={group.games} showCompetition={false} />
+                <GamesTable games={group.games} showCompetition={false} matchHref={matchHref} />
               </AccordionDetails>
             </Accordion>
           ))}

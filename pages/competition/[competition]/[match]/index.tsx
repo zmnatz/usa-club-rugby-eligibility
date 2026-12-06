@@ -21,9 +21,12 @@ import {
   MATCH_EVENTS_PARAM,
   MATCH_SIDE_PARAM,
   matchReportUrl,
+  pageHref,
   playerPath,
   playerSeasonPath,
   seasonClubPath,
+  SITE_URL,
+  matchPath,
 } from '@/utils/paths';
 import { published } from '@/utils/published';
 
@@ -105,6 +108,7 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
     away: side(fixture.awayTeam, detail?.sheets.away),
     dateTime: fixture.dateTime,
     events: detail ? detail.events.length : null,
+    pageUrl: `${SITE_URL}${pageHref(matchPath(id, fixture.id))}`,
     xplorerUrl: matchUrl(fixture.id),
   });
   const title = `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`;

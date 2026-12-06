@@ -32,6 +32,10 @@ export interface UnreportedGamesProps {
    *  as `all`. */
   filters?: UnreportedFilters;
   onFiltersChange?: (filters: UnreportedFilters) => void;
+  /** Where a game's match page is, or null for a game without one (no result yet). A game
+   *  with a page links its date there, with the Rugby Xplorer link beside it; without this,
+   *  the date links to Rugby Xplorer. */
+  matchHref?: (game: UnreportedGame) => string | null;
 }
 
 /** The color of the most serious gap a reason names a side for, or null when none does.
@@ -50,7 +54,17 @@ function Side({ side }: { side: UnreportedSide }) {
   );
 }
 
-function GameRow({ game, showCompetition }: { game: UnreportedGame; showCompetition: boolean }) {
+function GameRow({
+  game,
+  showCompetition,
+  matchHref,
+}: {
+  game: UnreportedGame;
+  showCompetition: boolean;
+  matchHref?: UnreportedGamesProps['matchHref'];
+}) {
+  const { Link } = useEligibilityLinks();
+  const page = matchHref?.(game) ?? null;
   return (
     <tr>
       {/* A missing result is the game's, not a side's, so it marks the date. */}
@@ -58,9 +72,18 @@ function GameRow({ game, showCompetition }: { game: UnreportedGame; showCompetit
         data-label="Date"
         className={game.reasons.some((reason) => reason.kind === 'no-result') ? 'ec-flagged ec-flagged--info' : undefined}
       >
-        <a href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
-          {formatDate(game.dateTime)}
-        </a>
+        {page ? (
+          <>
+            <Link href={page}>{formatDate(game.dateTime)}</Link>{' '}
+            <a href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer" className="ec-caption">
+              Rugby Xplorer
+            </a>
+          </>
+        ) : (
+          <a href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
+            {formatDate(game.dateTime)}
+          </a>
+        )}
       </td>
       {showCompetition && <td data-label="Competition">{competitionLabel(game.competition)}</td>}
       {[game.home, game.away].map((side, index) => (
@@ -88,7 +111,15 @@ function GameRow({ game, showCompetition }: { game: UnreportedGame; showCompetit
 /** One table of games. Every table in the list shares its column widths. Without the
  *  grouping, it names each game's competition. On a narrow screen each game stacks into a
  *  card, its cells labeled from `data-label` (`ec-table-stack`). */
-function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showCompetition: boolean }) {
+function GamesTable({
+  games,
+  showCompetition,
+  matchHref,
+}: {
+  games: UnreportedGame[];
+  showCompetition: boolean;
+  matchHref?: UnreportedGamesProps['matchHref'];
+}) {
   return (
     <div className="ec-table-wrap">
       <table className="ec-table ec-table-stack ec-unreported-table">
@@ -110,7 +141,7 @@ function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showC
         </thead>
         <tbody>
           {games.map((game) => (
-            <GameRow key={game.fixtureId} game={game} showCompetition={showCompetition} />
+            <GameRow key={game.fixtureId} game={game} showCompetition={showCompetition} matchHref={matchHref} />
           ))}
         </tbody>
       </table>
@@ -120,7 +151,7 @@ function GamesTable({ games, showCompetition }: { games: UnreportedGame[]; showC
 
 /** Current-season games whose record still needs entering, in a collapsible group per
  *  competition or one list, filterable by division, competition and reasons. */
-export function UnreportedGames({ games, filters, onFiltersChange }: UnreportedGamesProps) {
+export function UnreportedGames({ games, filters, onFiltersChange, matchHref }: UnreportedGamesProps) {
   const [own, setOwn] = useState(DEFAULT_UNREPORTED);
   const [grouped, setGrouped] = useState(true);
   // The groups closed, by competition, so Expand all and Collapse all and a group's own
@@ -235,7 +266,7 @@ change({ reasons: toggleUnreportedReason(current.reasons, kind, event.target.che
         </button>
       </div>
       {shown.length === 0 && <p className="ec-muted">No games match these filters.</p>}
-      {!grouped && shown.length > 0 && <GamesTable games={shown} showCompetition />}
+      {!grouped && shown.length > 0 && <GamesTable games={shown} showCompetition matchHref={matchHref} />}
       {grouped &&
         groups.map((group) => (
           <details
@@ -247,7 +278,7 @@ change({ reasons: toggleUnreportedReason(current.reasons, kind, event.target.che
             <summary className="ec-group-title">
               {group.label} <span className="ec-muted ec-small">({gameCount(group.games.length)})</span>
             </summary>
-            <GamesTable games={group.games} showCompetition={false} />
+            <GamesTable games={group.games} showCompetition={false} matchHref={matchHref} />
           </details>
         ))}
     </section>

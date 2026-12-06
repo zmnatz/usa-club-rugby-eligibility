@@ -51,6 +51,7 @@ describe('matchReportUrl', () => {
     away: { name: 'Baltimore Chesapeake MD1', score: '12', starters: 0, substitutes: 0 },
     dateTime: '2026-10-31T17:00:00Z',
     events: 28,
+    pageUrl: 'https://site.example/competition/dtRvBMCGAzMh77mmn/1052f61547a0905e3/',
     xplorerUrl: 'https://xplorer.example/match/1052f61547a0905e3',
   };
 
@@ -72,6 +73,7 @@ describe('matchReportUrl', () => {
       Home: 'Schuylkill River MD1 | score 33 | starters 15 | substitutes 8',
       Away: 'Baltimore Chesapeake MD1 | score 12 | starters 0 | substitutes 0',
       Events: '28',
+      Page: 'https://site.example/competition/dtRvBMCGAzMh77mmn/1052f61547a0905e3/',
       'Rugby Xplorer': 'https://xplorer.example/match/1052f61547a0905e3',
     });
   });

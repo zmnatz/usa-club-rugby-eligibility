@@ -96,6 +96,9 @@ export const competitionTabHref = (id: string, tab: string, defaultTab: string):
     ? pageHref(competitionPath(id))
     : `${pageHref(competitionPath(id))}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
 
+/** The site as deployed, for a link that leaves it, such as an issue that points back at a page. */
+export const SITE_URL = 'https://usa-club-rugby-eligibility.netlify.app';
+
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';
 export const ISSUES_URL = `${REPO_URL}/issues`;
@@ -139,6 +142,8 @@ export interface MatchReport {
   dateTime: string;
   /** The events the archive holds, or null with no record. */
   events: number | null;
+  /** This site's page for the match, which shows what the archive holds. */
+  pageUrl: string;
   xplorerUrl: string;
 }
 interface MatchReportSide {
@@ -167,6 +172,7 @@ export const matchReportUrl = (match: MatchReport): string => {
     `Home: ${reportSide(home)}`,
     `Away: ${reportSide(away)}`,
     `Events: ${match.events ?? 'no record'}`,
+    `Page: ${match.pageUrl}`,
     `Rugby Xplorer: ${match.xplorerUrl}`,
     '',
     'What is wrong (e.g. Rugby Xplorer shows a lineup, substitutions or a score this page doesn’t):',

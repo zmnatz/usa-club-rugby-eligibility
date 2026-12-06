@@ -12,6 +12,7 @@ import {
 const side = (clubName: string, teamName: string) => ({ teamName, clubKey: null, clubName });
 const game = (id: string, competition: string, divisions: string[], reasons: UnreportedGame['reasons']): UnreportedGame => ({
   fixtureId: id,
+  competitionId: 'c1',
   dateTime: '2026-10-01T15:00:00Z',
   daysOverdue: 3,
   competition,
