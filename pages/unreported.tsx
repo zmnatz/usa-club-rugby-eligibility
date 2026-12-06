@@ -17,11 +17,14 @@ import {
   type UnreportedReasonKind,
 } from '@zmnatz/usa-club-rugby-html';
 import { Crumbs, PageLink } from '@/components/Crumbs';
+import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { matchPath } from '@/utils/paths';
 import { published } from '@/utils/published';
 
 interface UnreportedProps {
   games: UnreportedGame[];
+  /** Each game's competition's path, by id. */
+  competitionPaths: Record<string, string>;
   season: string;
   builtAt: string;
 }
@@ -38,7 +41,8 @@ export const getStaticProps: GetStaticProps<UnreportedProps> = async () => {
     rules: rulesForSeason(index.season),
     now,
   });
-  return { props: { games, season: index.season, builtAt: now.toISOString() } };
+  const competitionPaths = await competitionPathsOf(games.map((game) => game.competitionId));
+  return { props: { games, competitionPaths, season: index.season, builtAt: now.toISOString() } };
 };
 
 const queryValue = (value: string | string[] | undefined, none: string) =>
@@ -54,7 +58,7 @@ const readReasons = (value: string | string[] | undefined): UnreportedReasonKind
 };
 const writeReasons = (reasons: UnreportedReasonKind[]) => (reasons.length ? reasons.join(',') : ALL_REASONS);
 
-export default function UnreportedPage({ games, season, builtAt }: UnreportedProps) {
+export default function UnreportedPage({ games, competitionPaths, season, builtAt }: UnreportedProps) {
   // The filters live in the URL, so a refresh or a shared link keeps them; a filter left at
   // its default isn't written. The static HTML has no query, so it shows the defaults until
   // the router reads it.
@@ -99,9 +103,10 @@ export default function UnreportedPage({ games, season, builtAt }: UnreportedPro
         filters={filters}
         onFiltersChange={setFilters}
         // A game with a result has a match page; one still waiting for its result has none.
-        matchHref={(game) =>
-          game.reasons.some((reason) => reason.kind === 'no-result') ? null : matchPath(game.competitionId, game.fixtureId)
-        }
+        matchHref={(game) => {
+          const path = competitionPaths[game.competitionId];
+          return path && !game.reasons.some((reason) => reason.kind === 'no-result') ? matchPath(path, game.fixtureId) : null;
+        }}
       />
     </>
   );

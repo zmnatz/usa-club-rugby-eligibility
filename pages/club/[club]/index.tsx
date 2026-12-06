@@ -9,7 +9,8 @@ import {
   type ParticipationSnapshot,
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
-import { competitionPath, matchPath, playerPath } from '@/utils/paths';
+import { competitionPathsOf } from '@/utils/competitionRoutes';
+import { matchPath, playerPath } from '@/utils/paths';
 import { published, type PublishedClub } from '@/utils/published';
 
 interface ClubPageProps {
@@ -17,6 +18,8 @@ interface ClubPageProps {
   saved: ParticipationSnapshot;
   fixtures: FeedFixture[];
   competitions: ClubCompetitionEntry[];
+  /** Each of those competitions' own path, by id. */
+  competitionPaths: Record<string, string>;
 }
 
 // No club page is generated at build time. The first request for one renders it in
@@ -36,6 +39,7 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
     published.currentCompetitionFiles(),
   ]);
 
+  const competitions = clubCompetitionEntries(club, competitionFiles);
   return {
     props: {
       club,
@@ -43,12 +47,13 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
       // The fixtures in the club's divisions, including playoff dates with no
       // teams assigned, which its possible matches are worked out from.
       fixtures: clubFixtures(fixtures, club),
-      competitions: clubCompetitionEntries(club, competitionFiles),
+      competitions,
+      competitionPaths: await competitionPathsOf(competitions.map((entry) => entry.competitionId)),
     },
   };
 };
 
-export default function ClubPage({ club, saved, fixtures, competitions }: ClubPageProps) {
+export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths }: ClubPageProps) {
   return (
     <>
       <Head>
@@ -63,10 +68,11 @@ export default function ClubPage({ club, saved, fixtures, competitions }: ClubPa
       <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
       <ClubCompetitionSummary
         entries={competitions}
-        competitionHref={competitionPath}
+        competitionHref={(id) => competitionPaths[id] ?? '#'}
         matchHref={(fixtureId) => {
           const entry = competitions.find((item) => item.recentResults.some((f) => f.id === fixtureId));
-          return entry ? matchPath(entry.competitionId, fixtureId) : '#';
+          const path = entry && competitionPaths[entry.competitionId];
+          return path ? matchPath(path, fixtureId) : '#';
         }}
       />
       <ClubEligibilityReport

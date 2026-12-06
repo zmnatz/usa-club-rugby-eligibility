@@ -66,12 +66,18 @@ export const statsPath = (slug: string): string => (slug ? `/stats/${slug}` : '/
 export const competitionsPath = (slug = ''): string =>
   slug ? `/competitions/${encodeURIComponent(slug)}` : '/competitions';
 
-/** One competition's standings, results and fixtures, by its CMS id, whatever its season. */
-export const competitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
+/** One competition's standings, results and fixtures: its season's slug and its own, which
+ *  `competitionSlugs` makes from its name, e.g. `/competition/2026-27/mac-men-d1`. The page
+ *  that renders it reads the competition from these two. */
+export const competitionPath = (seasonSlug: string, slug: string): string =>
+  `/competition/${encodeURIComponent(seasonSlug)}/${encodeURIComponent(slug)}`;
 
-/** One played match's page: its score, team sheets and events, under its competition. */
-export const matchPath = (competitionId: string, fixtureId: string): string =>
-  `${competitionPath(competitionId)}/${encodeURIComponent(fixtureId)}`;
+/** The old path of a competition, by its CMS id. It redirects to the competition's own. */
+export const legacyCompetitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
+
+/** One played match's page: its score, team sheets and events, under its competition's path. */
+export const matchPath = (competition: string, fixtureId: string): string =>
+  `${competition}/${encodeURIComponent(fixtureId)}`;
 
 /** The query parameters of a match page's event filters: the kind of event and the side.
  *  Left out at their defaults (every event, both sides). */
@@ -91,10 +97,10 @@ export const LEADERS_TEAM_PARAM = 'team';
 export const LEADERS_ALL_PARAM = 'all';
 
 /** A competition page's tab, as a link: the default tab is the page's own path. */
-export const competitionTabHref = (id: string, tab: string, defaultTab: string): string =>
+export const competitionTabHref = (competition: string, tab: string, defaultTab: string): string =>
   tab === defaultTab
-    ? pageHref(competitionPath(id))
-    : `${pageHref(competitionPath(id))}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
+    ? pageHref(competition)
+    : `${pageHref(competition)}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
 
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';
@@ -189,7 +195,5 @@ export const routes: EligibilityRoutes = {
   club: clubPath,
   player: playerPath,
   methodology: () => '/methodology',
-  // An anchor in the competition directory, so with the trailing slash (see pageHref).
-  competition: (id) => pageHref(competitionPath(id)),
   reportProblem: reportProblemUrl,
 };

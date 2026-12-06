@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   clubPath,
   competitionPath,
+  legacyCompetitionPath,
   competitionsPath,
   competitionTabHref,
   matchPath,
@@ -147,12 +148,14 @@ describe('competition paths', () => {
   it("gives the current season's competitions no slug and a Locked Season's its own", () => {
     expect(competitionsPath()).toBe('/competitions');
     expect(competitionsPath('2024-25')).toBe('/competitions/2024-25');
-    expect(competitionPath('wa2qruTx4gcHZLaHn')).toBe('/competition/wa2qruTx4gcHZLaHn');
-    expect(matchPath('c1', 'f1')).toBe('/competition/c1/f1');
+    expect(competitionPath('2026-27', 'mac-men-d1')).toBe('/competition/2026-27/mac-men-d1');
+    expect(legacyCompetitionPath('wa2qruTx4gcHZLaHn')).toBe('/competition/wa2qruTx4gcHZLaHn');
+    expect(matchPath('/competition/2026-27/mac-men-d1', 'f1')).toBe('/competition/2026-27/mac-men-d1/f1');
   });
 
   it("links a competition's default tab to its own path and any other by query", () => {
-    expect(competitionTabHref('c1', 'standings', 'standings')).toBe('/competition/c1/');
-    expect(competitionTabHref('c1', 'results', 'standings')).toBe('/competition/c1/?tab=results');
+    const path = '/competition/2026-27/mac-men-d1';
+    expect(competitionTabHref(path, 'standings', 'standings')).toBe(`${path}/`);
+    expect(competitionTabHref(path, 'results', 'standings')).toBe(`${path}/?tab=results`);
   });
 });
