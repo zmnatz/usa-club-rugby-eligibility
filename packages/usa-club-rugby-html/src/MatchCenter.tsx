@@ -14,7 +14,7 @@ import {
   type MatchSide,
   teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useEligibilityLinks } from './links.tsx';
 
 // One played match: the score, each side's team sheet and the match's events, from its
@@ -39,6 +39,8 @@ export interface MatchCenterProps {
    *  component keeps its own, starting from every event. */
   filters?: MatchEventFilters;
   onFiltersChange?: (filters: MatchEventFilters) => void;
+  /** Links for the match, such as where to see it in Rugby Xplorer, shown under the score. */
+  links?: ReactNode;
 }
 
 function Crest({ name, crests }: { name: string; crests?: Record<string, string> }) {
@@ -259,11 +261,12 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCenterProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
   return (
     <div className="ec-stack ec-match">
       <Scoreline fixture={fixture} clubs={clubs} clubHref={clubHref} crests={crests} />
+      {links && <p className="ec-match-links">{links}</p>}
       {detail === null ? (
         <section className="ec-card">
           <p className="ec-muted">Rugby Xplorer has no lineup or events for this match.</p>

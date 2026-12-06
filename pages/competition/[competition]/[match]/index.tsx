@@ -1,6 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 import {
   competitionLabel,
   DEFAULT_MATCH_EVENT_FILTERS,
@@ -25,7 +26,6 @@ import {
   playerPath,
   playerSeasonPath,
   seasonClubPath,
-  SITE_URL,
   matchPath,
 } from '@/utils/paths';
 import { published } from '@/utils/published';
@@ -77,6 +77,10 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
   // The event filters live in the URL. The static HTML has no query, so it shows every
   // event until the router reads it.
   const router = useRouter();
+  // The report links back to this page by its full address, which only the browser knows (a
+  // deploy preview has its own), so until then it carries the path.
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
   const filters = router.isReady
     ? readMatchEventFilters(router.query[MATCH_EVENTS_PARAM], router.query[MATCH_SIDE_PARAM])
     : DEFAULT_MATCH_EVENT_FILTERS;
@@ -108,7 +112,7 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
     away: side(fixture.awayTeam, detail?.sheets.away),
     dateTime: fixture.dateTime,
     events: detail ? detail.events.length : null,
-    pageUrl: `${SITE_URL}${pageHref(matchPath(id, fixture.id))}`,
+    pageUrl: `${origin}${pageHref(matchPath(id, fixture.id))}`,
     xplorerUrl: matchUrl(fixture.id),
   });
   const title = `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`;
@@ -140,16 +144,20 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
         playerHref={playerHref}
         filters={filters}
         onFiltersChange={setFilters}
+        links={
+          <>
+            <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
+              See this match in Rugby Xplorer
+            </a>{' '}
+            ·{' '}
+            <a href={reportHref} target="_blank" rel="noopener noreferrer">
+              Report incorrect data
+            </a>
+          </>
+        }
       />
       <p className="small" style={{ textAlign: 'center' }}>
-        <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
-          See this match in Rugby Xplorer
-        </a>{' '}
-        ·{' '}
-        <a href={reportHref} target="_blank" rel="noopener noreferrer">
-          Report incorrect data
-        </a>{' '}
-        · <PageLink href={competitionPath(id)}>Back to {label}</PageLink>
+        <PageLink href={competitionPath(id)}>Back to {label}</PageLink>
       </p>
     </>
   );

@@ -51,16 +51,16 @@ const typeCompetition = (value: string) =>
   fireEvent.change(screen.getByRole('combobox', { name: 'Competition' }), { target: { value } });
 
 describe('UnreportedGames', () => {
-  it('links a date to its match page with Rugby Xplorer beside it, and to Rugby Xplorer alone for a game with no page', () => {
+  it('links a date to its match page, and to Rugby Xplorer for a game with no page', () => {
     renderGames(
       [game, { ...game, fixtureId: 'f2' }],
       { matchHref: (g) => (g.fixtureId === 'f1' ? `/competition/${g.competitionId}/${g.fixtureId}` : null) },
     );
     const [, withPage, withoutPage] = screen.getAllByRole('row');
     const links = within(within(withPage).getAllByRole('cell')[0]).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))[0]).toBe('/competition/c1/f1');
-    expect(links[1].textContent).toBe('Rugby Xplorer');
-    expect(within(within(withoutPage).getAllByRole('cell')[0]).getAllByRole('link')).toHaveLength(1);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/competition/c1/f1']);
+    const fallback = within(within(withoutPage).getAllByRole('cell')[0]).getAllByRole('link');
+    expect(fallback[0].getAttribute('href')).not.toBe('/competition/c1/f2');
   });
   it("shows a game's date, clubs and every reason", () => {
     renderGames([game]);

@@ -33,7 +33,7 @@ export interface UnreportedGamesProps {
   filters?: UnreportedFilters;
   onFiltersChange?: (filters: UnreportedFilters) => void;
   /** Where a game's match page is, or null for a game without one (no result yet). A game
-   *  with a page links its date there, with the Rugby Xplorer link beside it; without this,
+   *  with a page links its date there; without this,
    *  the date links to Rugby Xplorer. */
   matchHref?: (game: UnreportedGame) => string | null;
 }
@@ -73,12 +73,7 @@ function GameRow({
         className={game.reasons.some((reason) => reason.kind === 'no-result') ? 'ec-flagged ec-flagged--info' : undefined}
       >
         {page ? (
-          <>
-            <Link href={page}>{formatDate(game.dateTime)}</Link>{' '}
-            <a href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer" className="ec-caption">
-              Rugby Xplorer
-            </a>
-          </>
+          <Link href={page}>{formatDate(game.dateTime)}</Link>
         ) : (
           <a href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
             {formatDate(game.dateTime)}

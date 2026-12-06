@@ -60,7 +60,7 @@ export interface UnreportedGamesProps {
   filters?: UnreportedFilters;
   onFiltersChange?: (filters: UnreportedFilters) => void;
   /** Where a game's match page is, or null for a game without one (no result yet). A game
-   *  with a page links its date there, with the Rugby Xplorer link beside it; without this,
+   *  with a page links its date there; without this,
    *  the date links to Rugby Xplorer. */
   matchHref?: (game: UnreportedGame) => string | null;
 }
@@ -99,14 +99,9 @@ function GameRow({
     <TableRow>
       <TableCell sx={flagged(noResult ? 'info' : null)} data-tone={noResult ? 'info' : undefined}>
         {page ? (
-          <>
-            <MuiLink component={Link} href={page}>
-              {formatDate(game.dateTime)}
-            </MuiLink>{' '}
-            <MuiLink variant="caption" href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
-              Rugby Xplorer
-            </MuiLink>
-          </>
+          <MuiLink component={Link} href={page}>
+            {formatDate(game.dateTime)}
+          </MuiLink>
         ) : (
           <MuiLink href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
             {formatDate(game.dateTime)}

@@ -96,9 +96,6 @@ export const competitionTabHref = (id: string, tab: string, defaultTab: string):
     ? pageHref(competitionPath(id))
     : `${pageHref(competitionPath(id))}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
 
-/** The site as deployed, for a link that leaves it, such as an issue that points back at a page. */
-export const SITE_URL = 'https://usa-club-rugby-eligibility.netlify.app';
-
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';
 export const ISSUES_URL = `${REPO_URL}/issues`;
@@ -142,7 +139,8 @@ export interface MatchReport {
   dateTime: string;
   /** The events the archive holds, or null with no record. */
   events: number | null;
-  /** This site's page for the match, which shows what the archive holds. */
+  /** This site's page for the match, which shows what the archive holds: a full URL, since
+   *  the issue is read on GitHub. */
   pageUrl: string;
   xplorerUrl: string;
 }
