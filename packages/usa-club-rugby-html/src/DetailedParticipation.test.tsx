@@ -15,7 +15,7 @@ describe('the detailed view', () => {
   it('has a column for each round, shared by the divisions, including ones still to play', async () => {
     await renderDetail();
     const headers = within(screen.getAllByRole('row')[0]).getAllByRole('columnheader').map((cell) => cell.textContent);
-    expect(headers).toEqual(['Player', 'Division', 'Round 1', 'Round 2', 'Round 3', 'Round 4', 'Round 9', 'Played', 'Subbed']);
+    expect(headers).toEqual(['Player', 'Division', 'Round 1', 'Round 2', 'Round 3', 'Round 4', 'Round 9']);
   });
 
   it('gives a player a row for each division, with Played badges where they started', async () => {

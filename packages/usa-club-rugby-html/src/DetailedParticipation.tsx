@@ -52,8 +52,6 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                 {round.label}
               </th>
             ))}
-            <th scope="col" className="ec-num">Played</th>
-            <th scope="col" className="ec-num">Subbed</th>
           </tr>
         </thead>
         <tbody>
@@ -72,8 +70,8 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                   {index > 0 && <span className="ec-sr">{player.name}</span>}
                 </th>
                 <td>{row.label}</td>
-                {row.cells.map((cell, round) => (
-                  <td key={rounds[round].label} className="ec-center">
+                {row.cells.map((cell, column) => (
+                  <td key={rounds[column].label} className="ec-center">
                     {cell ? (
                       <span className={BADGES[cell].className}>{BADGES[cell].text}</span>
                     ) : (
@@ -81,8 +79,6 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                     )}
                   </td>
                 ))}
-                <td className="ec-num">{row.played}</td>
-                <td className="ec-num">{row.subbed}</td>
               </tr>
             )),
           )}

@@ -17,8 +17,6 @@ export interface DetailedRow {
   teamName: string;
   label: string;
   cells: (RoundBadge | null)[];
-  played: number;
-  subbed: number;
 }
 
 export interface DetailedPlayer {
@@ -88,8 +86,6 @@ export function detailedParticipation(
         teamName: side.teamName,
         label: side.label,
         cells,
-        played: cells.filter((cell) => cell === 'played').length,
-        subbed: cells.filter((cell) => cell === 'subbed').length,
       });
       players.set(player.playerId, detail);
     }

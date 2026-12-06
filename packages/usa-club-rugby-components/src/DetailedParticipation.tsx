@@ -46,8 +46,6 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                 {round.label}
               </TableCell>
             ))}
-            <TableCell align="right">Played</TableCell>
-            <TableCell align="right">Subbed</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -66,14 +64,12 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
                   ) : null}
                 </TableCell>
                 <TableCell>{row.label}</TableCell>
-                {row.cells.map((cell, round) => (
-                  <TableCell key={rounds[round].label} align="center">
+                {row.cells.map((cell, column) => (
+                  <TableCell key={rounds[column].label} align="center">
                     {cell === 'played' && <Chip size="small" color="success" label="Played" />}
                     {cell === 'subbed' && <Chip size="small" variant="outlined" label="Subbed" />}
                   </TableCell>
                 ))}
-                <TableCell align="right">{row.played}</TableCell>
-                <TableCell align="right">{row.subbed}</TableCell>
               </TableRow>
             )),
           )}
