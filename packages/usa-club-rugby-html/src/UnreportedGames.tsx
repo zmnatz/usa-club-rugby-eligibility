@@ -1,7 +1,6 @@
 import {
   filterUnreported,
   formatDate,
-  matchUrl,
   toggleUnreportedReason,
   type UnreportedFilters,
   type UnreportedGame,
@@ -33,8 +32,7 @@ export interface UnreportedGamesProps {
   filters?: UnreportedFilters;
   onFiltersChange?: (filters: UnreportedFilters) => void;
   /** Where a game's match page is, or null for a game without one (no result yet). A game
-   *  with a page links its date there; without this,
-   *  the date links to Rugby Xplorer. */
+   *  with a page links its date there; any other date is plain text. */
   matchHref?: (game: UnreportedGame) => string | null;
 }
 
@@ -72,13 +70,7 @@ function GameRow({
         data-label="Date"
         className={game.reasons.some((reason) => reason.kind === 'no-result') ? 'ec-flagged ec-flagged--info' : undefined}
       >
-        {page ? (
-          <Link href={page}>{formatDate(game.dateTime)}</Link>
-        ) : (
-          <a href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
-            {formatDate(game.dateTime)}
-          </a>
-        )}
+        {page ? <Link href={page}>{formatDate(game.dateTime)}</Link> : formatDate(game.dateTime)}
       </td>
       {showCompetition && <td data-label="Competition">{competitionLabel(game.competition)}</td>}
       {[game.home, game.away].map((side, index) => (

@@ -29,7 +29,6 @@ import {
   DEFAULT_UNREPORTED,
   filterUnreported,
   formatDate,
-  matchUrl,
   type UnreportedFilters,
   type UnreportedGame,
   type UnreportedReasonKind,
@@ -103,9 +102,7 @@ function GameRow({
             {formatDate(game.dateTime)}
           </MuiLink>
         ) : (
-          <MuiLink href={matchUrl(game.fixtureId)} target="_blank" rel="noopener noreferrer">
-            {formatDate(game.dateTime)}
-          </MuiLink>
+          formatDate(game.dateTime)
         )}
       </TableCell>
       {showCompetition && <TableCell>{competitionLabel(game.competition)}</TableCell>}
