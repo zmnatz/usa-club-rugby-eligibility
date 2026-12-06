@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { alpha } from '@mui/material/styles';
 import { Chip, Link as MuiLink, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import {
   clubSeason,
@@ -52,7 +53,19 @@ export function DetailedParticipation({ club, saved, fixtures, playerHref }: Det
           {players.flatMap((player, position) =>
             player.rows.map((row, index) => (
               // Every other player's rows are shaded, so a player who spans several rows reads as one.
-              <TableRow key={`${player.playerId}-${row.teamName}`} sx={position % 2 === 1 ? { bgcolor: 'action.hover' } : undefined}>
+              <TableRow
+                key={`${player.playerId}-${row.teamName}`}
+                hover
+                sx={[
+                  position % 2 === 1 && { bgcolor: 'action.hover' },
+                  // A step stronger than the stripe, so the row under the pointer stands out on either.
+                  (theme) => ({
+                    '&.MuiTableRow-hover:hover': {
+                      bgcolor: alpha(theme.palette.action.active, theme.palette.action.hoverOpacity * 2),
+                    },
+                  }),
+                ]}
+              >
                 <TableCell component="th" scope="row">
                   {index === 0 ? (
                     playerHref && !isNameWithheld(player.name) ? (
