@@ -20,6 +20,7 @@ import {
   competitionTabHref,
   MATCH_EVENTS_PARAM,
   MATCH_SIDE_PARAM,
+  matchReportUrl,
   playerPath,
   playerSeasonPath,
   seasonClubPath,
@@ -89,6 +90,23 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
     players.has(player) ? (current ? playerPath(player) : playerSeasonPath(player, slug)) : null;
   const clubHref = current ? undefined : (key: string) => seasonClubPath(slug, key);
   const label = competitionLabel(name);
+  // What the archive holds, so a report says what the page was built from.
+  const side = (team: FeedFixture['homeTeam'], sheet: MatchDetail['sheets']['home'] | undefined) => ({
+    name: team.name,
+    score: team.score ?? '',
+    starters: sheet ? sheet.starters.length : null,
+    substitutes: sheet ? sheet.substitutes.length : null,
+  });
+  const reportHref = matchReportUrl({
+    season,
+    competition: { id, name },
+    fixtureId: fixture.id,
+    home: side(fixture.homeTeam, detail?.sheets.home),
+    away: side(fixture.awayTeam, detail?.sheets.away),
+    dateTime: fixture.dateTime,
+    events: detail ? detail.events.length : null,
+    xplorerUrl: matchUrl(fixture.id),
+  });
   const title = `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`;
 
   return (
@@ -122,6 +140,10 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
       <p className="small" style={{ textAlign: 'center' }}>
         <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
           See this match in Rugby Xplorer
+        </a>{' '}
+        ·{' '}
+        <a href={reportHref} target="_blank" rel="noopener noreferrer">
+          Report incorrect data
         </a>{' '}
         · <PageLink href={competitionPath(id)}>Back to {label}</PageLink>
       </p>
