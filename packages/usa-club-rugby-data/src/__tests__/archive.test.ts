@@ -4,6 +4,7 @@ import {
   type ArchiveManifest,
   buildPublished,
   fetchMatchRecords,
+  keepRecordedMatches,
   matchesToRead,
   parseSeasonFixtures,
   parseSeasonMatches,
@@ -122,6 +123,51 @@ describe('fetchMatchRecords', () => {
     });
     expect(one.sort()).toEqual(['a', 'b', 'c']);
     expect(records.size).toBe(3);
+  });
+});
+
+describe('keepRecordedMatches', () => {
+  const record = (id: string, players: number): MatchCentreData => ({
+    fixture: {
+      id,
+      compId: 'c',
+      compName: 'Comp',
+      dateTime: '2026-10-31T17:00:00Z',
+      season: '2026/2027',
+      venue: '',
+      homeTeam: { id: '', teamId: '', crest: '', name: 'Home', score: '1' },
+      awayTeam: { id: '', teamId: '', crest: '', name: 'Away', score: '0' },
+    },
+    commentary: [],
+    players: Array.from({ length: players }, (_, n) => ({
+      id: `p${n}`,
+      name: `P${n}`,
+      position: `${n}`,
+      shirtNumber: `${n}`,
+      isHome: true,
+    })),
+    substitutes: [],
+    coaches: [],
+  });
+
+  it('keeps the archived record when the CMS answers with none, which is a failed read, not a lost match', () => {
+    const archived = { a: record('a', 15) };
+    expect(keepRecordedMatches({ a: null }, archived).a).toBe(archived.a);
+  });
+
+  it('keeps the archived lineup when the CMS answers with an empty one', () => {
+    const archived = { a: record('a', 15) };
+    expect(keepRecordedMatches({ a: record('a', 0) }, archived).a).toBe(archived.a);
+  });
+
+  it('takes the CMS answer when it has a lineup, so a correction replaces the old record', () => {
+    const pulled = { a: record('a', 16) };
+    expect(keepRecordedMatches(pulled, { a: record('a', 15) }).a).toBe(pulled.a);
+  });
+
+  it('keeps null for a match the archive never had, and adds nothing the pull dropped', () => {
+    expect(keepRecordedMatches({ a: null }, { a: null, gone: record('gone', 15) })).toEqual({ a: null });
+    expect(keepRecordedMatches({ a: null }, null)).toEqual({ a: null });
   });
 });
 

@@ -17,6 +17,7 @@ import {
   type UnreportedReasonKind,
 } from '@zmnatz/usa-club-rugby-html';
 import { Crumbs, PageLink } from '@/components/Crumbs';
+import { matchPath } from '@/utils/paths';
 import { published } from '@/utils/published';
 
 interface UnreportedProps {
@@ -93,7 +94,15 @@ export default function UnreportedPage({ games, season, builtAt }: UnreportedPro
         Counted on {formatDate(builtAt)}. Each date
         links to the match in Rugby Xplorer.
       </p>
-      <UnreportedGames games={games} filters={filters} onFiltersChange={setFilters} />
+      <UnreportedGames
+        games={games}
+        filters={filters}
+        onFiltersChange={setFilters}
+        // A game with a result has a match page; one still waiting for its result has none.
+        matchHref={(game) =>
+          game.reasons.some((reason) => reason.kind === 'no-result') ? null : matchPath(game.competitionId, game.fixtureId)
+        }
+      />
     </>
   );
 }

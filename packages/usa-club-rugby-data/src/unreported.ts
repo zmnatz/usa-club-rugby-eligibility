@@ -38,6 +38,8 @@ export interface UnreportedGame {
   dateTime: string;
   /** Whole days past the leeway, at least 1. */
   daysOverdue: number;
+  /** The competition's CMS id, for its pages. */
+  competitionId: string;
   competition: string;
   /** Each side's assessed division, e.g. "M1" or "W2", sorted and without repeats. */
   divisions: string[];
@@ -108,6 +110,7 @@ export function unreportedGames({ fixtures, gaps, clubs, rules, now }: Unreporte
       fixtureId: fixture.id,
       dateTime: fixture.dateTime,
       daysOverdue: Math.ceil(overdueMs / DAY_MS),
+      competitionId: fixture.compId,
       competition: fixture.compName,
       divisions: [...new Set(divisions)].sort(),
       home: sideOf(homeTeam.name),

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   Avatar,
   Box,
@@ -61,6 +61,8 @@ export interface MatchCenterProps {
    *  component keeps its own, starting from every event. */
   filters?: MatchEventFilters;
   onFiltersChange?: (filters: MatchEventFilters) => void;
+  /** Links for the match, such as where to see it in Rugby Xplorer, shown under the score. */
+  links?: ReactNode;
 }
 
 function Crest({ name, crests }: { name: string; crests?: Record<string, string> }) {
@@ -357,11 +359,16 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange }: MatchCenterProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
   return (
     <Stack spacing={2}>
       <Scoreline fixture={fixture} clubs={clubs} clubHref={clubHref} crests={crests} />
+      {links && (
+        <Typography variant="body2" align="center">
+          {links}
+        </Typography>
+      )}
       {detail === null ? (
         <Card component="section">
           <CardContent>

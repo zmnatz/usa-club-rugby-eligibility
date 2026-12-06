@@ -58,6 +58,7 @@ describe('unreportedGames', () => {
         fixtureId: 'f1',
         dateTime: KICKOFF,
         daysOverdue: 1,
+        competitionId: 'c1',
         competition: 'MAC Men D1',
         divisions: ['M1'],
         home: { teamName: 'Rocky Gorge MD1', clubKey: 'rocky-gorge', clubName: 'Rocky Gorge' },

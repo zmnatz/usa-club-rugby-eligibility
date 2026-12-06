@@ -127,6 +127,63 @@ export const reportProblemUrl = (report?: ProblemReport): string => {
   return `${ISSUES_URL}/new?${params}`;
 };
 
+/** A played match as the archive holds it, for a report that it is wrong. */
+export interface MatchReport {
+  season: string;
+  competition: { id: string; name: string };
+  fixtureId: string;
+  /** A side's score and how many it listed; `starters` is null when the archive has no
+   *  record of the match. */
+  home: MatchReportSide;
+  away: MatchReportSide;
+  dateTime: string;
+  /** The events the archive holds, or null with no record. */
+  events: number | null;
+  /** This site's page for the match, which shows what the archive holds: a full URL, since
+   *  the issue is read on GitHub. */
+  pageUrl: string;
+  xplorerUrl: string;
+}
+interface MatchReportSide {
+  name: string;
+  score: string;
+  starters: number | null;
+  substitutes: number | null;
+}
+
+const reportSide = ({ name, score, starters, substitutes }: MatchReportSide) =>
+  starters === null
+    ? `${name} | score ${score} | no record`
+    : `${name} | score ${score} | starters ${starters} | substitutes ${substitutes}`;
+
+/** Where to report that a match's record is wrong. It opens a new `match-record` issue whose
+ *  body is one `Key: value` line per fact, so a CI check can read the fixture, what the
+ *  archive holds and where Rugby Xplorer has it, and compare them with the CMS. */
+export const matchReportUrl = (match: MatchReport): string => {
+  const { competition, season, home, away } = match;
+  const body = [
+    'Kind: match-record',
+    `Season: ${season}`,
+    `Competition: ${competition.name} (\`${competition.id}\`)`,
+    `Fixture: \`${match.fixtureId}\``,
+    `Kickoff: ${match.dateTime}`,
+    `Home: ${reportSide(home)}`,
+    `Away: ${reportSide(away)}`,
+    `Events: ${match.events ?? 'no record'}`,
+    `Page: ${match.pageUrl}`,
+    `Rugby Xplorer: ${match.xplorerUrl}`,
+    '',
+    'What is wrong (e.g. Rugby Xplorer shows a lineup, substitutions or a score this page doesn’t):',
+    '',
+  ].join('\n');
+  const params = new URLSearchParams({
+    labels: 'match-record',
+    title: `${home.name} v ${away.name} (${competition.name}, ${season}): `,
+    body,
+  });
+  return `${ISSUES_URL}/new?${params}`;
+};
+
 /** This site's pages, for the component package. */
 export const routes: EligibilityRoutes = {
   club: clubPath,

@@ -1,6 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 import {
   competitionLabel,
   DEFAULT_MATCH_EVENT_FILTERS,
@@ -20,9 +21,12 @@ import {
   competitionTabHref,
   MATCH_EVENTS_PARAM,
   MATCH_SIDE_PARAM,
+  matchReportUrl,
+  pageHref,
   playerPath,
   playerSeasonPath,
   seasonClubPath,
+  matchPath,
 } from '@/utils/paths';
 import { published } from '@/utils/published';
 
@@ -73,6 +77,10 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
   // The event filters live in the URL. The static HTML has no query, so it shows every
   // event until the router reads it.
   const router = useRouter();
+  // The report links back to this page by its full address, which only the browser knows (a
+  // deploy preview has its own), so until then it carries the path.
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
   const filters = router.isReady
     ? readMatchEventFilters(router.query[MATCH_EVENTS_PARAM], router.query[MATCH_SIDE_PARAM])
     : DEFAULT_MATCH_EVENT_FILTERS;
@@ -89,6 +97,24 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
     players.has(player) ? (current ? playerPath(player) : playerSeasonPath(player, slug)) : null;
   const clubHref = current ? undefined : (key: string) => seasonClubPath(slug, key);
   const label = competitionLabel(name);
+  // What the archive holds, so a report says what the page was built from.
+  const side = (team: FeedFixture['homeTeam'], sheet: MatchDetail['sheets']['home'] | undefined) => ({
+    name: team.name,
+    score: team.score ?? '',
+    starters: sheet ? sheet.starters.length : null,
+    substitutes: sheet ? sheet.substitutes.length : null,
+  });
+  const reportHref = matchReportUrl({
+    season,
+    competition: { id, name },
+    fixtureId: fixture.id,
+    home: side(fixture.homeTeam, detail?.sheets.home),
+    away: side(fixture.awayTeam, detail?.sheets.away),
+    dateTime: fixture.dateTime,
+    events: detail ? detail.events.length : null,
+    pageUrl: `${origin}${pageHref(matchPath(id, fixture.id))}`,
+    xplorerUrl: matchUrl(fixture.id),
+  });
   const title = `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`;
 
   return (
@@ -118,12 +144,20 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
         playerHref={playerHref}
         filters={filters}
         onFiltersChange={setFilters}
+        links={
+          <>
+            <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
+              See this match in Rugby Xplorer
+            </a>{' '}
+            ·{' '}
+            <a href={reportHref} target="_blank" rel="noopener noreferrer">
+              Report incorrect data
+            </a>
+          </>
+        }
       />
       <p className="small" style={{ textAlign: 'center' }}>
-        <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
-          See this match in Rugby Xplorer
-        </a>{' '}
-        · <PageLink href={competitionPath(id)}>Back to {label}</PageLink>
+        <PageLink href={competitionPath(id)}>Back to {label}</PageLink>
       </p>
     </>
   );

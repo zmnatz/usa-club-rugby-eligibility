@@ -51,6 +51,7 @@
 .ec-muted { color: var(--ec-muted); }
 .ec-small { font-size: 0.875rem; }
 .ec-caption { font-size: 0.75rem; }
+.ec-match-links { text-align: center; margin: 0; }
 .ec-list { margin: 0; padding-left: 1.5rem; }
 .ec-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ec-hidden { display: none; }
