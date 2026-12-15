@@ -160,7 +160,14 @@ function evaluate(
         `Needs ${short} more ${matchLabel} match${short === 1 ? '' : 'es'} (${fixturesLeft} fixture${fixturesLeft === 1 ? '' : 's'} left)`,
       );
     } else {
-      reasons.push(`Needs ${rules.minimumMatches} ${matchLabel} matches (has ${count})`);
+      // Still a verdict, but playoffs and other later rounds aren't all entered, so with
+      // the fixture list known the reason says the list may be incomplete. A Locked
+      // Season's schedule is final, so it says nothing more.
+      const listed =
+        fixturesLeft === 0 ? 'no more fixtures are listed' : `only ${fixturesLeft} fixture${fixturesLeft === 1 ? ' is' : 's are'} listed`;
+      reasons.push(
+        `Needs ${rules.minimumMatches} ${matchLabel} matches (has ${count})${fixturesKnown ? `; ${listed}, but there could be more not listed` : ''}`,
+      );
     }
   };
 

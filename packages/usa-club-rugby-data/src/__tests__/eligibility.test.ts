@@ -280,7 +280,7 @@ describe('computeBreakdown with fixtures still to play', () => {
 
     expect(verdict(upperOnly, 'one-lower')).toMatchObject({
       eligible: false,
-      reasons: ['Needs 2 D3 matches (has 1)'],
+      reasons: ['Needs 2 D3 matches (has 1); no more fixtures are listed, but there could be more not listed'],
       pending: [],
     });
     expect(verdict(withLower, 'one-lower')).toMatchObject({
@@ -295,7 +295,7 @@ describe('computeBreakdown with fixtures still to play', () => {
 
     expect(verdict(upper, 'none')).toMatchObject({
       eligible: false,
-      reasons: ['Needs 2 qualifying matches (has 0)'],
+      reasons: ['Needs 2 qualifying matches (has 0); only 1 fixture is listed, but there could be more not listed'],
     });
   });
 
