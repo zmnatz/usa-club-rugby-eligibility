@@ -124,7 +124,7 @@ describe('computeBreakdown', () => {
     expect(d1?.eligible).toBe(true);
   });
 
-  it('declares an upper-heavy player short of the minimum ineligible, with no doubt on top of a verdict', () => {
+  it('declares an upper-heavy player ineligible, but doubtful when more matches could undo every reason', () => {
     const rows = [
       row({ playerId: '1', teamName: 'Rocky Gorge MD1', played: 3, appearances: 3 }),
       row({ playerId: '1', teamName: 'Rocky Gorge MD3', played: 1, appearances: 1 }),
@@ -133,7 +133,7 @@ describe('computeBreakdown', () => {
     expect(breakdown.upper[0].eligible).toBe(true);
     expect(breakdown.lower[0].eligible).toBe(false);
     expect(breakdown.lower[0].reasons.some((r) => r.includes('Needs 2 D3 matches'))).toBe(true);
-    expect(breakdown.lower[0].doubts).toEqual([]);
+    expect(breakdown.lower[0].doubts).toEqual(breakdown.lower[0].reasons);
   });
 
   it('forfeits lower-division eligibility on a fourth upper-division match', () => {
@@ -201,8 +201,9 @@ describe('computeBreakdown', () => {
     const breakdown = twoSides(rows);
     const lower = breakdown.lower.find((p) => p.playerId === '1');
     expect(lower?.otherSides).toEqual([{ label: 'D1', teamName: 'Rocky Gorge MD1', participation: 3 }]);
-    expect(lower?.eligible).toBe(true);
-    expect(lower?.doubts?.some((r) => r.includes('exceeds'))).toBe(true);
+    expect(lower?.eligible).toBe(false);
+    expect(lower?.reasons.some((r) => r.includes('exceeds'))).toBe(true);
+    expect(lower?.doubts).toEqual(lower?.reasons);
   });
 
   it('carries the raw CSV rows for the detail modal', () => {
@@ -299,33 +300,38 @@ describe('computeBreakdown with fixtures still to play', () => {
     });
   });
 
-  it('warns, rather than fails, when upper matches outnumber lower ones and fixtures are known', () => {
+  it('is ineligible but doubtful when upper matches outnumber lower ones and fixtures are known', () => {
     const overUpper = [
       row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 2 }),
       row({ playerId: 'p', teamName: 'Rocky Gorge MD1', competition: 'MAC Men D1', played: 3 }),
     ];
     const { lower } = twoSides(overUpper, { upper: 0, lower: 5 });
+    const reason =
+      'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (5 known fixtures left, and there could be more)';
 
-    expect(lower[0].eligible).toBe(true);
-    expect(lower[0].reasons).toEqual([]);
-    expect(lower[0].pending).toEqual([]);
-    expect(lower[0].doubts).toEqual([
-      'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (5 known fixtures left, and there could be more)',
-    ]);
+    expect(lower[0].eligible).toBe(false);
+    expect(lower[0].reasons).toEqual([reason]);
+    expect(lower[0].doubts).toEqual([reason]);
   });
 
-  it('still warns with no known fixtures left, since more playoffs may be entered', () => {
+  it('is still doubtful with no known fixtures left, since more playoffs may be entered', () => {
     const overUpper = [
       row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 2 }),
       row({ playerId: 'p', teamName: 'Rocky Gorge MD1', competition: 'MAC Men D1', played: 3 }),
     ];
     const { lower } = twoSides(overUpper, { upper: 0, lower: 0 });
 
-    expect(lower[0].eligible).toBe(true);
-    expect(lower[0].pending).toEqual([]);
+    expect(lower[0].eligible).toBe(false);
     expect(lower[0].doubts).toEqual([
       'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (0 known fixtures left, and there could be more)',
     ]);
+  });
+
+  it('is doubtful when short of the minimum with too few fixtures listed', () => {
+    const { lower } = twoSides([row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 1 })], { upper: 0, lower: 0 });
+
+    expect(lower[0].eligible).toBe(false);
+    expect(lower[0].doubts).toEqual(lower[0].reasons);
   });
 
   it('keeps the other lower-division checks as verdicts however many fixtures remain', () => {
@@ -339,6 +345,7 @@ describe('computeBreakdown with fixtures still to play', () => {
     expect(lower[0].reasons).toEqual([
       'Played 4 D1 matches — playing 4 for an upper side loses D3 eligibility',
     ]);
+    expect(lower[0].doubts).toEqual([]);
   });
 
   it('counts on-track players in the summary', () => {

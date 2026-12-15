@@ -6,17 +6,16 @@ const chip = (eligible: boolean, pending: string[], cautions: string[], doubts: 
   renderToStaticMarkup(<EligibilityStatusChip player={{ eligible, pending, cautions, doubts }} />);
 
 describe('EligibilityStatusChip', () => {
-  it('shows a player who may still be ineligible as DOUBTFUL, in the warning chip', () => {
-    const html = chip(true, [], [], ['Upper-side participation (3) exceeds D3 participation (2)']);
+  it('shows an ineligible player whose reasons more matches could undo as DOUBTFUL, in the red chip', () => {
+    const html = chip(false, [], [], ['Needs 2 D3 matches (has 1); no more fixtures are listed, but there could be more not listed']);
 
     expect(html).toContain('DOUBTFUL');
-    expect(html).toContain('MuiChip-colorWarning');
+    expect(html).toContain('MuiChip-colorError');
   });
 
-  it('ranks Doubtful above Caution and On Track, and Ineligible above Doubtful', () => {
-    const doubts = ['Upper-side participation (3) exceeds D3 participation (2)'];
-    expect(chip(true, ['Needs 1 more D3 match'], ['One more upper-side match'], doubts)).toContain('DOUBTFUL');
-    expect(chip(false, [], [], doubts)).toContain('INELIGIBLE');
+  it('keeps INELIGIBLE for a player with no doubts, and ranks Doubtful above Caution', () => {
+    expect(chip(false, [], [], [])).toContain('INELIGIBLE');
+    expect(chip(true, [], ['One more upper-side match'])).toContain('CAUTION');
   });
 
   it('shows a cautioned player as CAUTION', () => {

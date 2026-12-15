@@ -259,11 +259,6 @@ function SideVerdicts({ verdicts }: { verdicts: PlayerSideVerdict[] }) {
               {verdict.reasons.join(' · ')}
             </Typography>
           )}
-          {(verdict.doubts?.length ?? 0) > 0 && (
-            <Typography variant="body2" color="textSecondary">
-              {verdict.doubts?.join(' · ')}
-            </Typography>
-          )}
           {verdict.cautions.length > 0 && (
             <Typography variant="body2" color="textSecondary">
               {verdict.cautions.join(' · ')}. {CAUTION_ADVICE}

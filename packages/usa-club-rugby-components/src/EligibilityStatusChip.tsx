@@ -9,14 +9,14 @@ export interface EligibilityStatusChipProps {
 
 const CHIPS: Record<VerdictStatus, { color: 'error' | 'warning' | 'success'; text: string }> = {
   ineligible: { color: 'error', text: 'INELIGIBLE' },
-  doubtful: { color: 'warning', text: 'DOUBTFUL' },
+  doubtful: { color: 'error', text: 'DOUBTFUL' },
   caution: { color: 'warning', text: 'CAUTION' },
   'on-track': { color: 'warning', text: 'ON TRACK' },
   eligible: { color: 'success', text: 'ELIGIBLE' },
 };
 
-/** A verdict as a chip: ineligible, doubtful (possibly ineligible: more upper-side
- *  than lower-side matches, which the remaining fixtures could still close), caution
+/** A verdict as a chip: ineligible, doubtful (ineligible on the fixtures listed, but
+ *  more matches could undo every reason, and the list may be incomplete), caution
  *  (one upper-side match from losing the side for the season), on track (still needs
  *  matches) or eligible. */
 export function EligibilityStatusChip({ player, sideLabel }: EligibilityStatusChipProps) {

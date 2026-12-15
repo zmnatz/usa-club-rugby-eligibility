@@ -69,7 +69,7 @@ export function sortValue(player: PlayerEligibility, key: SortKey): string | num
     case 'status':
       return verdictRank(player);
     case 'reasons':
-      return player.reasons.length + (player.doubts?.length ?? 0) + player.cautions.length + player.pending.length;
+      return player.reasons.length + player.cautions.length + player.pending.length;
     default:
       return otherSideCount(player, key);
   }
@@ -191,9 +191,6 @@ export function buildReport(
     } else {
       for (const player of eligible) {
         lines.push(`  ${reportPlayerLine(player, source, shared)}`);
-        for (const note of player.doubts ?? []) {
-          lines.push(`    • Doubtful: ${note}`);
-        }
         for (const note of player.cautions) {
           lines.push(`    • Caution: ${note}`);
         }

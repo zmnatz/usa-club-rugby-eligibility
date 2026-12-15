@@ -235,7 +235,6 @@ function SideVerdicts({ verdicts }: { verdicts: PlayerSideVerdict[] }) {
             <span className="ec-muted ec-small">{teamName}</span>
           </div>
           {verdict.reasons.length > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{verdict.reasons.join(' · ')}</p>}
-          {(verdict.doubts?.length ?? 0) > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{verdict.doubts?.join(' · ')}</p>}
           {verdict.cautions.length > 0 && (
             <p className="ec-muted ec-small" style={{ margin: 0 }}>
               {verdict.cautions.join(' · ')}. {CAUTION_ADVICE}

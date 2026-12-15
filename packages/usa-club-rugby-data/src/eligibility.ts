@@ -148,7 +148,8 @@ function evaluate(
   const reasons: string[] = [];
   const pending: string[] = [];
   const cautions: string[] = [];
-  const doubts: string[] = [];
+  // Reasons more matches could still undo, because the fixture list may be incomplete.
+  const fixable: string[] = [];
 
   // A two-match minimum is met if the player can still reach it by Super
   // Regionals (Reg 3.5.1(a)); see docs/adr/008-eligibility-rules.md.
@@ -165,9 +166,9 @@ function evaluate(
       // Season's schedule is final, so it says nothing more.
       const listed =
         fixturesLeft === 0 ? 'no more fixtures are listed' : `only ${fixturesLeft} fixture${fixturesLeft === 1 ? ' is' : 's are'} listed`;
-      reasons.push(
-        `Needs ${rules.minimumMatches} ${matchLabel} matches (has ${count})${fixturesKnown ? `; ${listed}, but there could be more not listed` : ''}`,
-      );
+      const reason = `Needs ${rules.minimumMatches} ${matchLabel} matches (has ${count})${fixturesKnown ? `; ${listed}, but there could be more not listed` : ''}`;
+      reasons.push(reason);
+      if (fixturesKnown) fixable.push(reason);
     }
   };
 
@@ -208,13 +209,13 @@ function evaluate(
     if (atOrBelow < upperTotal) {
       const shortfall = `Upper-side participation (${upperTotal}) exceeds ${ownLabel} participation (${atOrBelow})`;
       if (fixturesKnown) {
-        // Not a verdict while the season is running: this side can still play matches
-        // that close the gap, and playoffs aren't all entered, so there could be more
-        // than the fixtures listed. See docs/adr/023-balance-shortfall-is-a-warning.md.
+        // Still ineligible, but this side can play matches that close the gap, and
+        // playoffs aren't all entered, so there could be more than the fixtures listed:
+        // the status is Doubtful. See docs/adr/023-ineligible-on-an-incomplete-schedule-is-doubtful.md.
         const short = upperTotal - atOrBelow;
-        doubts.push(
-          `${shortfall}: needs ${short} more ${ownLabel} match${short === 1 ? '' : 'es'} to catch up (${fixturesLeft} known fixture${fixturesLeft === 1 ? '' : 's'} left, and there could be more)`,
-        );
+        const reason = `${shortfall}: needs ${short} more ${ownLabel} match${short === 1 ? '' : 'es'} to catch up (${fixturesLeft} known fixture${fixturesLeft === 1 ? '' : 's'} left, and there could be more)`;
+        reasons.push(reason);
+        fixable.push(reason);
       } else {
         reasons.push(shortfall);
       }
@@ -250,7 +251,8 @@ function evaluate(
     reasons,
     pending,
     cautions: reasons.length === 0 && !locked ? cautions : [],
-    doubts: reasons.length === 0 ? doubts : [],
+    // Every reason could still be undone by more matches: ineligible for now, but Doubtful.
+    doubts: reasons.length > 0 && fixable.length === reasons.length ? fixable : [],
   };
 }
 
@@ -371,14 +373,15 @@ export const VERDICT_STATUSES = ['ineligible', 'doubtful', 'caution', 'on-track'
 
 export type VerdictStatus = (typeof VERDICT_STATUSES)[number];
 
-/** A verdict as one status. Ineligible outranks Doubtful (possibly ineligible, not
- *  settled until the schedule is), Doubtful outranks Caution, and Caution outranks
- *  On Track, which a player can still recover from. */
+/** A verdict as one status. An ineligible player is Doubtful when every reason is
+ *  one more matches could undo (the fixture list may be incomplete); a reason that
+ *  played matches have settled keeps them Ineligible. Ineligible outranks Doubtful,
+ *  Doubtful outranks Caution, and Caution outranks On Track, which a player can
+ *  still recover from. */
 export function verdictStatus(
   player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions' | 'doubts'>,
 ): VerdictStatus {
-  if (!player.eligible) return 'ineligible';
-  if (player.doubts && player.doubts.length > 0) return 'doubtful';
+  if (!player.eligible) return player.doubts && player.doubts.length > 0 ? 'doubtful' : 'ineligible';
   if (player.cautions.length > 0) return 'caution';
   return player.pending.length > 0 ? 'on-track' : 'eligible';
 }

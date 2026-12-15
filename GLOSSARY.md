@@ -38,7 +38,7 @@ A player who hasn't yet met a two-match minimum but can still reach it, because 
 _Avoid_: provisionally eligible, pending
 
 **Doubtful**:
-A player eligible for a lower side who has more matches for the Upper Sides than for the side and those below it, which its remaining fixtures could still close. Playoffs aren't all entered, so a verdict would be premature. Counted as eligible, shown in the warning chip, and outranks Caution and On Track. Locked Seasons have no Doubtful: the shortfall is a verdict there.
+An ineligible player whose every reason more matches could still undo, because the fixture list may be incomplete (playoffs and later rounds aren't all entered): short of the two-match minimum with too few fixtures listed, or more matches for the Upper Sides than for the side and those below it. Counted as ineligible and listed with them, with the reason in the notes, but labeled Doubtful. A reason that played matches have settled, such as the four-match limit, makes the player plain Ineligible. Locked Seasons have no Doubtful: their schedules are final.
 _Avoid_: possibly ineligible, provisionally ineligible
 
 **Caution**:
