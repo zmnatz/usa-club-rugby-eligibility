@@ -111,10 +111,10 @@ describe('sortValue', () => {
 });
 
 describe('statusGroups', () => {
-  it('files a player under the status filters that show them', () => {
+  it('files a player under one status filter, by chip color', () => {
     expect(statusGroups(over)).toBe('ineligible');
-    expect(statusGroups(careful)).toBe('eligible caution');
-    expect(statusGroups(onTrack)).toBe('eligible');
+    expect(statusGroups(careful)).toBe('warning');
+    expect(statusGroups(onTrack)).toBe('warning');
     expect(statusGroups(eligible)).toBe('eligible');
   });
 });
@@ -145,8 +145,8 @@ describe('sortPlayers', () => {
 describe('filterPlayers', () => {
   it('filters by status', () => {
     expect(names(filterPlayers(players, 'all'))).toHaveLength(4);
-    expect(names(filterPlayers(players, 'eligible'))).toEqual(['Eli Clear', 'Cal Careful', 'Ona Track']);
-    expect(names(filterPlayers(players, 'caution'))).toEqual(['Cal Careful']);
+    expect(names(filterPlayers(players, 'eligible'))).toEqual(['Eli Clear']);
+    expect(names(filterPlayers(players, 'warning'))).toEqual(['Cal Careful', 'Ona Track']);
     expect(names(filterPlayers(players, 'ineligible'))).toEqual(['Ina Over']);
   });
 });

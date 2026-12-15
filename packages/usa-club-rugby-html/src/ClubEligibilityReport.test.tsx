@@ -63,26 +63,26 @@ describe('filtering by status', () => {
   const shownInD3 = () =>
     Object.values(NAMES).filter((name) => within(side('D3')).queryByText(name) !== null);
 
-  it('offers all, eligible, caution and ineligible, starting on all', async () => {
+  it('offers all, eligible, warning and ineligible, starting on all', async () => {
     await renderClubReport();
     const filters = statusFilter('D3');
     expect(filters.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value)).toEqual([
       'all',
       'eligible',
-      'caution',
+      'warning',
       'ineligible',
     ]);
     expect((filters.getByRole('radio', { name: 'All' }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it('shows only the players a filter picks, counting on-track and cautioned players as eligible', async () => {
+  it('shows only the players a filter picks, with warning for on-track and cautioned players', async () => {
     await renderClubReport();
     await user.click(statusFilter('D3').getByRole('radio', { name: 'Ineligible' }));
     expect(shownInD3()).toEqual([NAMES.ineligible]);
-    await user.click(statusFilter('D3').getByRole('radio', { name: 'Caution' }));
-    expect(shownInD3()).toEqual([NAMES.caution]);
+    await user.click(statusFilter('D3').getByRole('radio', { name: 'Warning' }));
+    expect(shownInD3().sort()).toEqual([NAMES.caution, NAMES.onTrack].sort());
     await user.click(statusFilter('D3').getByRole('radio', { name: 'Eligible' }));
-    expect(shownInD3().sort()).toEqual([NAMES.caution, NAMES.onTrack, NAMES.eligible].sort());
+    expect(shownInD3()).toEqual([NAMES.eligible]);
   });
 
   it('keeps each side’s filter separate', async () => {
@@ -267,10 +267,10 @@ describe('a Locked Season', () => {
     expect(within(d3Row(NAMES.onTrack)).getByText('Needs 2 D3 matches (has 1)')).toBeTruthy();
   });
 
-  it('has no Caution filter or talk of fixtures to come', async () => {
+  it('has no Warning filter or talk of fixtures to come', async () => {
     await renderClubReport({ locked: true });
     const filters = within(within(side('D3')).getByRole('group', { name: 'Eligibility status' }));
-    expect(filters.queryByRole('radio', { name: 'Caution' })).toBeNull();
+    expect(filters.queryByRole('radio', { name: 'Warning' })).toBeNull();
     expect(screen.queryByText(/on track/i)).toBeNull();
     expect(screen.queryByText(/caution/i)).toBeNull();
     expect(screen.getByText(/final/i)).toBeTruthy();

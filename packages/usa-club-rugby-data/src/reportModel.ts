@@ -1,6 +1,6 @@
 // The report's data logic with no UI: which columns, how rows sort and filter, and the
 // export text. Pure, so it is tested directly; the component packages only render it.
-import { divisionLabel, hasSharedName, sameNamePlayers, sharedNames, verdictRank } from './eligibility.ts';
+import { divisionLabel, hasSharedName, sameNamePlayers, sharedNames, verdictRank, verdictStatus } from './eligibility.ts';
 import type { ParticipationGap } from './snapshot.ts';
 import type { EligibilityBreakdown, PlayerEligibility } from './types.ts';
 import { formatDate, formatDateTime } from './dates.ts';
@@ -14,7 +14,9 @@ export type ReportSource = 'record' | 'csv';
 export const CAUTION_ADVICE =
   'Experimental: check the official Rugby Xplorer record for matches not counted here, as one could change this.';
 
-export type StatusFilter = 'all' | 'eligible' | 'caution' | 'ineligible';
+/** The status filters, by chip color: eligible is green, warning is yellow (caution or
+ *  on track) and ineligible is red (ineligible or doubtful). */
+export type StatusFilter = 'all' | 'eligible' | 'warning' | 'ineligible';
 
 /** A fixed column, or `other:<label>` for another side's participation. */
 export type SortKey =
@@ -85,8 +87,9 @@ export function sortPlayers(
 }
 
 export function matchesFilters(player: PlayerEligibility, status: StatusFilter): boolean {
-  if (status === 'eligible') return player.eligible;
-  if (status === 'caution') return player.cautions.length > 0;
+  const verdict = verdictStatus(player);
+  if (status === 'eligible') return verdict === 'eligible';
+  if (status === 'warning') return verdict === 'caution' || verdict === 'on-track';
   if (status === 'ineligible') return !player.eligible;
   return true;
 }
@@ -98,11 +101,11 @@ export const filterPlayers = (players: PlayerEligibility[], status: StatusFilter
 export const sortsNumerically = (key: SortKey): boolean => key !== 'name' && key !== 'lastRegistered';
 
 /** Which status filters a player shows under, as space-separated words for a row's
- *  `data-groups`. A cautioned or on-track player is eligible, so shows under both. */
+ *  `data-groups`: one, by chip color. */
 export function statusGroups(player: PlayerEligibility): string {
-  const groups: string[] = [player.eligible ? 'eligible' : 'ineligible'];
-  if (player.cautions.length > 0) groups.push('caution');
-  return groups.join(' ');
+  const verdict = verdictStatus(player);
+  if (!player.eligible) return 'ineligible';
+  return verdict === 'eligible' ? 'eligible' : 'warning';
 }
 
 /** A gap in the match record, in the words shown on the page and in the export. */
