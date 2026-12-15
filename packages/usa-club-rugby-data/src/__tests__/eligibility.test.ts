@@ -124,7 +124,7 @@ describe('computeBreakdown', () => {
     expect(d1?.eligible).toBe(true);
   });
 
-  it('declares an upper-heavy player ineligible for the lower division', () => {
+  it('declares an upper-heavy player short of the minimum ineligible, and warns of the imbalance', () => {
     const rows = [
       row({ playerId: '1', teamName: 'Rocky Gorge MD1', played: 3, appearances: 3 }),
       row({ playerId: '1', teamName: 'Rocky Gorge MD3', played: 1, appearances: 1 }),
@@ -133,7 +133,7 @@ describe('computeBreakdown', () => {
     expect(breakdown.upper[0].eligible).toBe(true);
     expect(breakdown.lower[0].eligible).toBe(false);
     expect(breakdown.lower[0].reasons.some((r) => r.includes('Needs 2 D3 matches'))).toBe(true);
-    expect(breakdown.lower[0].reasons.some((r) => r.includes('exceeds'))).toBe(true);
+    expect(breakdown.lower[0].pending.some((r) => r.includes('exceeds'))).toBe(true);
   });
 
   it('forfeits lower-division eligibility on a fourth upper-division match', () => {
@@ -201,8 +201,8 @@ describe('computeBreakdown', () => {
     const breakdown = twoSides(rows);
     const lower = breakdown.lower.find((p) => p.playerId === '1');
     expect(lower?.otherSides).toEqual([{ label: 'D1', teamName: 'Rocky Gorge MD1', participation: 3 }]);
-    expect(lower?.eligible).toBe(false);
-    expect(lower?.reasons.some((r) => r.includes('exceeds'))).toBe(true);
+    expect(lower?.eligible).toBe(true);
+    expect(lower?.pending.some((r) => r.includes('exceeds'))).toBe(true);
   });
 
   it('carries the raw CSV rows for the detail modal', () => {
@@ -299,15 +299,44 @@ describe('computeBreakdown with fixtures still to play', () => {
     });
   });
 
-  it('does not let remaining fixtures excuse the other lower-division checks', () => {
+  it('warns, rather than fails, when upper matches outnumber lower ones and fixtures are known', () => {
     const overUpper = [
-      row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 1 }),
+      row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 2 }),
       row({ playerId: 'p', teamName: 'Rocky Gorge MD1', competition: 'MAC Men D1', played: 3 }),
     ];
     const { lower } = twoSides(overUpper, { upper: 0, lower: 5 });
 
+    expect(lower[0].eligible).toBe(true);
+    expect(lower[0].reasons).toEqual([]);
+    expect(lower[0].pending).toEqual([
+      'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (5 known fixtures left, and there could be more)',
+    ]);
+  });
+
+  it('still warns with no known fixtures left, since more playoffs may be entered', () => {
+    const overUpper = [
+      row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 2 }),
+      row({ playerId: 'p', teamName: 'Rocky Gorge MD1', competition: 'MAC Men D1', played: 3 }),
+    ];
+    const { lower } = twoSides(overUpper, { upper: 0, lower: 0 });
+
+    expect(lower[0].eligible).toBe(true);
+    expect(lower[0].pending).toEqual([
+      'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (0 known fixtures left, and there could be more)',
+    ]);
+  });
+
+  it('keeps the other lower-division checks as verdicts however many fixtures remain', () => {
+    const fourUpper = [
+      row({ playerId: 'p', teamName: 'Rocky Gorge MD3', played: 9 }),
+      row({ playerId: 'p', teamName: 'Rocky Gorge MD1', competition: 'MAC Men D1', played: 4 }),
+    ];
+    const { lower } = twoSides(fourUpper, { upper: 0, lower: 5 });
+
     expect(lower[0].eligible).toBe(false);
-    expect(lower[0].reasons).toEqual(['Upper-side participation (3) exceeds D3 participation (1)']);
+    expect(lower[0].reasons).toEqual([
+      'Played 4 D1 matches — playing 4 for an upper side loses D3 eligibility',
+    ]);
   });
 
   it('counts on-track players in the summary', () => {
@@ -357,7 +386,7 @@ describe('Caution: one more upper-side match ends lower-side eligibility', () =>
   });
 
   it('gives an ineligible player reasons, not a caution', () => {
-    const { lower } = twoSides(counts(3, 2), { upper: 2, lower: 2 });
+    const { lower } = twoSides(counts(4, 2), { upper: 2, lower: 2 });
 
     expect(lower[0]).toMatchObject({ eligible: false, cautions: [] });
   });

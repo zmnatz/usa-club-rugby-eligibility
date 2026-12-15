@@ -198,7 +198,18 @@ function evaluate(
     }
     const upperTotal = sum(above);
     if (atOrBelow < upperTotal) {
-      reasons.push(`Upper-side participation (${upperTotal}) exceeds ${ownLabel} participation (${atOrBelow})`);
+      const shortfall = `Upper-side participation (${upperTotal}) exceeds ${ownLabel} participation (${atOrBelow})`;
+      if (fixturesKnown) {
+        // Not a verdict while the season is running: this side can still play matches
+        // that close the gap, and playoffs aren't all entered, so there could be more
+        // than the fixtures listed. See docs/adr/023-balance-shortfall-is-a-warning.md.
+        const short = upperTotal - atOrBelow;
+        pending.push(
+          `${shortfall}: needs ${short} more ${ownLabel} match${short === 1 ? '' : 'es'} to catch up (${fixturesLeft} known fixture${fixturesLeft === 1 ? '' : 's'} left, and there could be more)`,
+        );
+      } else {
+        reasons.push(shortfall);
+      }
     } else if (rules.upperSideWinsTie && upperTotal > 0 && atOrBelow === upperTotal) {
       reasons.push(`Upper-side participation (${upperTotal}) is half of this player's matches, which loses ${own.label} eligibility`);
     } else if (atOrBelow === upperTotal && fixturesLeft === 0 && fixturesKnown) {
