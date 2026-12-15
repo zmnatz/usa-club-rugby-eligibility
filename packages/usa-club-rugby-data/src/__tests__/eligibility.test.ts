@@ -124,7 +124,7 @@ describe('computeBreakdown', () => {
     expect(d1?.eligible).toBe(true);
   });
 
-  it('declares an upper-heavy player short of the minimum ineligible, and warns of the imbalance', () => {
+  it('declares an upper-heavy player short of the minimum ineligible, with no doubt on top of a verdict', () => {
     const rows = [
       row({ playerId: '1', teamName: 'Rocky Gorge MD1', played: 3, appearances: 3 }),
       row({ playerId: '1', teamName: 'Rocky Gorge MD3', played: 1, appearances: 1 }),
@@ -133,7 +133,7 @@ describe('computeBreakdown', () => {
     expect(breakdown.upper[0].eligible).toBe(true);
     expect(breakdown.lower[0].eligible).toBe(false);
     expect(breakdown.lower[0].reasons.some((r) => r.includes('Needs 2 D3 matches'))).toBe(true);
-    expect(breakdown.lower[0].pending.some((r) => r.includes('exceeds'))).toBe(true);
+    expect(breakdown.lower[0].doubts).toEqual([]);
   });
 
   it('forfeits lower-division eligibility on a fourth upper-division match', () => {
@@ -202,7 +202,7 @@ describe('computeBreakdown', () => {
     const lower = breakdown.lower.find((p) => p.playerId === '1');
     expect(lower?.otherSides).toEqual([{ label: 'D1', teamName: 'Rocky Gorge MD1', participation: 3 }]);
     expect(lower?.eligible).toBe(true);
-    expect(lower?.pending.some((r) => r.includes('exceeds'))).toBe(true);
+    expect(lower?.doubts?.some((r) => r.includes('exceeds'))).toBe(true);
   });
 
   it('carries the raw CSV rows for the detail modal', () => {
@@ -308,7 +308,8 @@ describe('computeBreakdown with fixtures still to play', () => {
 
     expect(lower[0].eligible).toBe(true);
     expect(lower[0].reasons).toEqual([]);
-    expect(lower[0].pending).toEqual([
+    expect(lower[0].pending).toEqual([]);
+    expect(lower[0].doubts).toEqual([
       'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (5 known fixtures left, and there could be more)',
     ]);
   });
@@ -321,7 +322,8 @@ describe('computeBreakdown with fixtures still to play', () => {
     const { lower } = twoSides(overUpper, { upper: 0, lower: 0 });
 
     expect(lower[0].eligible).toBe(true);
-    expect(lower[0].pending).toEqual([
+    expect(lower[0].pending).toEqual([]);
+    expect(lower[0].doubts).toEqual([
       'Upper-side participation (3) exceeds D3 participation (2): needs 1 more D3 match to catch up (0 known fixtures left, and there could be more)',
     ]);
   });

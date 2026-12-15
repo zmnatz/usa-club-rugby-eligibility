@@ -120,7 +120,7 @@ function cellContent(
     case 'reasons':
       return player.reasons.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          {[...player.cautions, ...player.pending].join(' · ') || '—'}
+          {[...(player.doubts ?? []), ...player.cautions, ...player.pending].join(' · ') || '—'}
         </Typography>
       ) : (
         <Typography variant="body2">{player.reasons.join(' · ')}</Typography>

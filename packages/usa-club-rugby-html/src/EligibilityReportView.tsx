@@ -97,7 +97,7 @@ function cellContent(
       );
     case 'reasons':
       return player.reasons.length === 0 ? (
-        <span className="ec-muted">{[...player.cautions, ...player.pending].join(' · ') || '—'}</span>
+        <span className="ec-muted">{[...(player.doubts ?? []), ...player.cautions, ...player.pending].join(' · ') || '—'}</span>
       ) : (
         player.reasons.join(' · ')
       );

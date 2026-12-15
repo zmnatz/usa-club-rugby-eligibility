@@ -148,6 +148,7 @@ function evaluate(
   const reasons: string[] = [];
   const pending: string[] = [];
   const cautions: string[] = [];
+  const doubts: string[] = [];
 
   // A two-match minimum is met if the player can still reach it by Super
   // Regionals (Reg 3.5.1(a)); see docs/adr/008-eligibility-rules.md.
@@ -204,7 +205,7 @@ function evaluate(
         // that close the gap, and playoffs aren't all entered, so there could be more
         // than the fixtures listed. See docs/adr/023-balance-shortfall-is-a-warning.md.
         const short = upperTotal - atOrBelow;
-        pending.push(
+        doubts.push(
           `${shortfall}: needs ${short} more ${ownLabel} match${short === 1 ? '' : 'es'} to catch up (${fixturesLeft} known fixture${fixturesLeft === 1 ? '' : 's'} left, and there could be more)`,
         );
       } else {
@@ -242,6 +243,7 @@ function evaluate(
     reasons,
     pending,
     cautions: reasons.length === 0 && !locked ? cautions : [],
+    doubts: reasons.length === 0 ? doubts : [],
   };
 }
 
@@ -358,19 +360,23 @@ export function computeBreakdown(
 }
 
 /** Where a player stands on a side, most urgent first. */
-export const VERDICT_STATUSES = ['ineligible', 'caution', 'on-track', 'eligible'] as const;
+export const VERDICT_STATUSES = ['ineligible', 'doubtful', 'caution', 'on-track', 'eligible'] as const;
 
 export type VerdictStatus = (typeof VERDICT_STATUSES)[number];
 
-/** A verdict as one status. Ineligible outranks Caution, and Caution outranks On
- *  Track, which a player can still recover from. */
-export function verdictStatus(player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions'>): VerdictStatus {
+/** A verdict as one status. Ineligible outranks Doubtful (possibly ineligible, not
+ *  settled until the schedule is), Doubtful outranks Caution, and Caution outranks
+ *  On Track, which a player can still recover from. */
+export function verdictStatus(
+  player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions' | 'doubts'>,
+): VerdictStatus {
   if (!player.eligible) return 'ineligible';
+  if (player.doubts && player.doubts.length > 0) return 'doubtful';
   if (player.cautions.length > 0) return 'caution';
   return player.pending.length > 0 ? 'on-track' : 'eligible';
 }
 
 /** A status's place in `VERDICT_STATUSES`, for sorting: lowest is most urgent. */
-export function verdictRank(player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions'>): number {
+export function verdictRank(player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions' | 'doubts'>): number {
   return VERDICT_STATUSES.indexOf(verdictStatus(player));
 }

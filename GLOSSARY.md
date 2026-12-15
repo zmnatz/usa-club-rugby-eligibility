@@ -37,6 +37,10 @@ A league or local-playoff match that counts toward a player's Match Participatio
 A player who hasn't yet met a two-match minimum but can still reach it, because enough of the side's possible matches remain before Super Regionals. Counted as eligible and shown separately.
 _Avoid_: provisionally eligible, pending
 
+**Doubtful**:
+A player eligible for a lower side who has more matches for the Upper Sides than for the side and those below it, which its remaining fixtures could still close. Playoffs aren't all entered, so a verdict would be premature. Counted as eligible, shown in the warning chip, and outranks Caution and On Track. Locked Seasons have no Doubtful: the shortfall is a verdict there.
+_Avoid_: possibly ineligible, provisionally ineligible
+
 **Caution**:
 A player eligible for a lower side who would lose it for the rest of the season with one more upper-side match: one match short of the limit on any Upper Side, or level with the Upper Sides' total with no fixtures left at or below the side. Counted as eligible and shown separately. Experimental, so users are told to check the official record for uncounted matches.
 _Avoid_: at risk
@@ -52,7 +56,7 @@ The raw match records and fixture lists the nightly job saves in `archive/`, com
 _Avoid_: cache, snapshot (the snapshot is the published data)
 
 **Locked Season**:
-A season before the current one. Its archive is read once more as the next season begins and never again, unless the fields requested change or a `--full-history` run asks. Its verdicts are final, under the regulations of that year: a player is eligible or not, with no On Track or Caution.
+A season before the current one. Its archive is read once more as the next season begins and never again, unless the fields requested change or a `--full-history` run asks. Its verdicts are final, under the regulations of that year: a player is eligible or not, with no On Track, Doubtful or Caution.
 _Avoid_: archived season, old data
 
 **Unplaced Team**:

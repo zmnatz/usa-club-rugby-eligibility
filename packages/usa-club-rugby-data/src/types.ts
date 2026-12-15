@@ -82,6 +82,11 @@ export interface PlayerEligibility {
    *  for this side for the rest of the season; empty otherwise. These players
    *  are in "Caution". */
   cautions: string[];
+  /** Why an eligible player may still turn out ineligible, for what the schedule
+   *  can't settle yet: more matches for the sides above than for this side and
+   *  below, which this side's remaining fixtures (and playoffs not yet entered)
+   *  could still close. These players are "Doubtful". Absent in older published data. */
+  doubts?: string[];
 }
 
 /** One side's verdicts and summary. */
