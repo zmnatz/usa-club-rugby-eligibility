@@ -148,6 +148,8 @@ function evaluate(
   const reasons: string[] = [];
   const pending: string[] = [];
   const cautions: string[] = [];
+  // Reasons more matches could still undo, because the fixture list may be incomplete.
+  const fixable: string[] = [];
 
   // A two-match minimum is met if the player can still reach it by Super
   // Regionals (Reg 3.5.1(a)); see docs/adr/008-eligibility-rules.md.
@@ -159,7 +161,14 @@ function evaluate(
         `Needs ${short} more ${matchLabel} match${short === 1 ? '' : 'es'} (${fixturesLeft} fixture${fixturesLeft === 1 ? '' : 's'} left)`,
       );
     } else {
-      reasons.push(`Needs ${rules.minimumMatches} ${matchLabel} matches (has ${count})`);
+      // Still a verdict, but playoffs and other later rounds aren't all entered, so with
+      // the fixture list known the reason says the list may be incomplete. A Locked
+      // Season's schedule is final, so it says nothing more.
+      const listed =
+        fixturesLeft === 0 ? 'no more fixtures are listed' : `only ${fixturesLeft} fixture${fixturesLeft === 1 ? ' is' : 's are'} listed`;
+      const reason = `Needs ${rules.minimumMatches} ${matchLabel} matches (has ${count})${fixturesKnown ? `; ${listed}, but there could be more not listed` : ''}`;
+      reasons.push(reason);
+      if (fixturesKnown) fixable.push(reason);
     }
   };
 
@@ -198,7 +207,18 @@ function evaluate(
     }
     const upperTotal = sum(above);
     if (atOrBelow < upperTotal) {
-      reasons.push(`Upper-side participation (${upperTotal}) exceeds ${ownLabel} participation (${atOrBelow})`);
+      const shortfall = `Upper-side participation (${upperTotal}) exceeds ${ownLabel} participation (${atOrBelow})`;
+      if (fixturesKnown) {
+        // Still ineligible, but this side can play matches that close the gap, and
+        // playoffs aren't all entered, so there could be more than the fixtures listed:
+        // the status is Doubtful. See docs/adr/023-ineligible-on-an-incomplete-schedule-is-doubtful.md.
+        const short = upperTotal - atOrBelow;
+        const reason = `${shortfall}: needs ${short} more ${ownLabel} match${short === 1 ? '' : 'es'} to catch up (${fixturesLeft} known fixture${fixturesLeft === 1 ? '' : 's'} left, and there could be more)`;
+        reasons.push(reason);
+        fixable.push(reason);
+      } else {
+        reasons.push(shortfall);
+      }
     } else if (rules.upperSideWinsTie && upperTotal > 0 && atOrBelow === upperTotal) {
       reasons.push(`Upper-side participation (${upperTotal}) is half of this player's matches, which loses ${own.label} eligibility`);
     } else if (atOrBelow === upperTotal && fixturesLeft === 0 && fixturesKnown) {
@@ -231,6 +251,8 @@ function evaluate(
     reasons,
     pending,
     cautions: reasons.length === 0 && !locked ? cautions : [],
+    // Every reason could still be undone by more matches: ineligible for now, but Doubtful.
+    doubts: reasons.length > 0 && fixable.length === reasons.length ? fixable : [],
   };
 }
 
@@ -347,19 +369,24 @@ export function computeBreakdown(
 }
 
 /** Where a player stands on a side, most urgent first. */
-export const VERDICT_STATUSES = ['ineligible', 'caution', 'on-track', 'eligible'] as const;
+export const VERDICT_STATUSES = ['ineligible', 'doubtful', 'caution', 'on-track', 'eligible'] as const;
 
 export type VerdictStatus = (typeof VERDICT_STATUSES)[number];
 
-/** A verdict as one status. Ineligible outranks Caution, and Caution outranks On
- *  Track, which a player can still recover from. */
-export function verdictStatus(player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions'>): VerdictStatus {
-  if (!player.eligible) return 'ineligible';
+/** A verdict as one status. An ineligible player is Doubtful when every reason is
+ *  one more matches could undo (the fixture list may be incomplete); a reason that
+ *  played matches have settled keeps them Ineligible. Ineligible outranks Doubtful,
+ *  Doubtful outranks Caution, and Caution outranks On Track, which a player can
+ *  still recover from. */
+export function verdictStatus(
+  player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions' | 'doubts'>,
+): VerdictStatus {
+  if (!player.eligible) return player.doubts && player.doubts.length > 0 ? 'doubtful' : 'ineligible';
   if (player.cautions.length > 0) return 'caution';
   return player.pending.length > 0 ? 'on-track' : 'eligible';
 }
 
 /** A status's place in `VERDICT_STATUSES`, for sorting: lowest is most urgent. */
-export function verdictRank(player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions'>): number {
+export function verdictRank(player: Pick<PlayerEligibility, 'eligible' | 'pending' | 'cautions' | 'doubts'>): number {
   return VERDICT_STATUSES.indexOf(verdictStatus(player));
 }

@@ -177,7 +177,7 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
             >
               <ToggleButton value="all">All</ToggleButton>
               <ToggleButton value="eligible">Eligible</ToggleButton>
-              {!locked && <ToggleButton value="caution">Caution</ToggleButton>}
+              {!locked && <ToggleButton value="warning">Warning</ToggleButton>}
               <ToggleButton value="ineligible">Ineligible</ToggleButton>
             </ToggleButtonGroup>
             <Chip

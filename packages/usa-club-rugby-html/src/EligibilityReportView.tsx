@@ -134,7 +134,7 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
   const filters: [StatusFilter, string][] = [
     ['all', 'All'],
     ['eligible', 'Eligible'],
-    ...(locked ? [] : [['caution', 'Caution'] as [StatusFilter, string]]),
+    ...(locked ? [] : [['warning', 'Warning'] as [StatusFilter, string]]),
     ['ineligible', 'Ineligible'],
   ];
 
