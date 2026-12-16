@@ -50,7 +50,7 @@ export function sitemapPaths(source: SitemapSource): string[] {
   return [...new Set(paths)];
 }
 
-const escape = (text: string): string =>
+const xmlEscape = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
 /** `lastmod` as the sitemap protocol writes a date. */

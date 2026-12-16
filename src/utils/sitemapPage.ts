@@ -1,4 +1,4 @@
-import { type PublishedClient } from '@zmnatz/usa-club-rugby-data';
+import type { PublishedClient } from '@zmnatz/usa-club-rugby-data';
 import { siteOrigin } from './pageMeta';
 import { published } from './published';
 import { type SitemapSource, sitemapPaths, splitSitemap } from './sitemap';
