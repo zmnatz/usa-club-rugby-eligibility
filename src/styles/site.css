@@ -85,3 +85,13 @@ main.narrow { max-width: 900px; }
 
 .section-gap { margin-top: 32px; }
 .loading { display: inline-block; padding: 4px 0; color: var(--ec-muted); }
+
+/* Print: no chrome, and the page's address once at the end (see the footer). */
+.print-url { display: none; }
+@media print {
+  .site-header, .crumbs, .site-footer a { display: none !important; }
+  .site { min-height: 0; }
+  main, main.narrow { max-width: none; padding: 0; }
+  .site-footer { padding: 12px 0 0; color: #333; text-align: left; }
+  .print-url { display: block; margin: 4px 0 0; overflow-wrap: anywhere; }
+}

@@ -6,6 +6,7 @@ import "@zmnatz/usa-club-rugby-html/styles.css";
 import "@/styles/site.css";
 import { PageLink } from "@/components/Crumbs";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { PrintUrl } from "@/components/PrintUrl";
 import { ISSUES_URL, routes } from "@/utils/paths";
 
 const DESCRIPTION =
@@ -62,6 +63,7 @@ export default function App({ Component, pageProps }: AppProps) {
         </main>
         <footer className="site-footer">
           Not an official USA Rugby or USA Club Rugby tool. Data from Rugby Xplorer.
+          <PrintUrl />
         </footer>
       </div>
     </EligibilityLinksProvider>
