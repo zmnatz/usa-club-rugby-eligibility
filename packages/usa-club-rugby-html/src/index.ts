@@ -29,6 +29,7 @@ export { DetailedParticipation, type DetailedParticipationProps } from './Detail
 export { ClubEligibilityReport, type ClubEligibilityReportProps } from './ClubEligibilityReport.tsx';
 export { EligibilityReportView, type EligibilityReportViewProps } from './EligibilityReportView.tsx';
 export { MatchCenter, type MatchCenterProps } from './MatchCenter.tsx';
+export { SubscribeLinks, type SubscribeLinksProps, type SubscribeTarget } from './SubscribeLinks.tsx';
 export { MatchParticipationReport, type MatchParticipationReportProps } from './MatchParticipationReport.tsx';
 export { ReportProblemNote, type ReportProblemNoteProps } from './ReportProblemNote.tsx';
 export { SeasonRules, type SeasonRulesProps } from './SeasonRules.tsx';
