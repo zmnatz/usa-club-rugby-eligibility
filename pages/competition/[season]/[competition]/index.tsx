@@ -151,7 +151,14 @@ export default function CompetitionPage({ competition, path, results, upcoming, 
             crests={crests}
             matchHref={(fixtureId) => matchPath(path, fixtureId)}
           />}
-        {tab === 'fixtures' && <CompetitionFixtures kind="fixtures" fixtures={upcoming} clubs={clubs} clubHref={clubHref} crests={crests} />}
+        {tab === 'fixtures' && <CompetitionFixtures
+            kind="fixtures"
+            fixtures={upcoming}
+            clubs={clubs}
+            clubHref={clubHref}
+            crests={crests}
+            matchHref={(fixtureId) => matchPath(path, fixtureId)}
+          />}
         {tab === 'leaders' && (
           <CompetitionLeaders
             leaders={leaders}

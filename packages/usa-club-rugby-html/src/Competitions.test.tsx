@@ -180,6 +180,16 @@ describe('CompetitionFixtures with match pages', () => {
     expect(screen.getByRole('link', { name: 'Match center' }).getAttribute('href')).toBe('/competition/c1/m1');
     expect(screen.queryByRole('link', { name: /In Rugby Xplorer/ })).toBeNull();
   });
+
+  it('links a fixture still to play to its match page too', () => {
+    withLinks(<CompetitionFixtures kind="fixtures" fixtures={[fixture('m2')]} clubs={{}} matchHref={(id) => `/competition/c1/${id}`} />);
+    expect(screen.getByRole('link', { name: 'Match center' }).getAttribute('href')).toBe('/competition/c1/m2');
+  });
+
+  it('gives a fixture still to play no link without a match page', () => {
+    withLinks(<CompetitionFixtures kind="fixtures" fixtures={[fixture('m2')]} clubs={{}} />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
 });
 
 const scorer = (name: string, team: string, points: number, tries = 0): ScoringLeader => ({

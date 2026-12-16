@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  awaitsRecordedResult,
   buildCompetitions,
   clubCompetitionEntries,
   competitionTab,
@@ -136,6 +137,37 @@ describe('a fixture as shown', () => {
     expect(fixtureNote(fixture('m1', { status: 'Cancelled' }))).toBe('Canceled');
     expect(fixtureNote(fixture('m1'))).toBeNull();
     expect(fixtureNote(fixture('m1', { status: 'Fixture' }))).toBeNull();
+  });
+});
+
+describe('a fixture awaiting its recorded result', () => {
+  const unscored = (overrides: Partial<FeedFixture> = {}) =>
+    fixture('m1', {
+      status: 'Fixture',
+      homeTeam: { name: 'NOVA MD3', score: '' },
+      awayTeam: { name: 'Potomac MD3', score: '' },
+      ...overrides,
+    });
+
+  it('is a fixture past kickoff with no score and nothing to explain it', () => {
+    expect(awaitsRecordedResult(unscored(), NOW)).toBe(true);
+    expect(awaitsRecordedResult(unscored({ status: 'Result' }), NOW)).toBe(true);
+    expect(awaitsRecordedResult(unscored({ awayTeam: { name: 'X', score: '3' } }), NOW)).toBe(true);
+  });
+
+  it('is not one still to be played, or with a score', () => {
+    expect(awaitsRecordedResult(unscored({ dateTime: '2026-11-08T15:00:00Z' }), NOW)).toBe(false);
+    expect(awaitsRecordedResult(fixture('m1'), NOW)).toBe(false);
+  });
+
+  it('is not one its status already explains', () => {
+    for (const status of ['Forfeit', 'Cancelled', 'Postponed', 'Disputed', 'Abandoned']) {
+      expect(awaitsRecordedResult(unscored({ status }), NOW)).toBe(false);
+    }
+  });
+
+  it('is not one with a date that does not read', () => {
+    expect(awaitsRecordedResult(unscored({ dateTime: '' }), NOW)).toBe(false);
   });
 });
 

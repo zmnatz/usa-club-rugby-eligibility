@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { FeedFixture, MatchEventFilters, MatchDetail } from '@zmnatz/usa-club-rugby-data';
 import { EligibilityLinksProvider, type EligibilityRoutes } from './links.tsx';
 import { MatchCenter, type MatchCenterProps } from './MatchCenter.tsx';
@@ -113,5 +113,39 @@ describe('MatchCenter', () => {
     show({ detail: null });
     expect(screen.getByText(/no lineup or events/)).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Match events' })).toBeNull();
+  });
+
+  describe('with no recorded result', () => {
+    const unscored: FeedFixture = {
+      ...fixture,
+      status: 'Fixture',
+      homeTeam: { name: 'NOVA MD1', score: '' },
+      awayTeam: { name: 'Potomac MD1', score: '' },
+    };
+    const refreshedAt = '2026-11-07T09:56:00Z';
+
+    it('says details load nightly, and when they last did, once kickoff has passed', () => {
+      show({ fixture: unscored, detail: null, refreshedAt });
+      const note = screen.getByRole('note');
+      expect(note.textContent).toContain('loaded nightly');
+      expect(note.textContent).toMatch(/Nov 7, 2026.*9:56 AM UTC/);
+      expect(screen.getByText(/no lineup or events are recorded/i)).toBeTruthy();
+    });
+
+    it('has no note for a match still to be played, a called-off one, or one with a result', () => {
+      show({ fixture: { ...unscored, dateTime: '2026-11-08T15:00:00Z' }, detail: null, refreshedAt });
+      expect(screen.queryByRole('note')).toBeNull();
+      cleanup();
+      show({ fixture: { ...unscored, status: 'Postponed' }, detail: null, refreshedAt });
+      expect(screen.queryByRole('note')).toBeNull();
+      cleanup();
+      show({ detail: null, refreshedAt });
+      expect(screen.queryByRole('note')).toBeNull();
+    });
+
+    it('has no note when the host gives no refresh time', () => {
+      show({ fixture: unscored, detail: null });
+      expect(screen.queryByRole('note')).toBeNull();
+    });
   });
 });

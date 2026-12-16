@@ -234,6 +234,20 @@ export function fixtureNote(fixture: FeedFixture): string | null {
   return ['Postponed', 'Disputed', 'Abandoned'].includes(fixture.status) ? fixture.status : null;
 }
 
+/** Statuses that explain a fixture with no result, so its page needs no note. */
+const EXPLAINED_STATUSES = new Set(['Cancelled', 'Postponed', 'Disputed', 'Abandoned']);
+
+/** A fixture whose kickoff has passed and that has no recorded result, with nothing in its
+ *  status to say why: the page someone might expect to be filled in. Rugby Xplorer's
+ *  results are read nightly, so it may just not have been loaded yet. A future fixture, a
+ *  forfeit and a canceled, postponed, disputed or abandoned one are explained as they are. */
+export function awaitsRecordedResult(fixture: FeedFixture, now: Date): boolean {
+  if (isForfeit(fixture) || EXPLAINED_STATUSES.has(fixture.status)) return false;
+  const kickoff = new Date(fixture.dateTime);
+  if (Number.isNaN(+kickoff) || kickoff > now) return false;
+  return fixture.homeTeam.score === '' || fixture.awayTeam.score === '';
+}
+
 /** Which side won a result, or null for a draw or a fixture with no score. */
 export function fixtureWinner(fixture: FeedFixture): 'home' | 'away' | null {
   const home = Number(fixture.homeTeam.score);
