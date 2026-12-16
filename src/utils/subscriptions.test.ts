@@ -3,6 +3,7 @@ import type { FeedFixture } from '@zmnatz/usa-club-rugby-data';
 import { clubCalendarPath, clubFeedPath, sideFeedHref } from './paths';
 import {
   buildClubFeed,
+  buildCompetitionFeed,
   clubOwnFixtures,
   FEED_TYPES,
   findSide,
@@ -171,6 +172,64 @@ describe('a side feed', () => {
 
   it('is a valid empty feed for a side with no results yet', () => {
     const rss = buildClubFeed({ ...input, fixtures: [fixtures[3]], kind: 'rss', side: 'Albany WD1' });
+    expect(rss).toContain('<channel>');
+    expect(rss).not.toContain('<item>');
+  });
+});
+
+describe('a competition feed', () => {
+  const competition = (fixtureList: FeedFixture[], current = true) => ({
+    name: '2027 Capital Men D3',
+    season: '2026/2027',
+    current,
+    fixtures: fixtureList,
+  });
+  const base = { path: '/competition/2026-27/capital-men-d3', origin: 'https://example.test' };
+  const night1 = { ...base, generatedAt: '2026-12-15T06:00:00Z' };
+  const night2 = { ...base, generatedAt: '2026-12-16T06:00:00Z' };
+  const before = [fixture('a', 'Albany MD3', 'Hudson MD3'), upcoming('b')];
+  const after = [fixture('a', 'Albany MD3', 'Hudson MD3'), upcoming('b', { status: 'Result', homeTeam: { name: 'Albany MD3', score: '31' }, awayTeam: { name: 'Hudson MD3', score: '5' }, dateTime: '2026-12-15T15:00:00Z' })];
+  function upcoming(id: string, overrides: Partial<FeedFixture> = {}) {
+    return fixture(id, 'Albany MD3', 'Hudson MD3', {
+      status: 'Fixture',
+      dateTime: '2026-12-15T15:00:00Z',
+      homeTeam: { name: 'Albany MD3', score: '' },
+      awayTeam: { name: 'Hudson MD3', score: '' },
+      ...overrides,
+    });
+  }
+
+  it('covers every team, linking each match to its page', () => {
+    const rss = buildCompetitionFeed({ ...night1, competition: competition(before), kind: 'rss' });
+    expect(rss).toContain('<title>2027 Capital Men D3 2026/2027</title>');
+    expect(rss).toContain('<link>https://example.test/competition/2026-27/capital-men-d3/a/</link>');
+    expect(rss).toContain('href="https://example.test/competition/2026-27/capital-men-d3/feed/"');
+    expect(rss).toContain('Updated nightly');
+  });
+
+  it('says a Locked Season is closed', () => {
+    expect(buildCompetitionFeed({ ...night1, competition: competition(before, false), kind: 'rss' })).toContain('closed');
+  });
+
+  it('shows a new nightly score as a new item and an updated event with the same UID and a higher SEQUENCE', () => {
+    const itemsOf = (rss: string) => rss.match(/<guid[^>]*>[^<]*<\/guid>/g) ?? [];
+    const rss1 = buildCompetitionFeed({ ...night1, competition: competition(before), kind: 'rss' });
+    const rss2 = buildCompetitionFeed({ ...night2, competition: competition(after), kind: 'rss' });
+    expect(itemsOf(rss1)).toHaveLength(1);
+    expect(itemsOf(rss2)).toHaveLength(2);
+
+    const eventB = (ics: string) => ics.split('BEGIN:VEVENT').find((event) => event.includes('UID:b@')) ?? '';
+    const ics1 = eventB(buildCompetitionFeed({ ...night1, competition: competition(before), kind: 'ics' }));
+    const ics2 = eventB(buildCompetitionFeed({ ...night2, competition: competition(after), kind: 'ics' }));
+    const field = (event: string, name: string) => event.match(new RegExp(`^${name}:(.*)$`, 'm'))?.[1] ?? '';
+    expect(field(ics2, 'UID')).toBe(field(ics1, 'UID'));
+    expect(Number(field(ics2, 'SEQUENCE'))).toBeGreaterThan(Number(field(ics1, 'SEQUENCE')));
+    expect(field(ics1, 'SUMMARY')).toBe('Albany MD3 v Hudson MD3');
+    expect(field(ics2, 'SUMMARY')).toBe('Albany MD3 31–5 Hudson MD3');
+  });
+
+  it('is a valid empty feed for a competition with no results yet', () => {
+    const rss = buildCompetitionFeed({ ...night1, competition: competition([upcoming('b')]), kind: 'rss' });
     expect(rss).toContain('<channel>');
     expect(rss).not.toContain('<item>');
   });

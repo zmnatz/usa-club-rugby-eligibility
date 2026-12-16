@@ -87,6 +87,11 @@ export const competitionsPath = (slug = ''): string =>
 export const competitionPath = (seasonSlug: string, slug: string): string =>
   `/competition/${encodeURIComponent(seasonSlug)}/${encodeURIComponent(slug)}`;
 
+/** A competition's results as an RSS feed and its fixtures as an iCalendar file, pages beside
+ *  it like a club's (`clubFeedPath`). */
+export const competitionFeedPath = (competition: string): string => `${competition}/feed`;
+export const competitionCalendarPath = (competition: string): string => `${competition}/calendar`;
+
 /** The old path of a competition, by its CMS id. It redirects to the competition's own. */
 export const legacyCompetitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
 
