@@ -155,3 +155,15 @@ bun run build     # dist/, ESM with declarations
 ```
 
 Releases are published from GitHub releases by `.github/workflows/publish.yml`, using npm trusted publishing (no stored token). The workflow stages the version; approve it with 2FA on npmjs.com to release it.
+
+## Feeds and calendars
+
+`buildResultsFeed(fixtures, options)` returns an RSS 2.0 feed of the fixtures with a result (newest first, at most 50), and `buildCalendar(fixtures, options)` an iCalendar file of every fixture. `buildRss(channel, items)` serves any other list of items. They are pure: the only clock is the published index's `generatedAt`, so one publish always gives the same text, and they say nothing fresher than the nightly data.
+
+```ts
+const rss = buildResultsFeed(fixtures, { title, link, description, generatedAt: index.generatedAt });
+const ics = buildCalendar(fixtures, { title, link, description, generatedAt: index.generatedAt });
+```
+
+An event's `UID` is its fixture id, so it is the same in any calendar it is in. `SEQUENCE` and `LAST-MODIFIED` move on with each publish, so a calendar app updates an event it has when a score arrives.
+
