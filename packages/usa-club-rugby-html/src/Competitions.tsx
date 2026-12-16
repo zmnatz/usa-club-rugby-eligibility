@@ -333,8 +333,8 @@ export interface CompetitionFixturesProps extends TeamLinks {
   fixtures: FeedFixture[];
   /** Results show each side's score and link to the match; fixtures to play, none. */
   kind: 'results' | 'fixtures';
-  /** Where a result's match page is, by fixture id. Without it, a result links to the match
-   *  in Rugby Xplorer. */
+  /** Where a fixture's match page is, by fixture id: a result's, or one still to play. Without
+   *  it, a result links to the match in Rugby Xplorer and a fixture to play has no link. */
   matchHref?: (fixtureId: string) => string;
 }
 
@@ -366,17 +366,18 @@ function ScoreCard({
     <li className="ec-score-card">
       {row('home')}
       {row('away')}
-      {(note || results) && (
+      {(note || results || matchHref) && (
         <div className="ec-score-foot ec-small">
           <span className="ec-muted">{note ?? ''}</span>
-          {results &&
-            (matchHref ? (
-              <Link href={matchHref(fixture.id)}>Match center</Link>
-            ) : (
+          {matchHref ? (
+            <Link href={matchHref(fixture.id)}>Match center</Link>
+          ) : (
+            results && (
               <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
                 In Rugby Xplorer
               </a>
-            ))}
+            )
+          )}
         </div>
       )}
     </li>
@@ -434,7 +435,7 @@ export interface ClubCompetitionSummaryProps {
   competitionHref?: (id: string) => string;
   /** Where a club links, when not the host's club route. */
   clubHref?: (clubKey: string) => string;
-  /** Where a result's match page is, by fixture id. Without it, a result links to Rugby Xplorer. */
+  /** Where a fixture's match page is, by fixture id. Without it, a result links to Rugby Xplorer. */
   matchHref?: (fixtureId: string) => string;
 }
 
@@ -475,12 +476,10 @@ function CompactFixture({
       </span>
       {results && when ? <span className="ec-muted ec-small ec-compact-when">{when}</span> : null}
       {note ? <span className="ec-muted ec-small">{note}</span> : null}
-      {results ? (
-        matchHref ? (
-          <Link href={matchHref(fixture.id)} className="ec-small ec-compact-link">Match</Link>
-        ) : (
-          <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer" className="ec-small ec-compact-link">Match</a>
-        )
+      {matchHref ? (
+        <Link href={matchHref(fixture.id)} className="ec-small ec-compact-link">Match</Link>
+      ) : results ? (
+        <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer" className="ec-small ec-compact-link">Match</a>
       ) : null}
     </li>
   );

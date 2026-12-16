@@ -416,8 +416,8 @@ export interface CompetitionFixturesProps extends TeamLinks {
   fixtures: FeedFixture[];
   /** Results show each side's score and link to the match; fixtures to play, none. */
   kind: 'results' | 'fixtures';
-  /** Where a result's match page is, by fixture id. Without it, a result links to the match
-   *  in Rugby Xplorer. */
+  /** Where a fixture's match page is, by fixture id: a result's, or one still to play. Without
+   *  it, a result links to the match in Rugby Xplorer and a fixture to play has no link. */
   matchHref?: (fixtureId: string) => string;
 }
 
@@ -457,7 +457,7 @@ function ScoreCard({
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, '&:last-child': { pb: 1.5 } }}>
         {row('home')}
         {row('away')}
-        {(note || results) && (
+        {(note || results || matchHref) && (
           <Stack
             direction="row"
             sx={{ justifyContent: 'space-between', pt: 0.75, borderTop: 1, borderColor: 'divider' }}
@@ -465,16 +465,17 @@ function ScoreCard({
             <Typography variant="body2" color="text.secondary">
               {note ?? ''}
             </Typography>
-            {results &&
-              (matchHref ? (
-                <MuiLink variant="body2" component={Link} href={matchHref(fixture.id)}>
-                  Match center
-                </MuiLink>
-              ) : (
+            {matchHref ? (
+              <MuiLink variant="body2" component={Link} href={matchHref(fixture.id)}>
+                Match center
+              </MuiLink>
+            ) : (
+              results && (
                 <MuiLink variant="body2" href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
                   In Rugby Xplorer
                 </MuiLink>
-              ))}
+              )
+            )}
           </Stack>
         )}
       </CardContent>
@@ -548,7 +549,7 @@ export interface ClubCompetitionSummaryProps {
   competitionHref?: (id: string) => string;
   /** Where a club links, when not the host's club route. */
   clubHref?: (clubKey: string) => string;
-  /** Where a result's match page is, by fixture id. Without it, a result links to Rugby Xplorer. */
+  /** Where a fixture's match page is, by fixture id. Without it, a result links to Rugby Xplorer. */
   matchHref?: (fixtureId: string) => string;
 }
 
@@ -599,12 +600,10 @@ function CompactFixture({
       </Typography>
       {results && when ? <Typography component="span" variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', flex: '0 0 auto' }}>{when}</Typography> : null}
       {note ? <Typography component="span" variant="body2" color="text.secondary">{note}</Typography> : null}
-      {results ? (
-        matchHref ? (
-          <MuiLink component={Link} href={matchHref(fixture.id)} variant="body2" sx={{ ml: 'auto', flex: '0 0 auto' }}>Match</MuiLink>
-        ) : (
-          <MuiLink href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ ml: 'auto', flex: '0 0 auto' }}>Match</MuiLink>
-        )
+      {matchHref ? (
+        <MuiLink component={Link} href={matchHref(fixture.id)} variant="body2" sx={{ ml: 'auto', flex: '0 0 auto' }}>Match</MuiLink>
+      ) : results ? (
+        <MuiLink href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ ml: 'auto', flex: '0 0 auto' }}>Match</MuiLink>
       ) : null}
     </Box>
   );

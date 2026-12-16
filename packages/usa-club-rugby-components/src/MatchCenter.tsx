@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 import {
+  awaitsRecordedResult,
   DEFAULT_MATCH_EVENT_FILTERS,
   type FeedFixture,
   filterMatchEvents,
@@ -61,6 +62,10 @@ export interface MatchCenterProps {
    *  component keeps its own, starting from every event. */
   filters?: MatchEventFilters;
   onFiltersChange?: (filters: MatchEventFilters) => void;
+  /** When the data was last loaded (the published index's `generatedAt`). A match past
+   *  kickoff with no recorded result then says details load nightly, and when they last did.
+   *  Without it, no note. */
+  refreshedAt?: string;
   /** Links for the match, such as where to see it in Rugby Xplorer, shown under the score. */
   links?: ReactNode;
 }
@@ -383,8 +388,10 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links }: MatchCenterProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links, refreshedAt }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
+  const awaiting = refreshedAt !== undefined && awaitsRecordedResult(fixture, new Date(refreshedAt));
+  const scored = fixture.homeTeam.score !== '' && fixture.awayTeam.score !== '';
   return (
     <Stack spacing={2}>
       <Scoreline fixture={fixture} clubs={clubs} clubHref={clubHref} crests={crests} />
@@ -393,10 +400,17 @@ export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHr
           {links}
         </Typography>
       )}
+      {awaiting && (
+        <Typography variant="body2" color="text.secondary" align="center" role="note">
+          {`Match details are loaded nightly, and this match has no recorded result yet. Last refreshed ${formatDateTime(refreshedAt)}.`}
+        </Typography>
+      )}
       {detail === null ? (
         <Card component="section">
           <CardContent>
-            <Typography color="text.secondary">Rugby Xplorer has no lineup or events for this match.</Typography>
+            <Typography color="text.secondary">
+              {scored ? 'Rugby Xplorer has no lineup or events for this match.' : 'No lineup or events are recorded for this match yet.'}
+            </Typography>
           </CardContent>
         </Card>
       ) : (

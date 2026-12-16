@@ -1,5 +1,6 @@
 import {
   DEFAULT_MATCH_EVENT_FILTERS,
+  awaitsRecordedResult,
   type FeedFixture,
   filterMatchEvents,
   fixtureNote,
@@ -41,6 +42,10 @@ export interface MatchCenterProps {
   onFiltersChange?: (filters: MatchEventFilters) => void;
   /** Links for the match, such as where to see it in Rugby Xplorer, shown under the score. */
   links?: ReactNode;
+  /** When the data was last loaded (the published index's `generatedAt`). A match past
+   *  kickoff with no recorded result then says details load nightly, and when they last did.
+   *  Without it, no note. */
+  refreshedAt?: string;
 }
 
 function Crest({ name, crests, size = 'hero' }: { name: string; crests?: Record<string, string>; size?: 'hero' | 'small' }) {
@@ -272,15 +277,24 @@ function Events({
 }
 
 /** One played match: the score, both team sheets and the match events. */
-export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links }: MatchCenterProps) {
+export function MatchCenter({ fixture, detail, clubs, clubHref, crests, playerHref, filters, onFiltersChange, links, refreshedAt }: MatchCenterProps) {
   const [own, setOwn] = useState(DEFAULT_MATCH_EVENT_FILTERS);
+  const awaiting = refreshedAt !== undefined && awaitsRecordedResult(fixture, new Date(refreshedAt));
+  const scored = fixture.homeTeam.score !== '' && fixture.awayTeam.score !== '';
   return (
     <div className="ec-stack ec-match">
       <Scoreline fixture={fixture} clubs={clubs} clubHref={clubHref} crests={crests} />
       {links && <p className="ec-match-links">{links}</p>}
+      {awaiting && (
+        <p className="ec-muted ec-small" role="note">
+          {`Match details are loaded nightly, and this match has no recorded result yet. Last refreshed ${formatDateTime(refreshedAt as string)}.`}
+        </p>
+      )}
       {detail === null ? (
         <section className="ec-card">
-          <p className="ec-muted">Rugby Xplorer has no lineup or events for this match.</p>
+          <p className="ec-muted">
+            {scored ? 'Rugby Xplorer has no lineup or events for this match.' : 'No lineup or events are recorded for this match yet.'}
+          </p>
         </section>
       ) : (
         <div className="ec-match-grid">

@@ -72,7 +72,9 @@ export default function SeasonClubPage({ season, slug, club, saved, fixtures, co
         competitionHref={(id) => competitionPaths[id] ?? '#'}
         clubHref={(clubKey) => seasonClubPath(slug, clubKey)}
         matchHref={(fixtureId) => {
-          const entry = competitions.find((item) => item.recentResults.some((f) => f.id === fixtureId));
+          const entry = competitions.find((item) =>
+            [...item.recentResults, ...item.upcomingFixtures].some((f) => f.id === fixtureId),
+          );
           const path = entry && competitionPaths[entry.competitionId];
           return path ? matchPath(path, fixtureId) : '#';
         }}

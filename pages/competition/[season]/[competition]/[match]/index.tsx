@@ -6,7 +6,6 @@ import {
   competitionLabel,
   DEFAULT_MATCH_EVENT_FILTERS,
   type FeedFixture,
-  isResult,
   ladderCrests,
   type MatchEventFilters,
   type MatchDetail,
@@ -36,6 +35,8 @@ interface MatchProps {
   competition: { id: string; name: string; season: string; slug: string; current: boolean; path: string };
   fixture: FeedFixture;
   detail: MatchDetail | null;
+  /** When the data was last loaded, for the note on a match with no result. */
+  refreshedAt: string;
   clubs: Record<string, string>;
   crests: Record<string, string>;
   /** The players on the sheets with a page of their own: in the season's player index. */
@@ -43,8 +44,8 @@ interface MatchProps {
 }
 
 // Generated on first request and cached until the next deploy, like its competition's page
-// (ADR 022). A played fixture of a listed competition has a page, record or not; anything
-// else is a 404.
+// (ADR 022). Every fixture of a listed competition has a page, played or not and record or
+// not; anything else is a 404.
 export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
 
 export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => {
@@ -55,8 +56,8 @@ export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => 
   const id = route.id;
   const file = await published.competition(id);
   const fixture = file?.fixtures.find((item) => item.id === fixtureId);
+  if (!file || !fixture) return { notFound: true };
   const { generatedAt } = await published.index();
-  if (!file || !fixture || !isResult(fixture, new Date(generatedAt))) return { notFound: true };
   const detail = await published.match(id, fixtureId);
   const path = competitionPath(route.seasonSlug, route.slug);
   // A player links to their page only when the season's index has them, so no link 404s.
@@ -71,6 +72,7 @@ export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => 
       competition: { id: file.id, name: file.name, season: file.season, slug: file.slug, current: file.current, path },
       fixture,
       detail,
+      refreshedAt: generatedAt,
       clubs: pick(file.clubs),
       crests: pick(ladderCrests(file.ladder)),
       linked: [...new Set(sheetIds.filter((player) => player && Object.hasOwn(index.players, player)))],
@@ -78,7 +80,7 @@ export const getStaticProps: GetStaticProps<MatchProps> = async ({ params }) => 
   };
 };
 
-export default function MatchPage({ competition, fixture, detail, clubs, crests, linked }: MatchProps) {
+export default function MatchPage({ competition, fixture, detail, refreshedAt, clubs, crests, linked }: MatchProps) {
   const { id, name, season, slug, current, path } = competition;
   // The event filters live in the URL. The static HTML has no query, so it shows every
   // event until the router reads it.
@@ -121,13 +123,16 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
     pageUrl: `${origin}${pageHref(matchPath(path, fixture.id))}`,
     xplorerUrl: matchUrl(fixture.id),
   });
-  const title = `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`;
+  const scored = fixture.homeTeam.score !== '' && fixture.awayTeam.score !== '';
+  const title = scored
+    ? `${fixture.homeTeam.name} ${fixture.homeTeam.score}–${fixture.awayTeam.score} ${fixture.awayTeam.name}`
+    : `${fixture.homeTeam.name} v ${fixture.awayTeam.name}`;
 
   return (
     <>
       <Head>
         <title>{`${title} · ${label} ${season} · USA Club Rugby Eligibility`}</title>
-        <meta name="description" content={`${title}, ${name} ${season}: team sheets and match events from Rugby Xplorer.`} />
+        <meta name="description" content={`${title}, ${name} ${season}${scored ? ': team sheets and match events from Rugby Xplorer.' : ', from Rugby Xplorer.'}`} />
       </Head>
       <Crumbs
         trail={[
@@ -150,6 +155,7 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
         playerHref={playerHref}
         filters={filters}
         onFiltersChange={setFilters}
+        refreshedAt={refreshedAt}
         links={
           <>
             <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
