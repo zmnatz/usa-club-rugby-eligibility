@@ -1,4 +1,5 @@
 import { createContext, type ElementType, type ReactNode, useContext, useMemo } from 'react';
+import { PrintStyles } from './print.tsx';
 
 /** Where the host app serves each page. Include any base path the Link doesn't add. */
 export interface EligibilityRoutes {
@@ -39,7 +40,12 @@ export interface EligibilityLinksProviderProps extends EligibilityLinks {
 /** How the components link to the host's pages. Wrap the app in this once. */
 export function EligibilityLinksProvider({ Link, routes, children }: EligibilityLinksProviderProps) {
   const value = useMemo(() => ({ Link, routes }), [Link, routes]);
-  return <LinksContext.Provider value={value}>{children}</LinksContext.Provider>;
+  return (
+    <LinksContext.Provider value={value}>
+      <PrintStyles />
+      {children}
+    </LinksContext.Provider>
+  );
 }
 
 export function useEligibilityLinks(): EligibilityLinks {

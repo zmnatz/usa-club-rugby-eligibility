@@ -60,6 +60,10 @@ Colors, type and shapes come from your MUI `ThemeProvider`, or from MUI's defaul
 
 The club list and skip link have no MUI equivalent: override them as `EligibilityClubList` and `EligibilitySkipLink`.
 
+## Printing
+
+`EligibilityLinksProvider` also mounts a small `@media print` stylesheet (global rules on MUI's own class names, so screen styles are untouched), and a host adds nothing. On paper a report has no tabs, filters, sort and export buttons, jump links, skip link or Subscribe section; prints black on white whatever the theme's mode; repeats a table's header row on each page and keeps a row on one page; and shows each status as a bordered word, dashed for on track and caution and double for ineligible and doubtful, so statuses read in greyscale. It matches the HTML package's print styles, except that the HTML package's stacked-card tables don't exist here. Components rendered outside the provider (a lone `EligibilityStatusChip`) get none of it.
+
 ## Components
 
 ### `ClubDirectory`
