@@ -66,7 +66,7 @@ export function splitSitemap(paths: string[], size = MAX_SITEMAP_URLS): string[]
 /** One sitemap file. `lastmod` is when the data was last calculated, so it changes only when the data does. */
 export function renderUrlset(origin: string, paths: string[], generatedAt: string): string {
   const lastmod = lastmodOf(generatedAt);
-  const urls = paths.map((path) => `<url><loc>${escape(origin + path)}</loc><lastmod>${lastmod}</lastmod></url>`);
+  const urls = paths.map((path) => `<url><loc>${xmlEscape(origin + path)}</loc><lastmod>${lastmod}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
@@ -78,7 +78,7 @@ export function renderIndex(origin: string, parts: number, generatedAt: string):
   const lastmod = lastmodOf(generatedAt);
   const maps = Array.from(
     { length: parts },
-    (_, i) => `<sitemap><loc>${escape(origin + sitemapPartPath(i + 1))}</loc><lastmod>${lastmod}</lastmod></sitemap>`,
+    (_, i) => `<sitemap><loc>${xmlEscape(origin + sitemapPartPath(i + 1))}</loc><lastmod>${lastmod}</lastmod></sitemap>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.join('\n')}\n</sitemapindex>\n`;
 }
