@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import type { FeedFixture } from '@zmnatz/usa-club-rugby-data';
-import { clubCalendarPath, clubFeedPath } from './paths';
-import { buildClubFeed, clubOwnFixtures, FEED_TYPES, requestOrigin, sendFeed } from './subscriptions';
+import { clubCalendarPath, clubFeedPath, sideFeedHref } from './paths';
+import {
+  buildClubFeed,
+  clubOwnFixtures,
+  FEED_TYPES,
+  findSide,
+  requestOrigin,
+  sendFeed,
+  sideFixtures,
+  sideSlug,
+} from './subscriptions';
 
 const fixture = (id: string, home: string, away: string, overrides: Partial<FeedFixture> = {}): FeedFixture => ({
   id,
@@ -125,5 +134,44 @@ describe('requestOrigin', () => {
     expect(requestOrigin({ headers: { host: 'internal', 'x-forwarded-host': 'example.test', 'x-forwarded-proto': 'https' } })).toBe(
       'https://example.test',
     );
+  });
+});
+
+describe('a side feed', () => {
+  const side = 'Albany MD3';
+
+  it('names a side by its team name, URL-safe, and finds it again', () => {
+    expect(sideSlug('Albany MD3')).toBe('albany-md3');
+    expect(findSide(club, 'albany-md3')).toBe('Albany MD3');
+    expect(findSide(club, 'albany-wd2')).toBeNull();
+    expect(sideFeedHref('albany', 'feed', 'albany-md3')).toBe('/club/albany/feed/?side=albany-md3');
+  });
+
+  it("has only that team's fixtures, and the club's has the union of its sides'", () => {
+    const sideIds = (name: string) => sideFixtures(fixtures, name).map((f) => f.id);
+    expect(sideIds('Albany MD3')).toEqual(['own', 'ahead']);
+    expect(sideIds('Albany WD1')).toEqual(['women']);
+    expect(clubOwnFixtures(fixtures, club).map((f) => f.id).sort()).toEqual([...sideIds('Albany MD3'), ...sideIds('Albany WD1')].sort());
+  });
+
+  it("titles the feed with the side's team name and links to its own address", () => {
+    const rss = buildClubFeed({ ...input, kind: 'rss', side });
+    expect(rss).toContain('<title>Albany MD3</title>');
+    expect(rss).toContain('href="https://example.test/club/albany/feed/?side=albany-md3"');
+    expect(rss).not.toContain('Hudson WD1');
+  });
+
+  it('gives a game the same UID in the side and club calendar', () => {
+    const uids = (ics: string) => ics.match(/^UID:.*$/gm) ?? [];
+    const sideUids = uids(buildClubFeed({ ...input, kind: 'ics', side }));
+    const clubUids = uids(buildClubFeed({ ...input, kind: 'ics' }));
+    expect(sideUids.length).toBe(2);
+    for (const uid of sideUids) expect(clubUids).toContain(uid);
+  });
+
+  it('is a valid empty feed for a side with no results yet', () => {
+    const rss = buildClubFeed({ ...input, fixtures: [fixtures[3]], kind: 'rss', side: 'Albany WD1' });
+    expect(rss).toContain('<channel>');
+    expect(rss).not.toContain('<item>');
   });
 });
