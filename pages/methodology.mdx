@@ -1,6 +1,7 @@
 import { MDXProvider } from '@mdx-js/react';
 import { CLUB_ALIASES } from '@zmnatz/usa-club-rugby-data';
 import { PageLink } from '@/components/Crumbs';
+import { PageMeta } from '@/components/PageMeta';
 import { ISSUES_URL } from '@/utils/paths';
 
 export const elements = {
@@ -15,6 +16,7 @@ export const elements = {
 export default function Layout({ children }) {
   return (
     <div className="prose">
+      <PageMeta title="Methodology · USA Club Rugby Eligibility" description="How the NCS eligibility report reaches each verdict: the rules, the data from Rugby Xplorer, and how it stays current." />
       <MDXProvider components={elements}>{children}</MDXProvider>
     </div>
   );

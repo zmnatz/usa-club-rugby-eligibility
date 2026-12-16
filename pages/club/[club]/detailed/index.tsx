@@ -1,7 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { DetailedParticipation } from '@zmnatz/usa-club-rugby-html';
 import { clubFixtures, type FeedFixture, type ParticipationSnapshot } from '@zmnatz/usa-club-rugby-data';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { clubPath, matchPath, pageHref, playerPath } from '@/utils/paths';
@@ -37,13 +37,10 @@ export const getStaticProps: GetStaticProps<DetailedPageProps> = async ({ params
 export default function ClubDetailedPage({ club, saved, fixtures, matchPaths }: DetailedPageProps) {
   return (
     <>
-      <Head>
-        <title>{`${club.name} round by round · USA Club Rugby Eligibility`}</title>
-        <meta
-          name="description"
-          content={`${club.name}'s players round by round in each division, from the Rugby Xplorer match record.`}
-        />
-      </Head>
+      <PageMeta
+        title={`${club.name} round by round · USA Club Rugby Eligibility`}
+        description={`${club.name}'s players round by round in each division, from the Rugby Xplorer match record.`}
+      />
       <Crumbs
         trail={[{ label: 'All clubs', href: '/' }, { label: club.name, href: clubPath(club.key) }, { label: 'Round by round' }]}
       />

@@ -1,7 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { ReportProblemNote, SeasonRules } from '@zmnatz/usa-club-rugby-html';
 import { type SeasonSummary, seasonSummary } from '@zmnatz/usa-club-rugby-data';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { seasonPath, statsPath } from '@/utils/paths';
 import { lockedSeason } from '@/utils/published';
@@ -85,13 +85,10 @@ function SeasonStatsBody({ summary }: { summary: SeasonSummary }) {
 export default function SeasonStatsPage({ season, slug, summary }: StatsProps) {
   return (
     <>
-      <Head>
-        <title>{`${season} season stats · USA Club Rugby Eligibility`}</title>
-        <meta
-          name="description"
-          content={`NCS eligibility across every USA Club Rugby senior club in the ${season} season, from the Rugby Xplorer match record.`}
-        />
-      </Head>
+      <PageMeta
+        title={`${season} season stats · USA Club Rugby Eligibility`}
+        description={`NCS eligibility across every USA Club Rugby senior club in the ${season} season, from the Rugby Xplorer match record.`}
+      />
       <Crumbs
         trail={[{ label: 'All clubs', href: '/' }, { label: 'Past season stats', href: statsPath('') }, { label: season }]}
       />
