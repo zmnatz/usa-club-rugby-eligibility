@@ -7,7 +7,16 @@ import {
   type PublishedClub,
 } from '@zmnatz/usa-club-rugby-data';
 import { slugify } from './competitionSlugs';
-import { clubCalendarPath, clubFeedPath, clubPath, matchPath, pageHref, sideFeedHref } from './paths';
+import {
+  clubCalendarPath,
+  clubFeedPath,
+  clubPath,
+  competitionCalendarPath,
+  competitionFeedPath,
+  matchPath,
+  pageHref,
+  sideFeedHref,
+} from './paths';
 
 // RSS feeds and calendars for clubs (and, in time, sides and competitions): the data
 // package builds the text from the published fixtures, and this serves it. Everything here
@@ -104,4 +113,29 @@ export function buildClubFeed({ club, fixtures, generatedAt, origin, competition
     },
   };
   return kind === 'rss' ? buildResultsFeed(own, options) : buildCalendar(own, options);
+}
+
+export interface CompetitionFeedInput {
+  competition: { name: string; season: string; current: boolean; fixtures: FeedFixture[] };
+  /** The competition's own path, e.g. "/competition/2026-27/mac-men-d1". */
+  path: string;
+  generatedAt: string;
+  origin: string;
+  kind: FeedKind;
+}
+
+/** A competition's feed or calendar, across every team in it. A Locked Season's says it is
+ *  closed; it is the same file until the next deploy either way. */
+export function buildCompetitionFeed({ competition, path, generatedAt, origin, kind }: CompetitionFeedInput): string {
+  const title = `${competition.name} ${competition.season}`;
+  const status = competition.current ? 'Updated nightly, not as a match ends.' : 'This season is closed, so this will not change.';
+  const options = {
+    title,
+    link: `${origin}${pageHref(path)}`,
+    description: `${kind === 'rss' ? 'Results' : 'Fixtures'} in ${title} from Rugby Xplorer. ${status}`,
+    generatedAt,
+    selfUrl: `${origin}${pageHref(kind === 'rss' ? competitionFeedPath(path) : competitionCalendarPath(path))}`,
+    matchLink: (fixture: FeedFixture) => `${origin}${pageHref(matchPath(path, fixture.id))}`,
+  };
+  return kind === 'rss' ? buildResultsFeed(competition.fixtures, options) : buildCalendar(competition.fixtures, options);
 }
