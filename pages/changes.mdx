@@ -1,6 +1,7 @@
 import { MDXProvider } from '@mdx-js/react';
 import { useEffect } from 'react';
 import { PageLink } from '@/components/Crumbs';
+import { PageMeta } from '@/components/PageMeta';
 
 export const elements = {
   a: ({ href, ...props }) => {
@@ -30,6 +31,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="prose">
+      <PageMeta title="Data changes · USA Club Rugby Eligibility" description="What changed in the published data with each nightly update, for the last 14 updates." />
       <MDXProvider components={elements}>{children}</MDXProvider>
     </div>
   );

@@ -1,5 +1,5 @@
-import Head from 'next/head';
 import { PlayerDetailBody, Tabs, WaiverChip } from '@zmnatz/usa-club-rugby-html';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { clubPath, playerPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
 import type { PlayerPageProps, PlayerSeasonEntry, PlayerSeasonTab } from '@/utils/playerPage';
@@ -52,10 +52,10 @@ export function PlayerPage({ id, name, tabs, shown }: PlayerPageProps) {
   const oneClub = club && others.every((entry) => entry.clubKey === club.clubKey) ? club : null;
   return (
     <>
-      <Head>
-        <title>{`${name}${locked ? ` ${season}` : ''} · USA Club Rugby Eligibility`}</title>
-        <meta name="description" content={`NCS eligibility for ${name}, worked out from the Rugby Xplorer match record.`} />
-      </Head>
+      <PageMeta
+        title={`${name}${locked ? ` ${season}` : ''} · USA Club Rugby Eligibility`}
+        description={`NCS eligibility for ${name}, worked out from the Rugby Xplorer match record.`}
+      />
       <Crumbs
         trail={[
           { label: 'All clubs', href: '/' },

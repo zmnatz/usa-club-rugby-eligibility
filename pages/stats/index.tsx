@@ -1,6 +1,6 @@
 import type { GetServerSideProps } from 'next';
-import Head from 'next/head';
 import { type SeasonSummary, seasonSummary } from '@zmnatz/usa-club-rugby-data';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { statsPath } from '@/utils/paths';
 import { published } from '@/utils/published';
@@ -89,13 +89,10 @@ export default function AllSeasonsStatsPage({ seasons }: { seasons: SeasonStats[
 
   return (
     <>
-      <Head>
-        <title>Past season stats · USA Club Rugby Eligibility</title>
-        <meta
-          name="description"
-          content="NCS eligibility across every USA Club Rugby senior club in each past season, from the Rugby Xplorer match record."
-        />
-      </Head>
+      <PageMeta
+        title="Past season stats · USA Club Rugby Eligibility"
+        description="NCS eligibility across every USA Club Rugby senior club in each past season, from the Rugby Xplorer match record."
+      />
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: 'Past season stats' }]} />
       <h1>Past season stats</h1>
       {seasons.length === 0 ? (

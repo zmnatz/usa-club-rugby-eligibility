@@ -1,7 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { ClubDirectory, ReportProblemNote, SeasonRules } from '@zmnatz/usa-club-rugby-html';
 import type { PublishedSeasonFile } from '@zmnatz/usa-club-rugby-data';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { pageHref, seasonClubPath, seasonsPath, statsPath } from '@/utils/paths';
 import { lockedSeason } from '@/utils/published';
@@ -24,9 +24,10 @@ export const getStaticProps: GetStaticProps<SeasonPageProps> = async ({ params }
 export default function SeasonPage({ season, slug, clubs, unplacedTeams }: SeasonPageProps) {
   return (
     <>
-      <Head>
-        <title>{`${season} season · USA Club Rugby Eligibility`}</title>
-      </Head>
+      <PageMeta
+        title={`${season} season · USA Club Rugby Eligibility`}
+        description={`Final NCS eligibility for ${clubs.length} ${clubs.length === 1 ? 'club' : 'clubs'} in the ${season} season, from the Rugby Xplorer match record.`}
+      />
       <Crumbs
         trail={[{ label: 'All clubs', href: '/' }, { label: 'Past seasons', href: seasonsPath }, { label: season }]}
       />
