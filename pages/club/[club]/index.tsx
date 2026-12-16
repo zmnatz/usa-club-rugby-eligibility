@@ -1,6 +1,6 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
-import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
+import { ClubCompetitionSummary, ClubEligibilityReport, SubscribeLinks } from '@zmnatz/usa-club-rugby-html';
 import {
   clubCompetitionEntries,
   clubFixtures,
@@ -9,8 +9,18 @@ import {
   type ParticipationSnapshot,
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
+import { useOrigin, webcalHref } from '@/components/useOrigin';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
-import { clubDetailedPath, matchPath, pageHref, playerPath } from '@/utils/paths';
+import {
+  clubCalendarPath,
+  clubDetailedPath,
+  clubFeedPath,
+  matchPath,
+  pageHref,
+  playerPath,
+  sideFeedHref,
+} from '@/utils/paths';
+import { sideSlug } from '@/utils/subscriptions';
 import { published, type PublishedClub } from '@/utils/published';
 
 interface ClubPageProps {
@@ -54,6 +64,14 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
 };
 
 export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths }: ClubPageProps) {
+  const origin = useOrigin();
+  const calendar = pageHref(clubCalendarPath(club.key));
+  const sides = club.sides.map((side) => {
+    const slug = sideSlug(side.teamName);
+    const feedHref = sideFeedHref(club.key, 'feed', slug);
+    const calendarHref = sideFeedHref(club.key, 'calendar', slug);
+    return { name: side.teamName, feedHref, calendarHref, webcalHref: webcalHref(origin, calendarHref) };
+  });
   return (
     <>
       <Head>
@@ -62,6 +80,11 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
           name="description"
           content={`NCS player eligibility for ${club.name}, worked out from the Rugby Xplorer match record.`}
         />
+        <link rel="alternate" type="application/rss+xml" title={`${club.name} results`} href={pageHref(clubFeedPath(club.key))} />
+        {club.sides.length > 1 &&
+          sides.map((side) => (
+            <link key={side.name} rel="alternate" type="application/rss+xml" title={`${side.name} results`} href={side.feedHref} />
+          ))}
       </Head>
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: club.name }]} />
       <h1>{club.name}</h1>
@@ -69,6 +92,15 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
       <p>
         <a href={pageHref(clubDetailedPath(club.key))}>See every player round by round</a>
       </p>
+      <SubscribeLinks
+        target={{
+          name: club.name,
+          feedHref: pageHref(clubFeedPath(club.key)),
+          calendarHref: calendar,
+          webcalHref: webcalHref(origin, calendar),
+        }}
+        sides={sides}
+      />
       <ClubCompetitionSummary
         entries={competitions}
         competitionHref={(id) => competitionPaths[id] ?? '#'}
