@@ -6,7 +6,8 @@ import {
   type FeedFixture,
   type PublishedClub,
 } from '@zmnatz/usa-club-rugby-data';
-import { clubCalendarPath, clubFeedPath, clubPath, matchPath, pageHref } from './paths';
+import { slugify } from './competitionSlugs';
+import { clubCalendarPath, clubFeedPath, clubPath, matchPath, pageHref, sideFeedHref } from './paths';
 
 // RSS feeds and calendars for clubs (and, in time, sides and competitions): the data
 // package builds the text from the published fixtures, and this serves it. Everything here
@@ -56,6 +57,19 @@ export function clubOwnFixtures(fixtures: FeedFixture[], club: Pick<PublishedClu
   return fixtures.filter((fixture) => teams.has(fixture.homeTeam.name) || teams.has(fixture.awayTeam.name));
 }
 
+/** A side's slug for `?side=`: its team name, URL-safe. */
+export const sideSlug = (teamName: string): string => slugify(teamName);
+
+/** The side of a club a slug names, or null when it names none (or, rarely, two). */
+export function findSide(club: Pick<PublishedClub, 'sides'>, slug: string): string | null {
+  const names = club.sides.map((side) => side.teamName).filter((name) => sideSlug(name) === slug);
+  return names.length === 1 ? names[0] : null;
+}
+
+/** The fixtures one team plays in. */
+export const sideFixtures = (fixtures: FeedFixture[], teamName: string): FeedFixture[] =>
+  fixtures.filter((fixture) => fixture.homeTeam.name === teamName || fixture.awayTeam.name === teamName);
+
 export interface ClubFeedInput {
   club: Pick<PublishedClub, 'key' | 'name' | 'sides'>;
   /** The season's fixtures, any club's. */
@@ -66,17 +80,24 @@ export interface ClubFeedInput {
   /** Each competition's path, by CMS id; a fixture in one with none links to Rugby Xplorer. */
   competitionPaths: Record<string, string>;
   kind: FeedKind;
+  /** The team name of one of the club's sides, to cover only it. */
+  side?: string;
 }
 
-/** A club's feed or calendar over every one of its sides. */
-export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind }: ClubFeedInput): string {
-  const own = clubOwnFixtures(fixtures, club);
+/** A club's feed or calendar over every one of its sides, or over one of them. Event ids are
+ *  the fixtures', so a game is the same event in the side's calendar and the club's. */
+export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind, side }: ClubFeedInput): string {
+  const own = side ? sideFixtures(fixtures, side) : clubOwnFixtures(fixtures, club);
+  const name = side ?? club.name;
+  const selfPath = side
+    ? sideFeedHref(club.key, kind === 'rss' ? 'feed' : 'calendar', sideSlug(side))
+    : pageHref(kind === 'rss' ? clubFeedPath(club.key) : clubCalendarPath(club.key));
   const options = {
-    title: club.name,
+    title: name,
     link: `${origin}${pageHref(clubPath(club.key))}`,
-    description: `${kind === 'rss' ? 'Results' : 'Fixtures'} for ${club.name} from Rugby Xplorer. Updated nightly, not as a match ends.`,
+    description: `${kind === 'rss' ? 'Results' : 'Fixtures'} for ${name} from Rugby Xplorer. Updated nightly, not as a match ends.`,
     generatedAt,
-    selfUrl: `${origin}${pageHref(kind === 'rss' ? clubFeedPath(club.key) : clubCalendarPath(club.key))}`,
+    selfUrl: `${origin}${selfPath}`,
     matchLink: (fixture: FeedFixture) => {
       const path = competitionPaths[fixture.compId];
       return path ? `${origin}${pageHref(matchPath(path, fixture.id))}` : null;

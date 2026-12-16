@@ -17,6 +17,12 @@ export const clubDetailedPath = (clubKey: string): string => `${clubPath(clubKey
 export const clubFeedPath = (clubKey: string): string => `${clubPath(clubKey)}/feed`;
 export const clubCalendarPath = (clubKey: string): string => `${clubPath(clubKey)}/calendar`;
 
+/** A club's feed and calendar narrowed to one side take its slug as `?side=` (`sideSlug`),
+ *  so a side is not a route of its own: the club's routes serve both. */
+export const SIDE_PARAM = 'side';
+export const sideFeedHref = (clubKey: string, kind: 'feed' | 'calendar', sideSlug: string): string =>
+  `${pageHref(kind === 'feed' ? clubFeedPath(clubKey) : clubCalendarPath(clubKey))}?${SIDE_PARAM}=${encodeURIComponent(sideSlug)}`;
+
 /** A player's page is not under a club: they can play for several over time. It shows
  *  this season, or the newest they're in; a Locked Season they're in has a page of its own. */
 export const playerPath = (playerId: string): string => `/player/${encodeURIComponent(playerId)}`;
