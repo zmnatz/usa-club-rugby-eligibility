@@ -11,6 +11,18 @@ export const clubPath = (clubKey: string): string => `/club/${clubKey}`;
 /** A club's players round by round, a page of its own beside its eligibility report. */
 export const clubDetailedPath = (clubKey: string): string => `${clubPath(clubKey)}/detailed`;
 
+/** A club's results as an RSS feed and its fixtures as an iCalendar file. They are pages like
+ *  any other, with a trailing slash: `trailingSlash` would send a bare path to its slashed
+ *  one anyway, and a calendar app follows that, so there is no file extension to keep. */
+export const clubFeedPath = (clubKey: string): string => `${clubPath(clubKey)}/feed`;
+export const clubCalendarPath = (clubKey: string): string => `${clubPath(clubKey)}/calendar`;
+
+/** A club's feed and calendar narrowed to one side take its slug as `?side=` (`sideSlug`),
+ *  so a side is not a route of its own: the club's routes serve both. */
+export const SIDE_PARAM = 'side';
+export const sideFeedHref = (clubKey: string, kind: 'feed' | 'calendar', sideSlug: string): string =>
+  `${pageHref(kind === 'feed' ? clubFeedPath(clubKey) : clubCalendarPath(clubKey))}?${SIDE_PARAM}=${encodeURIComponent(sideSlug)}`;
+
 /** A player's page is not under a club: they can play for several over time. It shows
  *  this season, or the newest they're in; a Locked Season they're in has a page of its own. */
 export const playerPath = (playerId: string): string => `/player/${encodeURIComponent(playerId)}`;
@@ -74,6 +86,11 @@ export const competitionsPath = (slug = ''): string =>
  *  that renders it reads the competition from these two. */
 export const competitionPath = (seasonSlug: string, slug: string): string =>
   `/competition/${encodeURIComponent(seasonSlug)}/${encodeURIComponent(slug)}`;
+
+/** A competition's results as an RSS feed and its fixtures as an iCalendar file, pages beside
+ *  it like a club's (`clubFeedPath`). */
+export const competitionFeedPath = (competition: string): string => `${competition}/feed`;
+export const competitionCalendarPath = (competition: string): string => `${competition}/calendar`;
 
 /** The old path of a competition, by its CMS id. It redirects to the competition's own. */
 export const legacyCompetitionPath = (id: string): string => `/competition/${encodeURIComponent(id)}`;
