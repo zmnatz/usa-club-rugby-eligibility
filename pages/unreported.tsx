@@ -1,5 +1,4 @@
 import type { GetStaticProps } from 'next';
-import Head from 'next/head';
 import { useRouter } from 'next/router';
 import {
   FULL_SIDE,
@@ -16,6 +15,7 @@ import {
   UnreportedGames,
   type UnreportedReasonKind,
 } from '@zmnatz/usa-club-rugby-html';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { matchPath } from '@/utils/paths';
@@ -82,9 +82,10 @@ export default function UnreportedPage({ games, competitionPaths, season, builtA
 
   return (
     <>
-      <Head>
-        <title>Unreported games · USA Club Rugby Eligibility</title>
-      </Head>
+      <PageMeta
+        title="Unreported games · USA Club Rugby Eligibility"
+        description="Games this season whose result, lineup or substitutions still need entering in Rugby Xplorer, by club."
+      />
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: 'Unreported games' }]} />
       <h1>Unreported games</h1>
       <p className="lead">

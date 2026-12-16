@@ -1,5 +1,4 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
   clubCompetitionEntries,
@@ -9,6 +8,7 @@ import {
   type ParticipationSnapshot,
   type PublishedSeasonFile,
 } from '@zmnatz/usa-club-rugby-data';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { matchPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
@@ -54,9 +54,10 @@ export const getStaticProps: GetStaticProps<SeasonClubPageProps> = async ({ para
 export default function SeasonClubPage({ season, slug, club, saved, fixtures, competitions, competitionPaths }: SeasonClubPageProps) {
   return (
     <>
-      <Head>
-        <title>{`${club.name} ${season} · USA Club Rugby Eligibility`}</title>
-      </Head>
+      <PageMeta
+        title={`${club.name} ${season} · USA Club Rugby Eligibility`}
+        description={`${club.name}'s final NCS eligibility report for the ${season} season, across ${club.sides.length} ${club.sides.length === 1 ? 'side' : 'sides'}, from the Rugby Xplorer match record.`}
+      />
       <Crumbs
         trail={[
           { label: 'All clubs', href: '/' },

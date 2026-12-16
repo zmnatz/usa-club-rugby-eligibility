@@ -1,5 +1,4 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,6 +13,7 @@ import {
   readMatchEventFilters,
 } from '@zmnatz/usa-club-rugby-data';
 import { MatchCenter } from '@zmnatz/usa-club-rugby-html';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import {
   competitionPath,
@@ -125,10 +125,10 @@ export default function MatchPage({ competition, fixture, detail, clubs, crests,
 
   return (
     <>
-      <Head>
-        <title>{`${title} · ${label} ${season} · USA Club Rugby Eligibility`}</title>
-        <meta name="description" content={`${title}, ${name} ${season}: team sheets and match events from Rugby Xplorer.`} />
-      </Head>
+      <PageMeta
+        title={`${title} · ${label} ${season} · USA Club Rugby Eligibility`}
+        description={`${title}, ${name} ${season}: team sheets and match events from Rugby Xplorer.`}
+      />
       <Crumbs
         trail={[
           { label: 'All clubs', href: '/' },

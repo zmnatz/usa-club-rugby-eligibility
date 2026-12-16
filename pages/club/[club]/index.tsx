@@ -1,5 +1,4 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
   clubCompetitionEntries,
@@ -9,9 +8,12 @@ import {
   type ParticipationSnapshot,
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
+import { PageMeta } from '@/components/PageMeta';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { clubDetailedPath, matchPath, pageHref, playerPath } from '@/utils/paths';
 import { published, type PublishedClub } from '@/utils/published';
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 interface ClubPageProps {
   club: PublishedClub;
@@ -20,6 +22,8 @@ interface ClubPageProps {
   competitions: ClubCompetitionEntry[];
   /** Each of those competitions' own path, by id. */
   competitionPaths: Record<string, string>;
+  /** The verdict counts across the club's sides, for the share preview. */
+  verdicts: { eligible: number; onTrack: number; caution: number };
 }
 
 // No club page is generated at build time. The first request for one renders it in
@@ -33,10 +37,11 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
   const club = (await published.clubs()).find((candidate) => candidate.key === key);
   // A key that isn't in the published index is the site's 404, cached like a page.
   if (!club) return { notFound: true };
-  const [{ snapshot }, fixtures, competitionFiles] = await Promise.all([
+  const [{ snapshot }, fixtures, competitionFiles, breakdown] = await Promise.all([
     published.club(club.key),
     published.fixtures(),
     published.currentCompetitionFiles(),
+    published.eligibility(club.key),
   ]);
 
   const competitions = clubCompetitionEntries(club, competitionFiles);
@@ -49,20 +54,22 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
       fixtures: clubFixtures(fixtures, club),
       competitions,
       competitionPaths: await competitionPathsOf(competitions.map((entry) => entry.competitionId)),
+      verdicts: {
+        eligible: sum(breakdown.sides.map((side) => side.summary.eligible)),
+        onTrack: sum(breakdown.sides.map((side) => side.summary.onTrack)),
+        caution: sum(breakdown.sides.map((side) => side.summary.caution)),
+      },
     },
   };
 };
 
-export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths }: ClubPageProps) {
+export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths, verdicts }: ClubPageProps) {
   return (
     <>
-      <Head>
-        <title>{`${club.name} · USA Club Rugby Eligibility`}</title>
-        <meta
-          name="description"
-          content={`NCS player eligibility for ${club.name}, worked out from the Rugby Xplorer match record.`}
-        />
-      </Head>
+      <PageMeta
+        title={`${club.name} · USA Club Rugby Eligibility`}
+        description={`Eligibility for ${club.name}: ${verdicts.eligible} eligible, ${verdicts.onTrack} on track, ${verdicts.caution} caution (${saved.season}).`}
+      />
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: club.name }]} />
       <h1>{club.name}</h1>
       <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>

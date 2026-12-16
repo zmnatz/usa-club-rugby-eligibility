@@ -1,6 +1,6 @@
 import type { GetStaticProps } from 'next';
-import Head from 'next/head';
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
+import { PageMeta } from '@/components/PageMeta';
 import { PageLink } from '@/components/Crumbs';
 import { clubPath, competitionsPath, pageHref, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
 import { published, type PublishedClub, type PublishedSeason } from '@/utils/published';
@@ -26,13 +26,10 @@ const formatDateTime = (dateTime: string) =>
 export default function HomePage({ clubs, season, generatedAt, pastSeasons }: HomeProps) {
   return (
     <>
-      <Head>
-        <title>USA Club Rugby Eligibility</title>
-        <meta
-          name="description"
-          content="NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record."
-        />
-      </Head>
+      <PageMeta
+        title="USA Club Rugby Eligibility"
+        description="NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record."
+      />
       <h1>NCS Eligibility</h1>
       <p className="lead">
         Pick a club to see which players are eligible for the National Championship Series,

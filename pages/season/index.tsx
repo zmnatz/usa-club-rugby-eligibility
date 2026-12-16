@@ -1,5 +1,5 @@
 import type { GetStaticProps } from 'next';
-import Head from 'next/head';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { seasonPath } from '@/utils/paths';
 import { published, type PublishedSeason } from '@/utils/published';
@@ -14,9 +14,10 @@ export const getStaticProps: GetStaticProps<{ seasons: PublishedSeason[] }> = as
 export default function SeasonsPage({ seasons }: { seasons: PublishedSeason[] }) {
   return (
     <>
-      <Head>
-        <title>Past seasons · USA Club Rugby Eligibility</title>
-      </Head>
+      <PageMeta
+        title="Past seasons · USA Club Rugby Eligibility"
+        description="Final NCS eligibility reports for every USA Club Rugby senior club in each past season."
+      />
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: 'Past seasons' }]} />
       <h1>Past seasons</h1>
       {seasons.length === 0 && <p className="lead">No past seasons are published yet.</p>}

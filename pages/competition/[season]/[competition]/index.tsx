@@ -1,5 +1,4 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import Head from 'next/head';
 import { useRouter } from 'next/router';
 import {
   COMPETITION_TABS,
@@ -16,6 +15,7 @@ import {
   splitFixtures,
 } from '@zmnatz/usa-club-rugby-data';
 import { CompetitionFixtures, CompetitionLeaders, CompetitionStandings, Tabs } from '@zmnatz/usa-club-rugby-html';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs } from '@/components/Crumbs';
 import {
   COMPETITION_TAB_PARAM,
@@ -113,13 +113,10 @@ export default function CompetitionPage({ competition, path, results, upcoming, 
 
   return (
     <>
-      <Head>
-        <title>{`${label} ${season} · USA Club Rugby Eligibility`}</title>
-        <meta
-          name="description"
-          content={`${name}: standings, results, fixtures and scoring leaders for the ${season} season, from Rugby Xplorer.`}
-        />
-      </Head>
+      <PageMeta
+        title={`${label} ${season} · USA Club Rugby Eligibility`}
+        description={`${name}: standings, results, fixtures and scoring leaders for the ${season} season, from Rugby Xplorer.`}
+      />
       <Crumbs
         trail={[
           { label: 'All clubs', href: '/' },

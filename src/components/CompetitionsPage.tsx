@@ -1,7 +1,7 @@
-import Head from 'next/head';
 import { useRouter } from 'next/router';
 import type { CompetitionSeason } from '@zmnatz/usa-club-rugby-data';
 import { CompetitionDirectory } from '@zmnatz/usa-club-rugby-html';
+import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
 import { COMPETITION_FILTER_PARAM, competitionsPath, pageHref } from '@/utils/paths';
 
@@ -34,13 +34,10 @@ export function CompetitionsPage({ shown, seasons, competitionPaths }: Competiti
 
   return (
     <>
-      <Head>
-        <title>{`${shown.season} standings and results · USA Club Rugby Eligibility`}</title>
-        <meta
-          name="description"
-          content={`Standings, results and fixtures for every USA Club Rugby senior club competition in the ${shown.season} season, from Rugby Xplorer.`}
-        />
-      </Head>
+      <PageMeta
+        title={`${shown.season} standings and results · USA Club Rugby Eligibility`}
+        description={`Standings, results and fixtures for every USA Club Rugby senior club competition in the ${shown.season} season, from Rugby Xplorer.`}
+      />
       <Crumbs
         trail={[
           { label: 'All clubs', href: '/' },
