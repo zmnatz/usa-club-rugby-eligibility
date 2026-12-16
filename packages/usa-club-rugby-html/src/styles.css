@@ -532,3 +532,46 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 details[open] > .ec-club-comps-summary::before { content: '▾'; }
 .ec-club-comps-summary > h2 { flex: 1 1 auto; }
 .ec-club-comps > details[open] > .ec-club-comps-grid { margin-top: 12px; }
+
+/* Print: a report a coach can take to the sideline. Black on white whatever the screen's
+ * scheme; nothing to click (filters, tabs, buttons, the skip link, subscribe links) is
+ * printed; tables stay tables, with their header repeated on each page and no row split
+ * across two; and a status keeps its word and gets a border, so it reads in greyscale. */
+@media print {
+  :root {
+    --ec-primary: #000;
+    --ec-on-primary: #fff;
+    --ec-fg: #000;
+    --ec-muted: #333;
+    --ec-bg: #fff;
+    --ec-surface: #fff;
+    --ec-border: #666;
+    --ec-hover: #fff;
+    --ec-error: #000;
+    --ec-error-bg: #fff;
+    --ec-warning: #000;
+    --ec-warning-bg: #fff;
+    --ec-success: #000;
+    --ec-success-bg: #fff;
+    --ec-info: #000;
+    --ec-info-bg: #fff;
+  }
+
+  .ec-skip, .ec-controls, .ec-tabs, .ec-btn, .ec-subscribe, .ec-day-chips, .ec-sidenav { display: none !important; }
+
+  .ec-card { border-color: #666; }
+  .ec-table-wrap { overflow: visible; }
+  .ec-table thead { display: table-header-group; }
+  .ec-table tr, .ec-table-stack tr { break-inside: avoid; }
+  .ec-table a { text-decoration: none; }
+
+  /* Sort buttons are headings on paper. */
+  .ec-table th button { border: 0; padding: 0; font: inherit; color: inherit; background: none; }
+  .ec-table th button::after, .ec-table th button::before { content: none !important; }
+
+  /* Color is no cue on paper, so every status is a bordered word; a caution or doubtful one
+     is dashed and an ineligible one double, so the three differ without color. */
+  .ec-chip { background: #fff !important; color: #000 !important; border: 1px solid #000; }
+  .ec-chip--warning { border-style: dashed; }
+  .ec-chip--error { border-style: double; border-width: 3px; }
+}
