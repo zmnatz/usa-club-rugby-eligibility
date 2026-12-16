@@ -532,3 +532,10 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 details[open] > .ec-club-comps-summary::before { content: '▾'; }
 .ec-club-comps-summary > h2 { flex: 1 1 auto; }
 .ec-club-comps > details[open] > .ec-club-comps-grid { margin-top: 12px; }
+
+.ec-subscribe summary { cursor: pointer; }
+.ec-subscribe-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ec-subscribe-row { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 2px; align-items: baseline; }
+.ec-subscribe-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ec-subscribe-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ec-subscribe-note { margin: 12px 0 0; }
