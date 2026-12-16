@@ -1,0 +1,86 @@
+import { createHash } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import {
+  buildCalendar,
+  buildResultsFeed,
+  type FeedFixture,
+  type PublishedClub,
+} from '@zmnatz/usa-club-rugby-data';
+import { clubCalendarPath, clubFeedPath, clubPath, matchPath, pageHref } from './paths';
+
+// RSS feeds and calendars for clubs (and, in time, sides and competitions): the data
+// package builds the text from the published fixtures, and this serves it. Everything here
+// is for getServerSideProps; the page's function writes the response itself.
+
+export type FeedKind = 'rss' | 'ics';
+
+export const FEED_TYPES: Record<FeedKind, string> = {
+  rss: 'application/rss+xml; charset=utf-8',
+  ics: 'text/calendar; charset=utf-8',
+};
+
+/** Fresh at the CDN for a year, which a deploy cuts short, like the pages (ADR 014); a
+ *  reader always asks again and gets a 304 until the data changes. */
+export const UNTIL_NEXT_DEPLOY = 'public, max-age=0, s-maxage=31536000';
+
+/** The address a request came in on, e.g. "https://example.test", for the links in a feed. */
+export function requestOrigin(req: Pick<IncomingMessage, 'headers'>): string {
+  const forwarded = req.headers['x-forwarded-proto'];
+  const proto = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() || 'http';
+  const host = req.headers['x-forwarded-host'] ?? req.headers.host ?? 'localhost';
+  return `${proto}://${Array.isArray(host) ? host[0] : host}`;
+}
+
+/** Writes a feed: its content type, caching and an ETag, and a 304 for a reader that has it. */
+export function sendFeed(
+  req: Pick<IncomingMessage, 'headers'>,
+  res: Pick<ServerResponse, 'setHeader' | 'end' | 'statusCode'>,
+  body: string,
+  kind: FeedKind,
+): void {
+  const etag = `"${createHash('sha1').update(body).digest('hex')}"`;
+  res.setHeader('Content-Type', FEED_TYPES[kind]);
+  res.setHeader('Cache-Control', UNTIL_NEXT_DEPLOY);
+  res.setHeader('ETag', etag);
+  if (req.headers['if-none-match'] === etag) {
+    res.statusCode = 304;
+    res.end();
+    return;
+  }
+  res.end(body);
+}
+
+/** The fixtures a club's sides play in, not every fixture in their divisions. */
+export function clubOwnFixtures(fixtures: FeedFixture[], club: Pick<PublishedClub, 'sides'>): FeedFixture[] {
+  const teams = new Set(club.sides.map((side) => side.teamName));
+  return fixtures.filter((fixture) => teams.has(fixture.homeTeam.name) || teams.has(fixture.awayTeam.name));
+}
+
+export interface ClubFeedInput {
+  club: Pick<PublishedClub, 'key' | 'name' | 'sides'>;
+  /** The season's fixtures, any club's. */
+  fixtures: FeedFixture[];
+  /** The published index's `generatedAt`. */
+  generatedAt: string;
+  origin: string;
+  /** Each competition's path, by CMS id; a fixture in one with none links to Rugby Xplorer. */
+  competitionPaths: Record<string, string>;
+  kind: FeedKind;
+}
+
+/** A club's feed or calendar over every one of its sides. */
+export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind }: ClubFeedInput): string {
+  const own = clubOwnFixtures(fixtures, club);
+  const options = {
+    title: club.name,
+    link: `${origin}${pageHref(clubPath(club.key))}`,
+    description: `${kind === 'rss' ? 'Results' : 'Fixtures'} for ${club.name} from Rugby Xplorer. Updated nightly, not as a match ends.`,
+    generatedAt,
+    selfUrl: `${origin}${pageHref(kind === 'rss' ? clubFeedPath(club.key) : clubCalendarPath(club.key))}`,
+    matchLink: (fixture: FeedFixture) => {
+      const path = competitionPaths[fixture.compId];
+      return path ? `${origin}${pageHref(matchPath(path, fixture.id))}` : null;
+    },
+  };
+  return kind === 'rss' ? buildResultsFeed(own, options) : buildCalendar(own, options);
+}
