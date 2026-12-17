@@ -16,4 +16,13 @@ describe('the Subscribe menu', () => {
     const href = screen.getByRole('link', { name: 'Add to calendar' }).getAttribute('href');
     expect(href).toBe(`webcal://${window.location.host}/club/albany/calendar/`);
   });
+
+  it('joins a group of menus that close each other', () => {
+    const { container } = render(
+      <EligibilityLinksProvider Link="a" routes={routes}>
+        <SubscribeMenu target={target} group="header" />
+      </EligibilityLinksProvider>,
+    );
+    expect(container.querySelector('details')?.getAttribute('name')).toBe('header');
+  });
 });

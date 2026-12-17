@@ -35,34 +35,34 @@ main p.small { color: var(--ec-muted); font-size: 0.875rem; margin-bottom: 16px;
 .site-header a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* The site's pages, in a menu at the header's end that opens over the page below it. */
 .site-menu { position: relative; }
-.site-menu summary {
+.site-menu > summary {
   cursor: pointer;
   padding: 4px 12px;
   border: 1px solid currentColor;
   border-radius: var(--ec-radius);
   list-style: none;
 }
-.site-menu summary::-webkit-details-marker { display: none; }
-.site-menu summary::after { content: " ▾"; }
-.site-menu[open] summary::after { content: " ▴"; }
-.site-menu summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.site-menu > summary::-webkit-details-marker { display: none; }
+.site-menu > summary::after { content: " ▾"; }
+.site-menu[open] > summary::after { content: " ▴"; }
+.site-menu > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* A page's feeds, in a second menu beside it: the package's Subscribe section, its panel
    opening from the header's end so it stays on the screen at phone width. */
 .site-header nav { position: relative; }
 .site-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.site-header .ec-subscribe { border: 0; padding: 0; margin: 0; background: none; }
-.site-header .ec-subscribe summary {
+.site-actions > .subscribe-menu .ec-subscribe { border: 0; padding: 0; margin: 0; background: none; }
+.site-actions > .subscribe-menu .ec-subscribe summary {
   padding: 4px 12px;
   border: 1px solid currentColor;
   border-radius: var(--ec-radius);
   list-style: none;
 }
-.site-header .ec-subscribe summary::-webkit-details-marker { display: none; }
-.site-header .ec-subscribe summary::after { content: " ▾"; }
-.site-header .ec-subscribe[open] summary::after { content: " ▴"; }
-.site-header .ec-subscribe summary strong { font-weight: inherit; }
-.site-header .ec-subscribe summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.site-header .ec-subscribe-panel {
+.site-actions > .subscribe-menu .ec-subscribe summary::-webkit-details-marker { display: none; }
+.site-actions > .subscribe-menu .ec-subscribe summary::after { content: " ▾"; }
+.site-actions > .subscribe-menu .ec-subscribe[open] summary::after { content: " ▴"; }
+.site-actions > .subscribe-menu .ec-subscribe summary strong { font-weight: inherit; }
+.site-actions > .subscribe-menu .ec-subscribe summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.site-actions > .subscribe-menu .ec-subscribe-panel {
   color: var(--ec-fg);
   position: absolute;
   top: calc(100% - 4px);
@@ -78,9 +78,9 @@ main p.small { color: var(--ec-muted); font-size: 0.875rem; margin-bottom: 16px;
   border-radius: var(--ec-radius);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
 }
-.site-header .ec-subscribe-list { margin-top: 0; }
-.site-header .ec-subscribe a { color: var(--ec-primary); }
-.site-menu ul {
+.site-actions > .subscribe-menu .ec-subscribe-list { margin-top: 0; }
+.site-actions > .subscribe-menu .ec-subscribe a { color: var(--ec-primary); }
+.site-menu > ul {
   position: absolute;
   right: 0;
   z-index: 10;
@@ -122,6 +122,20 @@ main.narrow { max-width: 900px; }
 
 /* Print: no chrome, and the page's address once at the end (see the footer). */
 .print-url { display: none; }
+/* The feeds inside the site menu, for a phone: no card, and links that keep their own look
+   rather than a menu item's. */
+.site-menu-subscribe { display: none; color: var(--ec-fg); border-bottom: 1px solid var(--ec-border); }
+.site-menu-subscribe .ec-subscribe { border: 0; margin: 0; padding: 0; background: none; }
+.site-menu-subscribe summary { padding: 8px 16px; cursor: pointer; }
+.site-menu-subscribe summary strong { font-weight: inherit; }
+.site-menu-subscribe .ec-subscribe-panel { padding: 0 16px 12px; }
+.site-menu-subscribe .ec-subscribe a { display: inline; padding: 0; color: var(--ec-primary); }
+@media (max-width: 599px) {
+  .site-actions > .subscribe-menu { display: none; }
+  .site-menu-subscribe { display: list-item; }
+  .site-menu > ul:has(.site-menu-subscribe) { width: min(320px, calc(100vw - 32px)); max-height: 75vh; overflow-y: auto; }
+}
+
 @media print {
   .site-header, .crumbs, .site-footer a { display: none !important; }
   .site { min-height: 0; }
