@@ -45,7 +45,7 @@ function PlayerInClub({ entry, slug }: { entry: PlayerSeasonEntry; slug: string 
  *  has a section for each: eligibility is worked out within a club. A player in two
  *  divisions of one club is one section, not two: the club's match record is the same
  *  for both, so it is listed once and each division keeps its own verdict. */
-export function PlayerPage({ id, name, tabs, shown }: PlayerPageProps) {
+export function PlayerPage({ id, name, tabs, shown, crest }: PlayerPageProps) {
   const { season, slug, clubs } = shown;
   const locked = slug !== null;
   const [club, ...others] = clubs;
@@ -53,6 +53,7 @@ export function PlayerPage({ id, name, tabs, shown }: PlayerPageProps) {
   return (
     <>
       <PageMeta
+        icon={crest}
         title={`${name}${locked ? ` ${season}` : ''} · USA Club Rugby Eligibility`}
         description={`NCS eligibility for ${name}, worked out from the Rugby Xplorer match record.`}
       />

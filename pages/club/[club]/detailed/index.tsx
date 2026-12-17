@@ -2,12 +2,14 @@ import type { GetStaticPaths, GetStaticProps } from 'next';
 import { DetailedParticipation } from '@zmnatz/usa-club-rugby-html';
 import { clubFixtures, type FeedFixture, type ParticipationSnapshot } from '@zmnatz/usa-club-rugby-data';
 import { PageMeta } from '@/components/PageMeta';
+import { teamCrest } from '@/utils/crest';
 import { Crumbs } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { clubPath, matchPath, pageHref, playerPath } from '@/utils/paths';
 import { published, type PublishedClub } from '@/utils/published';
 
 interface DetailedPageProps {
+  crest: string | null;
   club: PublishedClub;
   saved: ParticipationSnapshot;
   fixtures: FeedFixture[];
@@ -24,6 +26,7 @@ export const getStaticProps: GetStaticProps<DetailedPageProps> = async ({ params
   const club = (await published.clubs()).find((candidate) => candidate.key === key);
   if (!club) return { notFound: true };
   const [{ snapshot }, allFixtures] = await Promise.all([published.club(club.key), published.fixtures()]);
+  const crest = teamCrest(club.sides.map((side) => side.teamName), await published.competitionFiles());
   const fixtures = clubFixtures(allFixtures, club);
   const competitionPaths = await competitionPathsOf(fixtures.map((fixture) => fixture.compId));
   const matchPaths = Object.fromEntries(
@@ -31,13 +34,14 @@ export const getStaticProps: GetStaticProps<DetailedPageProps> = async ({ params
       competitionPaths[fixture.compId] ? [[fixture.id, matchPath(competitionPaths[fixture.compId], fixture.id)]] : [],
     ),
   );
-  return { props: { club, saved: snapshot, fixtures, matchPaths } };
+  return { props: { club, saved: snapshot, fixtures, matchPaths, crest } };
 };
 
-export default function ClubDetailedPage({ club, saved, fixtures, matchPaths }: DetailedPageProps) {
+export default function ClubDetailedPage({ club, saved, fixtures, matchPaths, crest }: DetailedPageProps) {
   return (
     <>
       <PageMeta
+        icon={crest}
         title={`${club.name} round by round · USA Club Rugby Eligibility`}
         description={`${club.name}'s players round by round in each division, from the Rugby Xplorer match record.`}
       />

@@ -10,6 +10,7 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
 import { PageMeta } from '@/components/PageMeta';
+import { teamCrest } from '@/utils/crest';
 import type { Subscription } from '@/components/SubscribeMenu';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import {
@@ -37,6 +38,7 @@ interface ClubPageProps {
   verdicts: { eligible: number; onTrack: number; caution: number };
   /** The club's feeds and each side's, for the header's Subscribe menu. */
   subscribe: Subscription;
+  crest: string | null;
 }
 
 // No club page is generated at build time. The first request for one renders it in
@@ -66,6 +68,7 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
       // teams assigned, which its possible matches are worked out from.
       fixtures: clubFixtures(fixtures, club),
       competitions,
+      crest: teamCrest(club.sides.map((side) => side.teamName), competitionFiles),
       competitionPaths: await competitionPathsOf(competitions.map((entry) => entry.competitionId)),
       verdicts: {
         eligible: sum(breakdown.sides.map((side) => side.summary.eligible)),
@@ -87,10 +90,11 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
   };
 };
 
-export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths, verdicts, subscribe }: ClubPageProps) {
+export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths, verdicts, subscribe, crest }: ClubPageProps) {
   return (
     <>
       <PageMeta
+        icon={crest}
         title={`${club.name} · USA Club Rugby Eligibility`}
         description={`Eligibility for ${club.name}: ${verdicts.eligible} eligible, ${verdicts.onTrack} on track, ${verdicts.caution} caution (${saved.season}).`}
       />

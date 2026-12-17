@@ -1,4 +1,5 @@
 import type { OtherClubGames, PlayerClubEntry } from '@zmnatz/usa-club-rugby-data';
+import { teamCrest } from './crest';
 import { published } from './published';
 
 // What a player's page shows, for getStaticProps: the seasons they're in the record of, as
@@ -20,8 +21,16 @@ export interface PlayerPageProps {
   id: string;
   name: string;
   tabs: PlayerSeasonTab[];
+  /** The crest of the first club listed, for the page's icon. */
+  crest: string | null;
   /** The season the page shows, and the player's verdict in each club in it. */
   shown: PlayerSeasonTab & { clubs: PlayerSeasonEntry[] };
+}
+
+/** The crest of a club in a season, by its key: the current season's without a slug. */
+async function clubCrest(clubs: { key: string; sides: { teamName: string }[] }[], key: string | undefined, slug?: string) {
+  const sides = clubs.find((club) => club.key === key)?.sides ?? [];
+  return teamCrest(sides.map((side) => side.teamName), await published.competitionFiles(slug));
 }
 
 /** A player's page for one Locked Season by its slug, or with `slug` null for the current
@@ -44,7 +53,8 @@ export async function playerPage(id: string, slug: string | null): Promise<Playe
         return { ...entry, otherClubs: snapshot.transfers?.[id] ?? [] };
       }),
     );
-    return { id, name, tabs, shown: { season: index.season, slug: null, clubs } };
+    const crest = await clubCrest(await published.clubs(), clubs[0]?.clubKey);
+    return { id, name, tabs, crest, shown: { season: index.season, slug: null, clubs } };
   }
 
   const season = slug === null ? past[0] : past.find((candidate) => candidate.slug === slug);
@@ -54,5 +64,6 @@ export async function playerPage(id: string, slug: string | null): Promise<Playe
     ...entry,
     otherClubs: file.clubFiles[entry.clubKey]?.transfers?.[id] ?? [],
   }));
-  return { id, name, tabs, shown: { season: season.season, slug: season.slug, clubs } };
+  const crest = await clubCrest(file.clubs, clubs[0]?.clubKey, season.slug);
+  return { id, name, tabs, crest, shown: { season: season.season, slug: season.slug, clubs } };
 }

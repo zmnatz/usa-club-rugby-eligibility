@@ -94,11 +94,13 @@ export interface ClubFeedInput {
   side?: string;
   /** Played matches' records by fixture id, for their scoring events. */
   matches?: Record<string, MatchDetail>;
+  /** The side's or club's crest. */
+  image?: string | null;
 }
 
 /** A club's feed or calendar over every one of its sides, or over one of them. Event ids are
  *  the fixtures', so a game is the same event in the side's calendar and the club's. */
-export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind, side, matches = {} }: ClubFeedInput): string {
+export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind, side, matches = {}, image }: ClubFeedInput): string {
   const own = side ? sideFixtures(fixtures, side) : clubOwnFixtures(fixtures, club);
   const name = side ?? club.name;
   const selfPath = side
@@ -108,6 +110,7 @@ export function buildClubFeed({ club, fixtures, generatedAt, origin, competition
     title: name,
     link: `${origin}${pageHref(clubPath(club.key))}`,
     description: `${kind === 'rss' ? 'Results' : 'Fixtures'} for ${name} from Rugby Xplorer. Updated nightly, not as a match ends.`,
+    image: image ?? undefined,
     generatedAt,
     selfUrl: `${origin}${selfPath}`,
     matchLink: (fixture: FeedFixture) => {
