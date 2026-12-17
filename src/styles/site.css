@@ -46,6 +46,40 @@ main p.small { color: var(--ec-muted); font-size: 0.875rem; margin-bottom: 16px;
 .site-menu summary::after { content: " ▾"; }
 .site-menu[open] summary::after { content: " ▴"; }
 .site-menu summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* A page's feeds, in a second menu beside it: the package's Subscribe section, its panel
+   opening from the header's end so it stays on the screen at phone width. */
+.site-header nav { position: relative; }
+.site-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.site-header .ec-subscribe { border: 0; padding: 0; margin: 0; background: none; }
+.site-header .ec-subscribe summary {
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--ec-radius);
+  list-style: none;
+}
+.site-header .ec-subscribe summary::-webkit-details-marker { display: none; }
+.site-header .ec-subscribe summary::after { content: " ▾"; }
+.site-header .ec-subscribe[open] summary::after { content: " ▴"; }
+.site-header .ec-subscribe summary strong { font-weight: inherit; }
+.site-header .ec-subscribe summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.site-header .ec-subscribe-panel {
+  color: var(--ec-fg);
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 16px;
+  z-index: 11;
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--ec-surface);
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+.site-header .ec-subscribe-list { margin-top: 0; }
+.site-header .ec-subscribe a { color: var(--ec-primary); }
 .site-menu ul {
   position: absolute;
   right: 0;

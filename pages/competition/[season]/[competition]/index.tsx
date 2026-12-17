@@ -14,11 +14,11 @@ import {
   readLeaderFilters,
   splitFixtures,
 } from '@zmnatz/usa-club-rugby-data';
-import { CompetitionFixtures, CompetitionLeaders, CompetitionStandings, SubscribeLinks, Tabs } from '@zmnatz/usa-club-rugby-html';
+import { CompetitionFixtures, CompetitionLeaders, CompetitionStandings, Tabs } from '@zmnatz/usa-club-rugby-html';
 import Head from 'next/head';
 import { PageMeta } from '@/components/PageMeta';
 import { Crumbs } from '@/components/Crumbs';
-import { useOrigin, webcalHref } from '@/components/useOrigin';
+import type { Subscription } from '@/components/SubscribeMenu';
 import {
   COMPETITION_TAB_PARAM,
   competitionCalendarPath,
@@ -48,6 +48,8 @@ interface CompetitionProps {
   asOf: string;
   /** The scoring leaders with a page of their own: in the season's player index. */
   linked: string[];
+  /** The competition's feeds, for the header's Subscribe menu. */
+  subscribe: Subscription;
 }
 
 // Generated on first request and cached until the next deploy, like a club page (ADR 014).
@@ -76,14 +78,19 @@ export const getStaticProps: GetStaticProps<CompetitionProps> = async ({ params 
   const linked = file.leaders.players.flatMap((player) =>
     player.playerId && Object.hasOwn(index.players, player.playerId) ? [player.playerId] : [],
   );
-  return { props: { competition, path: competitionPath(route.seasonSlug, route.slug), ...splitFixtures(fixtures, new Date(generatedAt)), asOf: generatedAt, linked } };
+  const path = competitionPath(route.seasonSlug, route.slug);
+  const subscribe = {
+    target: {
+      name: `${competitionLabel(competition.name)} ${competition.season}`,
+      feedHref: pageHref(competitionFeedPath(path)),
+      calendarHref: pageHref(competitionCalendarPath(path)),
+    },
+  };
+  return { props: { competition, path, ...splitFixtures(fixtures, new Date(generatedAt)), asOf: generatedAt, linked, subscribe } };
 };
 
-export default function CompetitionPage({ competition, path, results, upcoming, asOf, linked }: CompetitionProps) {
+export default function CompetitionPage({ competition, path, results, upcoming, asOf, linked, subscribe }: CompetitionProps) {
   const { name, season, slug, current, ladder, clubs, leaders } = competition;
-  const origin = useOrigin();
-  const feedHref = pageHref(competitionFeedPath(path));
-  const calendarHref = pageHref(competitionCalendarPath(path));
   // The open tab lives in the URL. The static HTML has no query, so it shows the default tab
   // until the router reads it.
   const router = useRouter();
@@ -125,7 +132,7 @@ export default function CompetitionPage({ competition, path, results, upcoming, 
         description={`${name}: standings, results, fixtures and scoring leaders for the ${season} season, from Rugby Xplorer.`}
       />
       <Head>
-        <link rel="alternate" type="application/rss+xml" title={`${label} ${season} results`} href={feedHref} />
+        <link rel="alternate" type="application/rss+xml" title={`${label} ${season} results`} href={subscribe.target.feedHref} />
       </Head>
       <Crumbs
         trail={[
@@ -140,9 +147,6 @@ export default function CompetitionPage({ competition, path, results, upcoming, 
         {name !== label && `${name} · `}
         {season} season{current ? ` · as of ${formatDateTime(asOf)}` : ''}
       </p>
-      <SubscribeLinks
-        target={{ name: `${label} ${season}`, feedHref, calendarHref, webcalHref: webcalHref(origin, calendarHref) }}
-      />
       <Tabs
         label="Competition"
         selected={tab}

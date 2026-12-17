@@ -7,6 +7,7 @@ import "@/styles/site.css";
 import { PageLink } from "@/components/Crumbs";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { PrintUrl } from "@/components/PrintUrl";
+import { SubscribeMenu, type Subscription } from "@/components/SubscribeMenu";
 import { ISSUES_URL, routes } from "@/utils/paths";
 
 const DESCRIPTION =
@@ -16,6 +17,8 @@ export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const clubReport = router.pathname === "/club/[club]" || router.pathname === "/season/[season]/[club]";
   const narrow = router.pathname === "/methodology";
+  // Club and competition pages have feeds to follow; theirs come with the page's props.
+  const subscribe: Subscription | undefined = pageProps.subscribe;
 
   return (
     <EligibilityLinksProvider Link={PageLink} routes={routes}>
@@ -32,30 +35,33 @@ export default function App({ Component, pageProps }: AppProps) {
             <PageLink href="/" className="brand">
               USA Club Rugby Eligibility
             </PageLink>
-            {/* A <details>, so it opens with no script. Keyed on the URL, so it closes
-                after a link in it moves the page on. */}
-            <details key={router.asPath} className="site-menu">
-              <summary>Menu</summary>
-              <ul>
-                <li>
-                  <PageLink href="/competitions">Standings and results</PageLink>
-                </li>
-                <li>
-                  <PageLink href="/unreported">Unreported games</PageLink>
-                </li>
-                <li>
-                  <PageLink href="/changes">Data changes</PageLink>
-                </li>
-                <li>
-                  <PageLink href="/methodology">Methodology</PageLink>
-                </li>
-                <li>
-                  <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
-                    Report a problem
-                  </a>
-                </li>
-              </ul>
-            </details>
+            <div className="site-actions">
+              {subscribe && <SubscribeMenu key={router.asPath} {...subscribe} />}
+              {/* A <details>, so it opens with no script. Keyed on the URL, so it closes
+                  after a link in it moves the page on. */}
+              <details key={router.asPath} className="site-menu">
+                <summary>Menu</summary>
+                <ul>
+                  <li>
+                    <PageLink href="/competitions">Standings and results</PageLink>
+                  </li>
+                  <li>
+                    <PageLink href="/unreported">Unreported games</PageLink>
+                  </li>
+                  <li>
+                    <PageLink href="/changes">Data changes</PageLink>
+                  </li>
+                  <li>
+                    <PageLink href="/methodology">Methodology</PageLink>
+                  </li>
+                  <li>
+                    <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+                      Report a problem
+                    </a>
+                  </li>
+                </ul>
+              </details>
+            </div>
           </nav>
         </header>
         <main className={narrow ? "narrow" : undefined}>
