@@ -258,6 +258,16 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
   const listed = async (id: string) =>
     (await competitions()).some((item) => item.competitions.some((comp) => comp.id === id));
 
+  async function matches(competitionId: string): Promise<Record<string, MatchDetail>> {
+    if (!(await listed(competitionId))) return {};
+    try {
+      return (await getJson<PublishedCompetitionMatchesFile>(`competitions/${competitionId}.matches.json`)).matches;
+    } catch (error) {
+      if (error instanceof MissingPublishedFile) return {};
+      throw error;
+    }
+  }
+
   const index = () => getJson<PublishedIndex>('index.json');
   const fixtures = async () => (await getJson<PublishedFixturesFile>('fixtures.json')).fixtures;
 
@@ -302,18 +312,14 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
       );
     },
     /** One played match's team sheets and events, by its competition's id and its fixture
-     *  id, or null when the competition isn't listed or the match has no record. Reads the
-     *  competition's match file, which holds all its played matches. */
+     *  id, or null when the competition isn't listed or the match has no record. */
     async match(competitionId: string, fixtureId: string): Promise<MatchDetail | null> {
-      if (!(await listed(competitionId))) return null;
-      try {
-        const file = await getJson<PublishedCompetitionMatchesFile>(`competitions/${competitionId}.matches.json`);
-        return Object.hasOwn(file.matches, fixtureId) ? file.matches[fixtureId] : null;
-      } catch (error) {
-        if (error instanceof MissingPublishedFile) return null;
-        throw error;
-      }
+      const all = await matches(competitionId);
+      return Object.hasOwn(all, fixtureId) ? all[fixtureId] : null;
     },
+    /** Every played match of a competition that has a record, by fixture id; none when the
+     *  competition isn't listed. */
+    matches,
     /** Which clubs each player is in the record of in one Locked Season, by its slug: what
      *  `playerIndex` is for the current season. */
     seasonPlayerIndex: seasonIndex,

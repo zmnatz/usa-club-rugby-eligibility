@@ -149,3 +149,31 @@ describe('foldLine', () => {
     expect(folded.replace(/\r\n /g, '')).toBe(`X:${'é'.repeat(100)}`);
   });
 });
+
+describe('scoring events', () => {
+  const played = fixture('a', { homeTeam: { name: 'A & B', score: '7' }, awayTeam: { name: 'Potomac', score: '0' } });
+  const scoring = {
+    ...options,
+    events: () => [
+      { minute: '12', kind: 'score' as const, type: 'Try', player: 'Ann <Test>', side: 'home' as const },
+      { kind: 'score' as const, type: 'Conversion', side: null },
+      { minute: '20', kind: 'miss' as const, type: 'Penalty Goal Unsuccessful', side: 'away' as const },
+      { minute: '30', kind: 'card' as const, type: 'Yellow Card', side: 'away' as const },
+    ],
+  };
+
+  it('lists the successful scores under a result in the feed, as escaped HTML', () => {
+    const { item } = new XMLParser().parse(buildResultsFeed([played], scoring)).rss.channel;
+    expect(item.description).toContain("<br/>12' Try: Ann &lt;Test&gt; (A &amp; B)<br/>Conversion");
+    expect(item.description).not.toContain('Penalty');
+    expect(item.description).not.toContain('Yellow');
+  });
+
+  it('lists them in the calendar event, and not on a fixture still to play', () => {
+    const [done, ahead] = events(buildCalendar([played, upcoming('b')], scoring)).map((event) =>
+      String(event.getFirstPropertyValue('description')),
+    );
+    expect(done).toContain("\n12' Try: Ann <Test> (A & B)\nConversion");
+    expect(ahead).not.toContain('Try');
+  });
+});
