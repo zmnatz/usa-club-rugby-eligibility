@@ -48,13 +48,16 @@ export function SubscribeLinks({ target, sides = [] }: SubscribeLinksProps) {
       <summary>
         <strong>Subscribe</strong>
       </summary>
-      <ul className="ec-subscribe-list">
-        <Row target={target} />
-        {sides.length > 1 && sides.map((side) => <Row key={side.name} target={side} />)}
-      </ul>
-      <p className="ec-muted ec-small ec-subscribe-note">
-        Feeds update when the nightly data does, not as a match ends. <Link href={routes.methodology()}>How the data stays current</Link>.
-      </p>
+      {/* One element, so a host can open it as a panel over the page. */}
+      <div className="ec-subscribe-panel">
+        <ul className="ec-subscribe-list">
+          <Row target={target} />
+          {sides.length > 1 && sides.map((side) => <Row key={side.name} target={side} />)}
+        </ul>
+        <p className="ec-muted ec-small ec-subscribe-note">
+          Feeds update when the nightly data does, not as a match ends. <Link href={routes.methodology()}>How the data stays current</Link>.
+        </p>
+      </div>
     </details>
   );
 }

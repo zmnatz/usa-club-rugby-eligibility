@@ -35,18 +35,52 @@ main p.small { color: var(--ec-muted); font-size: 0.875rem; margin-bottom: 16px;
 .site-header a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* The site's pages, in a menu at the header's end that opens over the page below it. */
 .site-menu { position: relative; }
-.site-menu summary {
+.site-menu > summary {
   cursor: pointer;
   padding: 4px 12px;
   border: 1px solid currentColor;
   border-radius: var(--ec-radius);
   list-style: none;
 }
-.site-menu summary::-webkit-details-marker { display: none; }
-.site-menu summary::after { content: " ▾"; }
-.site-menu[open] summary::after { content: " ▴"; }
-.site-menu summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.site-menu ul {
+.site-menu > summary::-webkit-details-marker { display: none; }
+.site-menu > summary::after { content: " ▾"; }
+.site-menu[open] > summary::after { content: " ▴"; }
+.site-menu > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* A page's feeds, in a second menu beside it: the package's Subscribe section, its panel
+   opening from the header's end so it stays on the screen at phone width. */
+.site-header nav { position: relative; }
+.site-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.site-actions > .subscribe-menu .ec-subscribe { border: 0; padding: 0; margin: 0; background: none; }
+.site-actions > .subscribe-menu .ec-subscribe summary {
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--ec-radius);
+  list-style: none;
+}
+.site-actions > .subscribe-menu .ec-subscribe summary::-webkit-details-marker { display: none; }
+.site-actions > .subscribe-menu .ec-subscribe summary::after { content: " ▾"; }
+.site-actions > .subscribe-menu .ec-subscribe[open] summary::after { content: " ▴"; }
+.site-actions > .subscribe-menu .ec-subscribe summary strong { font-weight: inherit; }
+.site-actions > .subscribe-menu .ec-subscribe summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.site-actions > .subscribe-menu .ec-subscribe-panel {
+  color: var(--ec-fg);
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 16px;
+  z-index: 11;
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--ec-surface);
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+.site-actions > .subscribe-menu .ec-subscribe-list { margin-top: 0; }
+.site-actions > .subscribe-menu .ec-subscribe a { color: var(--ec-primary); }
+.site-menu > ul {
   position: absolute;
   right: 0;
   z-index: 10;
@@ -88,6 +122,32 @@ main.narrow { max-width: 900px; }
 
 /* Print: no chrome, and the page's address once at the end (see the footer). */
 .print-url { display: none; }
+/* The feed mark beside "Subscribe", in the header and the phone's menu: a mask, so it takes
+   the text's color. */
+.subscribe-menu summary strong::before {
+  content: "";
+  display: inline-block;
+  width: 0.875em;
+  height: 0.875em;
+  margin-right: 6px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='3' cy='13' r='2'/%3E%3Cpath d='M1 6a9 9 0 0 1 9 9H7.5A6.5 6.5 0 0 0 1 8.5zM1 1a14 14 0 0 1 14 14h-2.5A11.5 11.5 0 0 0 1 3.500z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The feeds inside the site menu, for a phone: no card, and links that keep their own look
+   rather than a menu item's. */
+.site-menu-subscribe { display: none; color: var(--ec-fg); border-bottom: 1px solid var(--ec-border); }
+.site-menu-subscribe .ec-subscribe { border: 0; margin: 0; padding: 0; background: none; }
+.site-menu-subscribe summary { padding: 8px 16px; cursor: pointer; }
+.site-menu-subscribe summary strong { font-weight: inherit; }
+.site-menu-subscribe .ec-subscribe-panel { padding: 0 16px 12px; }
+.site-menu-subscribe .ec-subscribe a { display: inline; padding: 0; color: var(--ec-primary); }
+@media (max-width: 599px) {
+  .site-actions > .subscribe-menu { display: none; }
+  .site-menu-subscribe { display: list-item; }
+  .site-menu > ul:has(.site-menu-subscribe) { width: min(320px, calc(100vw - 32px)); max-height: 75vh; overflow-y: auto; }
+}
+
 @media print {
   .site-header, .crumbs, .site-footer a { display: none !important; }
   .site { min-height: 0; }

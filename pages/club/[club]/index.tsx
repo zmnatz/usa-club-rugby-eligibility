@@ -1,6 +1,6 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
-import { ClubCompetitionSummary, ClubEligibilityReport, SubscribeLinks } from '@zmnatz/usa-club-rugby-html';
+import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
   clubCompetitionEntries,
   clubFixtures,
@@ -10,7 +10,7 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { Crumbs } from '@/components/Crumbs';
 import { PageMeta } from '@/components/PageMeta';
-import { useOrigin, webcalHref } from '@/components/useOrigin';
+import type { Subscription } from '@/components/SubscribeMenu';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import {
   clubCalendarPath,
@@ -35,6 +35,8 @@ interface ClubPageProps {
   competitionPaths: Record<string, string>;
   /** The verdict counts across the club's sides, for the share preview. */
   verdicts: { eligible: number; onTrack: number; caution: number };
+  /** The club's feeds and each side's, for the header's Subscribe menu. */
+  subscribe: Subscription;
 }
 
 // No club page is generated at build time. The first request for one renders it in
@@ -70,19 +72,22 @@ export const getStaticProps: GetStaticProps<ClubPageProps> = async ({ params }) 
         onTrack: sum(breakdown.sides.map((side) => side.summary.onTrack)),
         caution: sum(breakdown.sides.map((side) => side.summary.caution)),
       },
+      subscribe: {
+        target: { name: club.name, feedHref: pageHref(clubFeedPath(club.key)), calendarHref: pageHref(clubCalendarPath(club.key)) },
+        sides: club.sides.map((side) => {
+          const slug = sideSlug(side.teamName);
+          return {
+            name: side.teamName,
+            feedHref: sideFeedHref(club.key, 'feed', slug),
+            calendarHref: sideFeedHref(club.key, 'calendar', slug),
+          };
+        }),
+      },
     },
   };
 };
 
-export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths, verdicts }: ClubPageProps) {
-  const origin = useOrigin();
-  const calendar = pageHref(clubCalendarPath(club.key));
-  const sides = club.sides.map((side) => {
-    const slug = sideSlug(side.teamName);
-    const feedHref = sideFeedHref(club.key, 'feed', slug);
-    const calendarHref = sideFeedHref(club.key, 'calendar', slug);
-    return { name: side.teamName, feedHref, calendarHref, webcalHref: webcalHref(origin, calendarHref) };
-  });
+export default function ClubPage({ club, saved, fixtures, competitions, competitionPaths, verdicts, subscribe }: ClubPageProps) {
   return (
     <>
       <PageMeta
@@ -90,9 +95,9 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
         description={`Eligibility for ${club.name}: ${verdicts.eligible} eligible, ${verdicts.onTrack} on track, ${verdicts.caution} caution (${saved.season}).`}
       />
       <Head>
-        <link rel="alternate" type="application/rss+xml" title={`${club.name} results`} href={pageHref(clubFeedPath(club.key))} />
+        <link rel="alternate" type="application/rss+xml" title={`${club.name} results`} href={subscribe.target.feedHref} />
         {club.sides.length > 1 &&
-          sides.map((side) => (
+          subscribe.sides?.map((side) => (
             <link key={side.name} rel="alternate" type="application/rss+xml" title={`${side.name} results`} href={side.feedHref} />
           ))}
       </Head>
@@ -102,15 +107,6 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
       <p>
         <a href={pageHref(clubDetailedPath(club.key))}>See every player round by round</a>
       </p>
-      <SubscribeLinks
-        target={{
-          name: club.name,
-          feedHref: pageHref(clubFeedPath(club.key)),
-          calendarHref: calendar,
-          webcalHref: webcalHref(origin, calendar),
-        }}
-        sides={sides}
-      />
       <ClubCompetitionSummary
         entries={competitions}
         competitionHref={(id) => competitionPaths[id] ?? '#'}
