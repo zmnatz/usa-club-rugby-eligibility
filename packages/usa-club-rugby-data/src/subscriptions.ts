@@ -1,5 +1,6 @@
 import { fixtureNote } from './competitions.ts';
 import { type FeedFixture, isResult } from './feeds.ts';
+import type { MatchEvent } from './matchDetail.ts';
 import { matchUrl } from './rugbyXplorer.ts';
 
 // Subscribable forms of the published fixtures: an RSS 2.0 feed of results and an
@@ -93,6 +94,9 @@ export interface FixtureFeedOptions {
   selfUrl?: string;
   /** Where a fixture's page is, or null for none; without a page, the match in Rugby Xplorer. */
   matchLink?: (fixture: FeedFixture) => string | null;
+  /** A played fixture's events from its Match Record, when it has one. Its scores are listed
+   *  under the result. */
+  events?: (fixture: FeedFixture) => MatchEvent[] | undefined;
   /** A fixture's venue, when known: the calendar's location. */
   venue?: (fixture: FeedFixture) => string | undefined;
 }
@@ -114,6 +118,23 @@ function describe(fixture: FeedFixture): string {
   return parts.filter(Boolean).join(' · ');
 }
 
+/** One line a successful score, in the record's minute order, e.g. "12' Try: Ann Test
+ *  (Albany MD3)". Missed kicks, cards and substitutions aren't listed. */
+function scoringLines(fixture: FeedFixture, events: MatchEvent[] = []): string[] {
+  return events
+    .filter((event) => event.kind === 'score')
+    .map(({ minute, type, player, side }) => {
+      const team = side === 'home' ? fixture.homeTeam.name : side === 'away' ? fixture.awayTeam.name : '';
+      return [minute ? `${minute}'` : '', player ? `${type}: ${player}` : type, team ? `(${team})` : '']
+        .filter(Boolean)
+        .join(' ');
+    });
+}
+
+/** A reader shows an RSS description as HTML, so its lines are escaped and broken as HTML. */
+const htmlLines = (lines: string[]): string =>
+  lines.map((line) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')).join('<br/>');
+
 /** An RSS feed of the fixtures with a recorded result, newest first, at most
  *  `MAX_FEED_ITEMS`. A fixture the site shows no score for isn't in it. */
 export function buildResultsFeed(fixtures: FeedFixture[], options: FixtureFeedOptions): string {
@@ -126,7 +147,7 @@ export function buildResultsFeed(fixtures: FeedFixture[], options: FixtureFeedOp
     guid: fixture.id,
     title: fixtureTitle(fixture, true),
     link: linkFor(fixture, options),
-    description: describe(fixture),
+    description: htmlLines([describe(fixture), ...scoringLines(fixture, options.events?.(fixture))]),
     published: fixture.dateTime,
   }));
   return buildRss(
@@ -220,7 +241,12 @@ export function buildCalendar(fixtures: FeedFixture[], options: FixtureFeedOptio
       `DTSTART:${start}`,
       `DURATION:${MATCH_DURATION}`,
       `SUMMARY:${icsText(fixtureTitle(fixture, result))}`,
-      `DESCRIPTION:${icsText([fixture.compName, fixture.round, fixtureNote(fixture)].filter(Boolean).join(' · '))}`,
+      `DESCRIPTION:${icsText(
+        [
+          [fixture.compName, fixture.round, fixtureNote(fixture)].filter(Boolean).join(' · '),
+          ...(result ? scoringLines(fixture, options.events?.(fixture)) : []),
+        ].join('\n'),
+      )}`,
       ...(venue ? [`LOCATION:${icsText(venue)}`] : []),
       `URL:${linkFor(fixture, options)}`,
       ...(fixture.status === 'Cancelled' ? ['STATUS:CANCELLED'] : []),

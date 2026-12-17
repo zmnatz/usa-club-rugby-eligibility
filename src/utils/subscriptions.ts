@@ -4,6 +4,7 @@ import {
   buildCalendar,
   buildResultsFeed,
   type FeedFixture,
+  type MatchDetail,
   type PublishedClub,
 } from '@zmnatz/usa-club-rugby-data';
 import { slugify } from './competitionSlugs';
@@ -91,11 +92,13 @@ export interface ClubFeedInput {
   kind: FeedKind;
   /** The team name of one of the club's sides, to cover only it. */
   side?: string;
+  /** Played matches' records by fixture id, for their scoring events. */
+  matches?: Record<string, MatchDetail>;
 }
 
 /** A club's feed or calendar over every one of its sides, or over one of them. Event ids are
  *  the fixtures', so a game is the same event in the side's calendar and the club's. */
-export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind, side }: ClubFeedInput): string {
+export function buildClubFeed({ club, fixtures, generatedAt, origin, competitionPaths, kind, side, matches = {} }: ClubFeedInput): string {
   const own = side ? sideFixtures(fixtures, side) : clubOwnFixtures(fixtures, club);
   const name = side ?? club.name;
   const selfPath = side
@@ -111,6 +114,7 @@ export function buildClubFeed({ club, fixtures, generatedAt, origin, competition
       const path = competitionPaths[fixture.compId];
       return path ? `${origin}${pageHref(matchPath(path, fixture.id))}` : null;
     },
+    events: (fixture: FeedFixture) => matches[fixture.id]?.events,
   };
   return kind === 'rss' ? buildResultsFeed(own, options) : buildCalendar(own, options);
 }
@@ -122,11 +126,13 @@ export interface CompetitionFeedInput {
   generatedAt: string;
   origin: string;
   kind: FeedKind;
+  /** Played matches' records by fixture id, for their scoring events. */
+  matches?: Record<string, MatchDetail>;
 }
 
 /** A competition's feed or calendar, across every team in it. A Locked Season's says it is
  *  closed; it is the same file until the next deploy either way. */
-export function buildCompetitionFeed({ competition, path, generatedAt, origin, kind }: CompetitionFeedInput): string {
+export function buildCompetitionFeed({ competition, path, generatedAt, origin, kind, matches = {} }: CompetitionFeedInput): string {
   const title = `${competition.name} ${competition.season}`;
   const status = competition.current ? 'Updated nightly, not as a match ends.' : 'This season is closed, so this will not change.';
   const options = {
@@ -136,6 +142,7 @@ export function buildCompetitionFeed({ competition, path, generatedAt, origin, k
     generatedAt,
     selfUrl: `${origin}${pageHref(kind === 'rss' ? competitionFeedPath(path) : competitionCalendarPath(path))}`,
     matchLink: (fixture: FeedFixture) => `${origin}${pageHref(matchPath(path, fixture.id))}`,
+    events: (fixture: FeedFixture) => matches[fixture.id]?.events,
   };
   return kind === 'rss' ? buildResultsFeed(competition.fixtures, options) : buildCalendar(competition.fixtures, options);
 }

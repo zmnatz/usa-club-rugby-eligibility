@@ -20,6 +20,7 @@ export const competitionFeedProps =
       res,
       buildCompetitionFeed({
         competition,
+        matches: await published.matches(route.id),
         path: competitionPath(route.seasonSlug, route.slug),
         generatedAt,
         origin: requestOrigin(req),

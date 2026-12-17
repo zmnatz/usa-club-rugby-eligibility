@@ -2,7 +2,7 @@ import type { GetServerSideProps } from 'next';
 import { competitionPathsOf } from './competitionRoutes';
 import { published } from './published';
 import { SIDE_PARAM } from './paths';
-import { buildClubFeed, type FeedKind, findSide, requestOrigin, sendFeed } from './subscriptions';
+import { buildClubFeed, clubOwnFixtures, type FeedKind, findSide, requestOrigin, sendFeed } from './subscriptions';
 
 /** getServerSideProps for a club's (or one side's) feed or calendar: the file as the response, or the 404
  *  for a key that isn't a published club. */
@@ -18,7 +18,11 @@ export const clubFeedProps =
     const side = slug === undefined ? undefined : findSide(club, slug);
     if (side === null) return { notFound: true };
     const [fixtures, { generatedAt }] = await Promise.all([published.fixtures(), published.index()]);
+    // One file per competition the club's sides play in holds its matches' records.
+    const ids = [...new Set(clubOwnFixtures(fixtures, club).map((fixture) => fixture.compId))];
+    const matches = Object.assign({}, ...(await Promise.all(ids.map((id) => published.matches(id)))));
     const body = buildClubFeed({
+      matches,
       club,
       fixtures,
       generatedAt,
