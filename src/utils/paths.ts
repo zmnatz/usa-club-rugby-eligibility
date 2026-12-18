@@ -125,6 +125,8 @@ export const competitionTabHref = (competition: string, tab: string, defaultTab:
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';
 export const ISSUES_URL = `${REPO_URL}/issues`;
+/** Where to suggest a feature: a new issue, opened for a title and description. */
+export const SUGGEST_FEATURE_URL = `${ISSUES_URL}/new?${new URLSearchParams({ title: 'Feature: ', body: 'What would you like the site to do, and why?\n' })}`;
 
 const REPORT_PROMPT: Record<ProblemReport['kind'], string> = {
   'rules-engine': 'The record is right, but this verdict looks wrong under the season’s rules or team matching:',
