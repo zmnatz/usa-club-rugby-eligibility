@@ -8,7 +8,7 @@ import { PageLink } from "@/components/Crumbs";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { PrintUrl } from "@/components/PrintUrl";
 import { SubscribeMenu, type Subscription } from "@/components/SubscribeMenu";
-import { ISSUES_URL, routes } from "@/utils/paths";
+import { ISSUES_URL, SUGGEST_FEATURE_URL, routes } from "@/utils/paths";
 
 const DESCRIPTION =
   "NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record.";
@@ -69,6 +69,11 @@ export default function App({ Component, pageProps }: AppProps) {
                   <li>
                     <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
                       Report a problem
+                    </a>
+                  </li>
+                  <li>
+                    <a href={SUGGEST_FEATURE_URL} target="_blank" rel="noopener noreferrer">
+                      Suggest a feature
                     </a>
                   </li>
                 </ul>
