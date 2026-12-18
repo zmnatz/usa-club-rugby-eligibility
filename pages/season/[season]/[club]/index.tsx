@@ -9,6 +9,7 @@ import {
   type PublishedSeasonFile,
 } from '@zmnatz/usa-club-rugby-data';
 import { PageMeta } from '@/components/PageMeta';
+import { teamCrest } from '@/utils/crest';
 import { Crumbs } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { matchPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
@@ -23,6 +24,7 @@ interface SeasonClubPageProps {
   competitions: ClubCompetitionEntry[];
   /** Each of those competitions' own path, by id. */
   competitionPaths: Record<string, string>;
+  crest: string | null;
 }
 
 // Generated on first request and cached until the next deploy, like a club page
@@ -45,16 +47,18 @@ export const getStaticProps: GetStaticProps<SeasonClubPageProps> = async ({ para
       saved,
       fixtures: clubFixtures(file.fixtures, club),
       competitions,
+      crest: teamCrest(club.sides.map((side) => side.teamName), competitionFiles),
       competitionPaths: await competitionPathsOf(competitions.map((entry) => entry.competitionId)),
     },
   };
 };
 
 /** One club's final report for a Locked Season. */
-export default function SeasonClubPage({ season, slug, club, saved, fixtures, competitions, competitionPaths }: SeasonClubPageProps) {
+export default function SeasonClubPage({ season, slug, club, saved, fixtures, competitions, competitionPaths, crest }: SeasonClubPageProps) {
   return (
     <>
       <PageMeta
+        icon={crest}
         title={`${club.name} ${season} · USA Club Rugby Eligibility`}
         description={`${club.name}'s final NCS eligibility report for the ${season} season, across ${club.sides.length} ${club.sides.length === 1 ? 'side' : 'sides'}, from the Rugby Xplorer match record.`}
       />

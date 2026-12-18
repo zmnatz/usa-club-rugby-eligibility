@@ -1,5 +1,6 @@
 import type { GetServerSideProps } from 'next';
 import { competitionPathsOf } from './competitionRoutes';
+import { teamCrest } from './crest';
 import { published } from './published';
 import { SIDE_PARAM } from './paths';
 import { buildClubFeed, clubOwnFixtures, type FeedKind, findSide, requestOrigin, sendFeed } from './subscriptions';
@@ -23,6 +24,8 @@ export const clubFeedProps =
     const matches = Object.assign({}, ...(await Promise.all(ids.map((id) => published.matches(id)))));
     const body = buildClubFeed({
       matches,
+      // A side without a crest of its own takes its club's.
+      image: teamCrest([...(side ? [side] : []), ...club.sides.map((item) => item.teamName)], await published.competitionFiles()),
       club,
       fixtures,
       generatedAt,

@@ -177,3 +177,18 @@ describe('scoring events', () => {
     expect(ahead).not.toContain('Try');
   });
 });
+
+describe('a feed image', () => {
+  const image = 'https://cdn.test/ru/team/1.png?v=2';
+
+  it('is the RSS channel image and the calendar image', () => {
+    const { channel } = new XMLParser().parse(buildResultsFeed([fixture('a')], { ...options, image })).rss;
+    expect(channel.image.url).toBe(image);
+    expect(buildCalendar([fixture('a')], { ...options, image }).replace(/\r\n /g, '')).toContain(`IMAGE;VALUE=URI;DISPLAY=BADGE:${image}`);
+  });
+
+  it('is left out without one', () => {
+    expect(buildResultsFeed([fixture('a')], options)).not.toContain('<image>');
+    expect(buildCalendar([fixture('a')], options)).not.toContain('IMAGE');
+  });
+});

@@ -30,6 +30,8 @@ export interface RssChannel {
   lastBuildDate: string;
   /** The feed's own address, for readers that want it (`atom:link rel="self"`). */
   selfUrl?: string;
+  /** The address of a picture for the feed, e.g. a team's crest. */
+  image?: string;
 }
 
 const xmlEscape = (text: string): string =>
@@ -65,6 +67,15 @@ export function buildRss(channel: RssChannel, items: RssItem[]): string {
       ? [`<atom:link href="${xmlEscape(channel.selfUrl)}" rel="self" type="application/rss+xml"/>`]
       : []),
   ];
+  if (channel.image) {
+    lines.push(
+      '<image>',
+      `<url>${xmlEscape(channel.image)}</url>`,
+      `<title>${xmlEscape(channel.title)}</title>`,
+      `<link>${xmlEscape(channel.link)}</link>`,
+      '</image>',
+    );
+  }
   for (const item of items) {
     const published = item.published ? rfc822(item.published) : null;
     lines.push(
@@ -92,6 +103,8 @@ export interface FixtureFeedOptions {
   generatedAt: string;
   /** The feed's own address. */
   selfUrl?: string;
+  /** The address of a picture for the feed or calendar, e.g. a team's crest. */
+  image?: string;
   /** Where a fixture's page is, or null for none; without a page, the match in Rugby Xplorer. */
   matchLink?: (fixture: FeedFixture) => string | null;
   /** A played fixture's events from its Match Record, when it has one. Its scores are listed
@@ -157,6 +170,7 @@ export function buildResultsFeed(fixtures: FeedFixture[], options: FixtureFeedOp
       description: options.description,
       lastBuildDate: options.generatedAt,
       selfUrl: options.selfUrl,
+      image: options.image,
     },
     items,
   );
@@ -224,6 +238,8 @@ export function buildCalendar(fixtures: FeedFixture[], options: FixtureFeedOptio
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${icsText(options.title)}`,
     `X-WR-CALDESC:${icsText(options.description)}`,
+    // RFC 7986. Calendar apps that don't know it ignore it.
+    ...(options.image ? [`IMAGE;VALUE=URI;DISPLAY=BADGE:${options.image}`] : []),
   ];
   const sorted = [...fixtures].sort(
     (a, b) => +new Date(a.dateTime) - +new Date(b.dateTime) || a.id.localeCompare(b.id),
