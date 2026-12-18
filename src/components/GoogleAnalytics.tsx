@@ -1,4 +1,6 @@
 import Script from "next/script";
+import { useEffect } from "react";
+import { classifyLink } from "@/utils/analyticsEvents";
 
 // Google Analytics 4 through the Google tag (gtag.js), as on the Rocky Gorge site (ADR 021).
 // The measurement ID is NEXT_PUBLIC_GOOGLE_ANALYTICS, which Next inlines at build time, so a
@@ -6,6 +8,35 @@ import Script from "next/script";
 // `config` sends the first page view; GA's enhanced measurement sends one for each later
 // client-side navigation from the browser's history, so nothing here listens to the router.
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS ?? "";
+
+
+type Gtag = (command: "event", name: string, params: object) => void;
+
+// One click listener for the whole page sends an event for a Subscribe link, a report-an-issue
+// link and a link to Rugby Xplorer, recognized by address (`classifyLink`), so the component
+// packages carry no analytics. It sits in the capture phase, so a link that navigates away is
+// counted first; `gtag` queues the event on `dataLayer`, and its beacon survives the unload.
+function trackLinkClick(event: MouseEvent) {
+  if (event.button !== 0 && event.type !== "auxclick") return;
+  const anchor = (event.target as Element | null)?.closest?.("a[href]");
+  if (!anchor) return;
+  const link = classifyLink(anchor.getAttribute("href") ?? "", window.location.origin);
+  const gtag = (window as unknown as { gtag?: Gtag }).gtag;
+  if (!link || !gtag) return;
+  gtag("event", link.name, { ...link.params, page_path: window.location.pathname, link_url: (anchor as HTMLAnchorElement).href });
+}
+
+function LinkTracking() {
+  useEffect(() => {
+    document.addEventListener("click", trackLinkClick, true);
+    document.addEventListener("auxclick", trackLinkClick, true);
+    return () => {
+      document.removeEventListener("click", trackLinkClick, true);
+      document.removeEventListener("auxclick", trackLinkClick, true);
+    };
+  }, []);
+  return null;
+}
 
 export function GoogleAnalytics({ id = GA_MEASUREMENT_ID }: { id?: string }) {
   if (!id) return null;
@@ -20,8 +51,10 @@ export function GoogleAnalytics({ id = GA_MEASUREMENT_ID }: { id?: string }) {
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', ${JSON.stringify(id)});`}
+gtag('config', ${JSON.stringify(id)});
+window.gtag = gtag;`}
       </Script>
+      <LinkTracking />
     </>
   );
 }
