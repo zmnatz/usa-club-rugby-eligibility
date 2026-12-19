@@ -222,9 +222,9 @@ class Flow:
         """
         response = self.post(tool, args, name=label + " response")
         result = self.get(out(response), "result")
-        ok = self.if_(out(result), "Has Any Value")
+        ok = self.if_(out(result), HAS_VALUE)
         _, txt = self.tool_text(response, name=label + " text")
-        json_ok = self.if_(out(txt), "Begins With", text("{"))
+        json_ok = self.if_(out(txt), BEGINS_WITH, "{")
         parsed = self.parse(out(txt), name=label)
         on_ok(self, parsed)
         self.else_(json_ok)
@@ -246,7 +246,7 @@ class Flow:
             "WFWorkflowIcon": {"WFWorkflowIconStartColor": color, "WFWorkflowIconGlyphNumber": glyph},
             "WFWorkflowImportQuestions": [],
             "WFWorkflowInputContentItemClasses": ["WFStringContentItem"],
-            "WFWorkflowTypes": [],
+            "WFWorkflowTypes": ["WFWorkflowTypeShowInSearch"],
             "WFWorkflowHasShortcutInputVariables": False,
         }
 
@@ -261,7 +261,7 @@ def club_eligibility():
     def got_clubs(f, parsed):
         clubs = f.get(out(parsed), "clubs")
         first = f.first(out(clubs), name="Matching club")
-        has = f.if_(out(first), "Has Any Value")
+        has = f.if_(out(first), HAS_VALUE)
         key_ = f.get(out(first), "key", name="Club key")
 
         def got_club(f, verdicts):
@@ -301,7 +301,7 @@ def player_lookup():
         results = f.end_repeat(each)
         lines = f.lines(out(results))
         summary = f.text(out(lines), name="Summary")
-        has = f.if_(out(lines), "Has Any Value")
+        has = f.if_(out(lines), HAS_VALUE)
         f.say(out(summary))
         f.else_(has)
         f.alert("No players found", "No current player's name contains ", out(name), ".")
@@ -320,7 +320,7 @@ def scoring_leaders():
         current = f.first(out(seasons), name="Current season")
         comps = f.get(out(current), "competitions", name="Competitions")
         each = f.repeat(out(comps))
-        hit = f.if_(key(var("Repeat Item"), "name"), "Contains", text(out(comp)))
+        hit = f.if_(key(var("Repeat Item"), "name"), CONTAINS, text(out(comp)))
         f.add(
             "is.workflow.actions.appendvariable",
             {"WFVariableName": "Matches", "WFInput": attach(var("Repeat Item"))},
@@ -330,7 +330,7 @@ def scoring_leaders():
         f.end_repeat(each)
         found = f.add("is.workflow.actions.getvariable", {"WFVariable": attach(var("Matches"))}, name="Matches")
         match = f.first(out(found), name="Competition")
-        has = f.if_(out(match), "Has Any Value")
+        has = f.if_(out(match), HAS_VALUE)
         comp_id = f.get(out(match), "id", name="Competition id")
 
         def got_comp(f, details):
