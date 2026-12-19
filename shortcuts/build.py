@@ -373,10 +373,7 @@ def assistant():
     live = f.if_(var("Hops"), 4, "go")
     prompt = text(var("System"), "\n\nConversation so far:\n", var("History"), "\n\nYour JSON reply:")
     reply = f.ask_model(prompt, "Model reply")
-    clean = f.match(r"\{[\s\S]*\}", out(reply), "JSON in reply")
-    has_json = f.if_(out(clean), HAS_VALUE)
-    json_text = f.add("is.workflow.actions.text.match.getgroup", {"WFGroupIndex": 0, "matches": attach(out(clean))}, name="Reply JSON")
-    parsed = f.parse(out(json_text), "Reply")
+    parsed = f.parse(out(reply), "Reply")
     tool = f.get(out(parsed), "tool", name="Tool name")
     calling = f.if_(out(tool), HAS_VALUE)
     body = f.text(
@@ -398,9 +395,6 @@ def assistant():
     finish(out(reply))  # JSON, but neither a tool call nor a "say": show what the model wrote
     f.end_if(has_say)
     f.end_if(calling)
-    f.else_(has_json)
-    finish(out(reply))  # not JSON: the model just answered
-    f.end_if(has_json)
     f.end_if(live)
     f.end_repeat_count(hops)
 
