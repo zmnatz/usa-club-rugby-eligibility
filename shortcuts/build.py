@@ -21,8 +21,13 @@ OBJ = "￼"
 # docs); it ran out of room for this prompt, so it isn't used.
 MODEL = "ChatGPT"
 
+# Tool results longer than this many lines are cut before the model sees them, and a question gets this
+# many lookups.
+MAX_LINES = 600
+MAX_HOPS = 6
+
 # `WFCondition` is a number. 100 and 8 match a real export; 99 is from memory of the format.
-HAS_VALUE, BEGINS_WITH, CONTAINS = 100, 8, 99
+HAS_VALUE, BEGINS_WITH, CONTAINS, GREATER_THAN = 100, 8, 99, 2
 
 
 def uid():
@@ -157,11 +162,13 @@ class Flow:
         first = self.first(out(content))
         return result, self.get(out(first), "text", name=name)
 
-    def if_(self, ref, condition, string=None):
+    def if_(self, ref, condition, string=None, number=None):
         gid = uid()
         p = {"GroupingIdentifier": gid, "WFControlFlowMode": 0, "WFCondition": condition, "WFInput": cond_input(ref)}
         if string is not None:
             p["WFConditionalActionString"] = string
+        if number is not None:
+            p["WFNumberValue"] = str(number)
         self.add("is.workflow.actions.conditional", p, output=False)
         return gid
 
@@ -323,7 +330,10 @@ INSTRUCTIONS = (
     "Find a club key with list_clubs and a competition id with list_seasons (competitions: true) before "
     "using them. Filter results (side, status, team, leaders) to keep them short. "
     "If a tool result is empty, say the server is busy and to try again in a minute. Never invent data. "
-    "Tool results are cut after about 120 lines, so always filter. Tools: "
+    "Tool results are cut after about 600 lines, so filter when you can. "
+    "For a club's top scorer: get_club_eligibility lists the club's competitions by name; list_seasons "
+    "(competitions: true) gives their ids; call get_competition for each with leaders: 50 and pick the club's players. "
+    "Tools: "
 )
 STOP = r"(?i)^\W*(stop|cancel|exit|quit|goodbye|never mind)\b"
 BODY_LIST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -378,7 +388,7 @@ def assistant():
         done = f.text("done", name="Done")
         f.set_var("Hops", out(done))
 
-    hops = f.repeat_count(5)
+    hops = f.repeat_count(MAX_HOPS)
     live = f.if_(var("Hops"), 4, "go")
     prompt = text(var("System"), "\n\nConversation so far:\n", var("History"), "\n\nYour JSON reply:")
     reply = f.ask_model(prompt, "Model reply")
@@ -399,13 +409,18 @@ def assistant():
         {"text": attach(out(answer)), "WFTextSeparator": "New Lines"},
         name="Result lines",
     )
+    count = f.add("is.workflow.actions.count", {"WFCountType": "Items", "Input": attach(out(rows))}, name="Line count")
+    long = f.if_(out(count), GREATER_THAN, number=MAX_LINES)
     head = f.add(
         "is.workflow.actions.getitemfromlist",
-        {"WFItemSpecifier": "Items in Range", "WFItemRangeStart": 1, "WFItemRangeEnd": 120, "WFInput": attach(out(rows))},
+        {"WFItemSpecifier": "Items in Range", "WFItemRangeStart": 1, "WFItemRangeEnd": MAX_LINES, "WFInput": attach(out(rows))},
         name="First lines",
     )
-    trimmed = f.lines(out(head), name="Trimmed result")
-    returned = f.text("Tool ", out(tool), " returned: ", out(trimmed), name="Tool line")
+    f.set_var("Trimmed", out(f.lines(out(head), name="Cut result")))
+    f.else_(long)
+    f.set_var("Trimmed", out(f.lines(out(rows), name="Whole result")))
+    f.end_if(long)
+    returned = f.text("Tool ", out(tool), " returned: ", var("Trimmed"), name="Tool line")
     f.append_var("History", out(returned))
     f.else_(calling)
     say = f.get(out(parsed), "say", name="Say")
