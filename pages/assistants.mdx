@@ -29,13 +29,33 @@ This site runs an [MCP](https://modelcontextprotocol.io) server, so an AI assist
 
 ## Connect
 
-The server's address is <McpUrl />. It needs no account, key or install, and every tool is read-only.
+The server's address is <McpUrl />. It needs no account, API key or sign-in, and every tool is read-only. Copy the address exactly, with the trailing slash.
 
-In Claude Code:
+### Claude
+
+1. Open [Connectors](https://claude.ai/customize/connectors) in Claude, click **+ Add**, then **Add custom connector**.
+2. Paste the address and click **Continue**.
+3. Name it (for example "USA Club Rugby"), set **Sign-in method** to **No sign-in**, and click **Add**.
+4. In a chat, click **+**, then **Connectors**, and turn it on. Then ask a question.
+
+This works on every plan, though a Free plan allows one custom connector. On a Team or Enterprise plan an owner adds the connector under **Organization settings > Connectors**, and then each member clicks **Connect** on it. Claude connects from Anthropic's servers, not your computer, so it also works in Claude Desktop and the mobile apps once added.
+
+In Claude Code, run:
 
 <McpSnippet>{`claude mcp add --transport http usa-club-rugby {url}`}</McpSnippet>
 
-In Claude, ChatGPT or another app that takes a connector URL, add a custom connector and paste the address. For a client configured by file, this is the usual shape:
+### ChatGPT
+
+1. On [chatgpt.com](https://chatgpt.com) (the web app, not the mobile apps), open **Plugins**, click **+**, then **Add custom MCP server**.
+2. Enter a name (for example "USA Club Rugby"), and under **Connection** paste the address.
+3. Set authentication to none, tick **I understand and want to continue**, and click **Create as a plugin**.
+4. In a new chat, type **@** and pick the plugin, then ask a question.
+
+OpenAI's documentation lists this for ChatGPT Business and Enterprise/Edu workspaces, where only admins and owners can add a server unless an admin has granted others permission. Whether your plan has it depends on OpenAI, whose menus change often, so if a step doesn't match, see [OpenAI's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+
+### Other apps
+
+Any app that takes a remote MCP server can use the address, as a connector or as this config file entry:
 
 <McpSnippet>{`{
   "mcpServers": {
@@ -43,7 +63,7 @@ In Claude, ChatGPT or another app that takes a connector URL, add a custom conne
   }
 }`}</McpSnippet>
 
-Clients that can only run a local command can use the npm package instead, which runs on your machine and reads the same data:
+An app that can only run a local command can use the npm package instead, which runs on your machine and reads the same data:
 
 ```sh
 claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-mcp
