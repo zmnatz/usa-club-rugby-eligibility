@@ -341,7 +341,8 @@ def assistant():
     history = f.text("", name="Empty history")
     f.set_var("History", out(history))
 
-    turns = f.repeat_count(20)
+    f.speak("What would you like to know?")
+    turns = f.repeat_count(1)  # one question, then done
     heard = f.add("is.workflow.actions.dictatetext", {}, name="Dictated Text")
     f.set_var("Heard", out(heard))
     stop = f.match(STOP, var("Heard"), "Stop words")
