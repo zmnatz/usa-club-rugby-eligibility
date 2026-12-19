@@ -3,6 +3,7 @@ node_modules
 out
 dist
 /public/data
+/packages/usa-club-rugby-mcp/data
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store

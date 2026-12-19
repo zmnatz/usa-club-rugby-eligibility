@@ -33,7 +33,7 @@ export interface SitemapSource {
   competitionSeasons: Pick<CompetitionSeason, 'slug' | 'current' | 'competitions'>[];
 }
 
-const STATIC_PAGES = ['/', '/competitions', seasonsPath, '/stats', '/unreported', '/methodology', '/changes', '/csv'];
+const STATIC_PAGES = ['/', '/competitions', seasonsPath, '/stats', '/unreported', '/methodology', '/assistants', '/changes', '/csv'];
 
 /** A page in the sitemap and the day its content last changed (YYYY-MM-DD). */
 export interface SitemapEntry {

@@ -1,0 +1,11 @@
+# The MCP server is also hosted on the site
+
+Issue #186. `@zmnatz/usa-club-rugby-mcp` ran only as a local command (stdio), so an agent needed Node and an install. Clients that take a URL (Claude, ChatGPT connectors, the MCP inspector) can use the site's own deploy instead.
+
+Decisions, so they are not "fixed" later:
+
+- **A Next route handler at `/mcp/`** (`app/mcp/route.ts`), beside the Pages Router pages, serves the same tools over MCP's Streamable HTTP transport. The site is already on Netlify's Next.js runtime (ADR 012), so there is no second function, config or deploy. With `trailingSlash` a request for `/mcp` gets a 308 to `/mcp/`, which clients follow; give them `https://usa-club-rugby-eligibility.netlify.app/mcp/`.
+- **Stateless, JSON replies.** `handleMcpRequest` (in the MCP package, a function from `Request` to `Response`) builds a server per request and answers with plain JSON, not an event stream, and sets no session. Every tool is a read-only lookup, and a serverless function can't keep a session between requests anyway. `GET` and `DELETE` get a 405. Responses allow any origin, so browser-based clients work; the data is public.
+- **It reads the site's own data.** The route uses `src/utils/published.ts`, so a deployed function reads its own deploy's files and never mixes deploys: the Locked Seasons from the function's own copy (ADR 024), the rest from the CDN (ADR 019). The package's `bundledReader` is for the command, not the site.
+- **The site now depends on the MCP package** (`workspace:*`), and `lib:site` builds it. The `ignore` rule in `netlify.toml` no longer skips a change to `packages/usa-club-rugby-mcp`, since that code now ships in the site.
+- **No auth, but a rate limit.** The data is already public, so there is no authentication. Netlify's code-based rate limiting, which every plan has, holds each IP address to 300 requests a minute with a 429 over it. It is a `[redirects.rate_limit]` rule in `netlify.toml` on `/mcp/` (a rewrite to the same path), since a limit on a function can't be set there. It is by IP address only (per-domain aggregation is Enterprise), and it is generous because a hosted connector's calls all come from its provider's few addresses. Netlify enforces it up to 10 seconds late and doesn't fail a deploy on an invalid rule, so check the deploy log.

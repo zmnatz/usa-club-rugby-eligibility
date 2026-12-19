@@ -16,7 +16,7 @@ const DESCRIPTION =
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const clubReport = router.pathname === "/club/[club]" || router.pathname === "/season/[season]/[club]";
-  const narrow = router.pathname === "/methodology";
+  const narrow = router.pathname === "/methodology" || router.pathname === "/assistants";
   // Club and competition pages have feeds to follow; theirs come with the page's props.
   const subscribe: Subscription | undefined = pageProps.subscribe;
 
@@ -62,6 +62,9 @@ export default function App({ Component, pageProps }: AppProps) {
                   </li>
                   <li>
                     <PageLink href="/changes">Data changes</PageLink>
+                  </li>
+                  <li>
+                    <PageLink href="/assistants">Ask an AI assistant</PageLink>
                   </li>
                   <li>
                     <PageLink href="/methodology">Methodology</PageLink>
