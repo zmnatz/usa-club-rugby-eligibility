@@ -5,7 +5,9 @@ import { PageMeta } from '@/components/PageMeta';
 
 export const elements = {
   a: ({ href, ...props }) =>
-    /^(https?:|mailto:|\/\/)/.test(href) ? (
+    /^(shortcuts:|\/shortcuts\/)/.test(href) ? (
+      <a href={href} {...props} />
+    ) : /^(https?:|mailto:|\/\/)/.test(href) ? (
       <a href={href} target="_blank" rel="noopener noreferrer" {...props} />
     ) : (
       <PageLink href={href} {...props} />
@@ -82,6 +84,25 @@ claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-mcp
 | `get_match` | a played match's team sheets and events |
 
 The data changes once a night, and the server always answers from the latest build of this site. The assistant is told when the data was calculated, but it may not say so, so ask if it matters.
+
+## Siri and Shortcuts
+
+On an iPhone, iPad or Mac you can ask by voice, with no AI assistant. Each shortcut asks one question, looks the answer up here and reads a short summary aloud.
+
+<p>
+  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fclub-eligibility.shortcut&name=Club%20Eligibility">Add Club Eligibility</a>
+  {' '}(<a href="/shortcuts/club-eligibility.shortcut">direct file</a>) Say "Hey Siri, Club Eligibility". It asks for a club's name and gives each side's eligible count.
+</p>
+<p>
+  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fplayer-lookup.shortcut&name=Player%20Lookup">Add Player Lookup</a>
+  {' '}(<a href="/shortcuts/player-lookup.shortcut">direct file</a>) Say "Hey Siri, Player Lookup". It asks for a name and gives up to five matching players with their clubs.
+</p>
+<p>
+  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fscoring-leaders.shortcut&name=Scoring%20Leaders">Add Scoring Leaders</a>
+  {' '}(<a href="/shortcuts/scoring-leaders.shortcut">direct file</a>) Say "Hey Siri, Scoring Leaders". It asks for a competition in the current season and gives its top five scorers.
+</p>
+
+Tap a button once and choose **Add Shortcut** in the Shortcuts app; after that it runs by name from Siri, the Shortcuts app or Spotlight. The first run asks to allow the shortcut to reach this site. A name that matches several clubs or competitions uses the first match, so be specific ("Capital Men D1"). If the server is busy (it allows 300 requests a minute for each address) the shortcut says to try again.
 
 ## For developers
 
