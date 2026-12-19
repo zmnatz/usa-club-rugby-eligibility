@@ -5,15 +5,15 @@ import {
   competitionPath,
   competitionsPath,
   pageHref,
-  playerPath,
   seasonClubPath,
   seasonPath,
   seasonsPath,
   statsPath,
 } from './paths';
 
-// The sitemap: every page the site can serve that a crawler would not otherwise find, since
-// clubs, players and Locked Seasons are generated on first request. Built from the published
+// The sitemap: the pages a crawler would not otherwise find, since clubs and Locked Seasons
+// are generated on first request. Players are left out: about 10,000 pages, each a cold render
+// on a first crawl, and reachable from their club's page. Built from the published
 // indexes, so it lists exactly what exists. The protocol allows 50,000 URLs and 50 MB a file,
 // so a long list is split into parts under an index.
 
@@ -25,8 +25,6 @@ export interface SitemapSource {
   clubKeys: string[];
   lockedSeasons: { slug: string; clubKeys: string[] }[];
   competitionSeasons: Pick<CompetitionSeason, 'slug' | 'current' | 'competitions'>[];
-  /** The current season's players, from `players.json`. */
-  playerIds: string[];
 }
 
 const STATIC_PAGES = ['/', '/competitions', seasonsPath, '/stats', '/unreported', '/methodology', '/changes', '/csv'];
@@ -46,7 +44,6 @@ export function sitemapPaths(source: SitemapSource): string[] {
   for (const route of competitionRoutes(source.competitionSeasons)) {
     paths.push(pageHref(competitionPath(route.seasonSlug, route.slug)));
   }
-  for (const id of source.playerIds) paths.push(pageHref(playerPath(id)));
   return [...new Set(paths)];
 }
 

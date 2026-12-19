@@ -216,20 +216,16 @@ function icsUtc(timestamp: string): string | null {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
-/** A revision number that rises with each publish, so a calendar app updates an event it
- *  already has (same `UID`) instead of keeping the old one or adding a second. The
- *  published data carries no per-fixture history, so every event moves on together. */
-function sequence(generatedAt: string): number {
-  const time = +new Date(generatedAt);
-  return Number.isNaN(time) ? 0 : Math.floor(time / 60000);
-}
+/** A revision number that rises with each change a fixture goes through, so a calendar app
+ *  updates an event it has (same `UID`): 0 as scheduled, +1 once canceled, +1 once it has a
+ *  score. The published data has no per-fixture history, so this counts the stages the
+ *  fixture's state shows; it stays the same on the nights between. */
+const sequence = (result: boolean, canceled: boolean): number => Number(canceled) + Number(result);
 
 /** An iCalendar file of every fixture, past and future. The `UID` of an event is its
  *  fixture's id, the same in any calendar it appears in. */
 export function buildCalendar(fixtures: FeedFixture[], options: FixtureFeedOptions): string {
   const now = new Date(options.generatedAt);
-  const stamp = icsUtc(options.generatedAt);
-  const revision = sequence(options.generatedAt);
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -249,11 +245,12 @@ export function buildCalendar(fixtures: FeedFixture[], options: FixtureFeedOptio
     if (!start) continue;
     const result = isResult(fixture, now);
     const venue = options.venue?.(fixture);
+    // Its own start, not the publish time, so an event's text doesn't change each night.
     lines.push(
       'BEGIN:VEVENT',
       `UID:${icsText(fixture.id)}@usa-club-rugby-eligibility`,
-      ...(stamp ? [`DTSTAMP:${stamp}`, `LAST-MODIFIED:${stamp}`] : []),
-      `SEQUENCE:${revision}`,
+      `DTSTAMP:${start}`,
+      `SEQUENCE:${sequence(result, fixture.status === 'Cancelled')}`,
       `DTSTART:${start}`,
       `DURATION:${MATCH_DURATION}`,
       `SUMMARY:${icsText(fixtureTitle(fixture, result))}`,

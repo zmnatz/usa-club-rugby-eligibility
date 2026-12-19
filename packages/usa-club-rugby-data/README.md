@@ -165,5 +165,5 @@ const rss = buildResultsFeed(fixtures, { title, link, description, generatedAt: 
 const ics = buildCalendar(fixtures, { title, link, description, generatedAt: index.generatedAt });
 ```
 
-An event's `UID` is its fixture id, so it is the same in any calendar it is in. `SEQUENCE` and `LAST-MODIFIED` move on with each publish, so a calendar app updates an event it has when a score arrives.
+An event's `UID` is its fixture id, so it is the same in any calendar it is in. `SEQUENCE` is 0 for a scheduled fixture and rises by one when it is canceled and by one when it has a score, and `DTSTAMP` is the fixture's start, so an event is the same text each night until it is canceled or its score arrives and a calendar app then updates it.
 
