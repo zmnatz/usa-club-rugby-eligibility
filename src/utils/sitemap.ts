@@ -80,10 +80,20 @@ export function renderIndex(origin: string, parts: number, generatedAt: string):
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${maps.join('\n')}\n</sitemapindex>\n`;
 }
 
-/** robots.txt: the site is open, the data files and the feeds (which aren't pages) are not,
- *  and the sitemap is named when there is an origin to name it by. */
+/** Crawlers asked to stay out entirely. A page's cost is its function running, mostly on its
+ *  first request after a deploy (ADRs 014 to 016). These two made about 42,000 requests, about
+ *  27,000 of them function invocations, in the week to 2026-12-19, and sent no visitors. Each
+ *  name is the product token in the crawler's user agent. robots.txt is a request: a crawler
+ *  that ignores it has to be stopped at the edge instead. */
+export const BLOCKED_CRAWLERS = ['ShapBot', 'ExaSearchBot'];
+
+/** robots.txt: the site is open except to `BLOCKED_CRAWLERS`, the data files and the feeds
+ *  (which aren't pages) are not, and the sitemap is named when there is an origin to name it by. */
 export function robotsTxt(origin: string): string {
   const lines = [
+    ...BLOCKED_CRAWLERS.map((name) => `User-agent: ${name}`),
+    'Disallow: /',
+    '',
     'User-agent: *',
     'Allow: /',
     'Disallow: /data/',

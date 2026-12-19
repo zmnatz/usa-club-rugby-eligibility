@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createPublishedClient, memoryReader } from '@zmnatz/usa-club-rugby-data';
 import {
+  BLOCKED_CRAWLERS,
   MAX_SITEMAP_URLS,
   renderIndex,
   renderUrlset,
@@ -87,6 +88,14 @@ describe('robotsTxt', () => {
 
   it('names no sitemap without one', () => {
     expect(robotsTxt('')).not.toContain('Sitemap');
+  });
+
+  it('shuts the blocked crawlers out in a group of their own, ahead of the open one', () => {
+    const text = robotsTxt('https://example.test');
+    const groups = text.split('\n\n');
+    expect(groups[0]).toBe(`${BLOCKED_CRAWLERS.map((name) => `User-agent: ${name}`).join('\n')}\nDisallow: /`);
+    expect(groups[1]).toMatch(/^User-agent: \*\nAllow: \//);
+    expect(BLOCKED_CRAWLERS).toEqual(['ShapBot', 'ExaSearchBot']);
   });
 });
 
