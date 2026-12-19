@@ -16,6 +16,9 @@ from pathlib import Path
 ENDPOINT = "https://usa-club-rugby-eligibility.netlify.app/mcp/"  # keep the trailing slash
 OBJ = "￼"
 
+# `WFCondition` is a number. 100 and 8 match a real export; 99 is from memory of the format.
+HAS_VALUE, BEGINS_WITH, CONTAINS = 100, 8, 99
+
 
 def uid():
     return str(uuid.uuid4()).upper()
