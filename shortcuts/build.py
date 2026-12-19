@@ -350,16 +350,31 @@ def assistant():
     f.speak("Okay, goodbye.")
     f.exit_()
     f.end_if(stopping)
+    f.add(
+        "is.workflow.actions.notification",
+        {"WFNotificationActionTitle": "Club Rugby", "WFNotificationActionBody": text("Looking up: ", var("Heard"))},
+        output=False,
+    )
     said = f.text("User: ", var("Heard"), name="User line")
     f.append_var("History", out(said))
     go = f.text("go", name="Go")
     f.set_var("Hops", out(go))
+
+    def finish(answer):
+        """Show the answer on screen and speak it, and stop looking things up."""
+        f.set_var("Answer", answer)
+        f.say(var("Answer"))
+        line = f.text("Assistant: ", var("Answer"), name="Assistant line")
+        f.append_var("History", out(line))
+        done = f.text("done", name="Done")
+        f.set_var("Hops", out(done))
 
     hops = f.repeat_count(5)
     live = f.if_(var("Hops"), 4, "go")
     prompt = text(var("System"), "\n\nConversation so far:\n", var("History"), "\n\nYour JSON reply:")
     reply = f.ask_model(prompt, "Model reply")
     clean = f.match(r"\{[\s\S]*\}", out(reply), "JSON in reply")
+    has_json = f.if_(out(clean), HAS_VALUE)
     json_text = f.add("is.workflow.actions.text.match.getgroup", {"WFGroupIndex": 0, "matches": attach(out(clean))}, name="Reply JSON")
     parsed = f.parse(out(json_text), "Reply")
     tool = f.get(out(parsed), "tool", name="Tool name")
@@ -377,17 +392,21 @@ def assistant():
     f.append_var("History", out(returned))
     f.else_(calling)
     say = f.get(out(parsed), "say", name="Say")
-    f.speak(out(say))
-    spoken = f.text("Assistant: ", out(say), name="Assistant line")
-    f.append_var("History", out(spoken))
-    done = f.text("done", name="Done")
-    f.set_var("Hops", out(done))
+    has_say = f.if_(out(say), HAS_VALUE)
+    finish(out(say))
+    f.else_(has_say)
+    finish(out(reply))  # JSON, but neither a tool call nor a "say": show what the model wrote
+    f.end_if(has_say)
     f.end_if(calling)
+    f.else_(has_json)
+    finish(out(reply))  # not JSON: the model just answered
+    f.end_if(has_json)
     f.end_if(live)
     f.end_repeat_count(hops)
 
     stuck = f.if_(var("Hops"), 4, "go")
-    f.speak("I couldn't finish that. Try asking it a simpler way.")
+    f.set_var("Answer", out(f.text("I couldn't finish that. Here is what I found:\n", var("History"), name="Gave up")))
+    f.say(var("Answer"))
     f.end_if(stuck)
     f.end_repeat_count(turns)
     f.else_(ready)
