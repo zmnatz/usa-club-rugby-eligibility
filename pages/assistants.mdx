@@ -17,7 +17,7 @@ export const elements = {
 export default function Layout({ children }) {
   return (
     <div className="prose">
-      <PageMeta title="Ask an AI assistant · USA Club Club Rugby" description="Connect an AI assistant to the NCS eligibility data over MCP: ask about clubs, players, verdicts, standings and matches in plain language." />
+      <PageMeta title="Ask an AI assistant · USA Club Rugby Eligibility" description="Connect an AI assistant to the NCS eligibility data over MCP: ask about clubs, players, verdicts, standings and matches in plain language." />
       <MDXProvider components={elements}>{children}</MDXProvider>
     </div>
   );
@@ -90,7 +90,7 @@ The data changes once a night, and the server always answers from the latest bui
 On an iPhone, iPad or Mac you can ask by voice with an Apple Shortcut. Say "Hey Siri, Club Rugby", wait for it to ask what you would like to know, then say your question. It asks Apple's Private Cloud Compute model which of this server's tools to use, looks the answer up here and reads a short reply aloud. Siri can only hear the shortcut's name in that first sentence, so the question comes after the prompt.
 
 <p>
-  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-club-rugby.netlify.app%2Fshortcuts%2Fclub-rugby.shortcut&name=Club%20Rugby">Add Club Rugby</a>
+  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fclub-rugby.shortcut&name=Club%20Rugby">Add Club Rugby</a>
   {' '}(<a href="/shortcuts/club-rugby.shortcut">direct file</a>) 
 </p>
 
