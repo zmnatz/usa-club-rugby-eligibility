@@ -10,7 +10,8 @@
 | Branch | Starts from | Merges into | How |
 | --- | --- | --- | --- |
 | a change: `feat/…`, `fix/…`, `docs/…` | `develop` | `develop` | squash |
-| `release/<version>` | `develop` | `main`, then `main` into `develop` | merge commit |
+| `develop` itself, to deploy the site | | `main`, then `main` into `develop` | merge commit |
+| `release/<version>`, when the packages changed | `develop` | `main`, then `main` into `develop` | merge commit |
 | `hotfix/<version>` | `main` | `main`, then `main` into `develop` | merge commit |
 | `snapshot/<run-id>` (the nightly job) | `main` | `main`, then `main` into `develop` | merge commit |
 
@@ -21,6 +22,12 @@
 The repo records the version in `VERSION` at the root, which only a release changes. The tag `v<version>` is made from it when the release merges into `main`. No `package.json` in the repo has a `version`. Each component package's peer dependency on the data package is `workspace:*`. Just before publishing, the job sets each package's `version` from the tag, and each component package's `@zmnatz/usa-club-rugby-data` peer (the MCP package's dependency) to that same version. It fails before publishing if the tag isn't a version such as `v1.2.3` (a pre-release such as `v1.2.3-beta.1` is allowed).
 
 The latest version is the newest tag: `git tag --list 'v*' --sort=-v:refname | head -1`. Older tags named for one package (`usa-club-rugby-data-v0.4.1`, `usa-club-rugby-components-v0.4.1`) are from when the packages were versioned separately.
+
+## Deploying without a release
+
+Most batches change the site, not the packages. To deploy one, open a pull request from `develop` into `main` and merge it **with a merge commit**. `VERSION` is untouched and already tagged, so `tag.yml` tags nothing and `publish.yml` doesn't run. Netlify deploys `main`, and `merge-back.yml` carries the merge into `develop`.
+
+Cut a release (below) only when something under `packages/` changed since the last tag: `git diff --stat "$(git tag --list 'v*' --sort=-v:refname | head -1)" develop -- packages/`.
 
 ## Cutting a release
 
