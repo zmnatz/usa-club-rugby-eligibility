@@ -52,7 +52,8 @@ NCS player eligibility for every USA Club Rugby senior club, from the Rugby Xplo
 - `GLOSSARY.md`: domain terms. Use them.
 - `docs/adr/`: decisions, including ones carried from the Rocky Gorge tool (000). Read before changing a rule, the nightly job or the package.
 - `docs/reproducing.md`: the pipeline from CMS to verdict and how to check each stage.
-- `docs/releasing.md`: gitflow and releasing the npm packages together (ADR 026).
+- `docs/releasing.md`: gitflow, releasing the npm packages together (ADR 026), and how to write the changelog entry for a release, in plain English for non-technical readers.
+- `CHANGELOG.md`: what's new in each release, for the people who use the site, not developers. Its newest entry shows in the site's "What's new" window (`next.config.ts` reads it at startup). Add the entry in the release's pull request.
 - Keep `pages/methodology.mdx` in step with any change to the rules or data.
 - A change to the shape of the published JSON, or to an export of the package, is a breaking change to the npm package, so its next release is a new minor version (a new major from 1.0). The same goes for the exports of the two component packages. The packages share one version, which lives in `VERSION` at the root (only a release changes it; the tag `v<version>` is made from it, see `docs/releasing.md`), not in `package.json`: don't add one, and keep the component packages' peer on the data package at `workspace:*`. Say in the PR when a change is breaking.
 

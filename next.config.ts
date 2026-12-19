@@ -1,5 +1,7 @@
 import createMDX from '@next/mdx';
+import { readFileSync } from 'node:fs';
 import type { NextConfig } from 'next';
+import { latestRelease } from './src/utils/changelog.ts';
 
 // Netlify's Next.js runtime builds and serves this app (ADR 012). Club and player pages
 // are generated on first request (ADRs 014, 015), and so are a Locked Season's pages and
@@ -14,11 +16,22 @@ import type { NextConfig } from 'next';
 // its own deploy's data, never a later one's. A build without it (local, CI) reads the disk.
 const DEPLOY_URL = process.env.DEPLOY_URL ?? '';
 
+// The newest entry of CHANGELOG.md, for the What's new dialog, inlined into the page's script at
+// build time: a release is a change to that file, so the dialog needs no request and a deploy always
+// matches it. `next dev` reads it at startup.
+const LATEST_RELEASE = latestRelease(
+  readFileSync(new URL('./CHANGELOG.md', import.meta.url), 'utf8'),
+  'https://github.com/zmnatz/usa-club-rugby-eligibility',
+);
+
 const nextConfig: NextConfig = {
   // Pages keep the /<path>/ URLs they had as a static export.
   trailingSlash: true,
   pageExtensions: ['ts', 'tsx', 'mdx'],
-  env: { PUBLISHED_DATA_URL: DEPLOY_URL ? `${DEPLOY_URL.replace(/\/+$/, '')}/data` : '' },
+  env: {
+    LATEST_RELEASE: JSON.stringify(LATEST_RELEASE),
+    PUBLISHED_DATA_URL: DEPLOY_URL ? `${DEPLOY_URL.replace(/\/+$/, '')}/data` : '',
+  },
   outputFileTracingExcludes: {
     '/**': ['./public/data/*.json', './public/data/clubs/**', './public/data/competitions/**'],
   },
