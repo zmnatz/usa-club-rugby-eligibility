@@ -46,7 +46,7 @@ The snapshot merges into `main`, not `develop`, so fresh data still deploys ever
 
 ## Setting up the repository
 
-Done once, by an administrator ([issue](https://github.com/zmnatz/usa-club-rugby-eligibility/issues)): the `RELEASE_TOKEN` Actions secret, and `scripts/setup-gitflow.sh` from [zmnatz/github-workflows](https://github.com/zmnatz/github-workflows#setting-up-a-repository), which sets the `main` and `develop` rulesets and makes `develop` the default branch. `RELEASE_TOKEN` is a fine-grained token for this repository with **Contents** and **Pull requests: read and write**. GitHub starts no workflows for what a workflow's own token does, so the release pull request would get no checks and the tag would publish nothing. When it expires, renew it and update the secret.
+Done once, by an administrator ([issue #200](https://github.com/zmnatz/usa-club-rugby-eligibility/issues/200)): the `RELEASE_TOKEN` Actions secret, and `scripts/setup-gitflow.sh` from [zmnatz/github-workflows](https://github.com/zmnatz/github-workflows#setting-up-a-repository), which sets the `main` and `develop` rulesets and makes `develop` the default branch. `RELEASE_TOKEN` is a fine-grained token for this repository with **Contents** and **Pull requests: read and write**. GitHub starts no workflows for what a workflow's own token does, so the release pull request would get no checks and the tag would publish nothing. When it expires, renew it and update the secret.
 
 ## One-time npm setup for a package
 
