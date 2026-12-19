@@ -396,7 +396,7 @@ def assistant():
     return f.plist(59769, 4282601983)
 
 
-SHORTCUTS = {"Rugby Eligibility": assistant}
+SHORTCUTS = {"Club Rugby": assistant}
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 # Siri Shortcut
 
-`build.py` generates the "Rugby Eligibility" shortcut, a voice assistant that talks to the MCP server at `/mcp/`; the signed file is `public/shortcuts/rugby-eligibility.shortcut`, linked from `/assistants/`. Commit only the signed file.
+`build.py` generates the "Club Rugby" shortcut, a voice assistant that talks to the MCP server at `/mcp/`; the signed file is `public/shortcuts/club-rugby.shortcut`, linked from `/assistants/`. Commit only the signed file.
 
 ```sh
 python3 -I shortcuts/build.py /tmp/shortcuts-unsigned
-shortcuts sign --mode anyone --input "/tmp/shortcuts-unsigned/Rugby Eligibility.shortcut" --output public/shortcuts/rugby-eligibility.shortcut
+shortcuts sign --mode anyone --input "/tmp/shortcuts-unsigned/Club Rugby.shortcut" --output public/shortcuts/club-rugby.shortcut
 ```
 
 Signing needs macOS, and `--mode anyone` sends a copy to Apple.
