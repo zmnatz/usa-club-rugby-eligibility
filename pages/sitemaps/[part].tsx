@@ -6,11 +6,11 @@ import { sitemapParts, UNTIL_NEXT_DEPLOY } from '@/utils/sitemapPage';
 export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
   const match = typeof params?.part === 'string' ? /^([1-9]\d*)\.xml$/.exec(params.part) : null;
   const sitemap = match ? await sitemapParts() : null;
-  const paths = sitemap && match ? sitemap.parts[Number(match[1]) - 1] : undefined;
-  if (!sitemap || !paths) return { notFound: true };
+  const entries = sitemap && match ? sitemap.parts[Number(match[1]) - 1] : undefined;
+  if (!sitemap || !entries) return { notFound: true };
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', UNTIL_NEXT_DEPLOY);
-  res.end(renderUrlset(sitemap.origin, paths, sitemap.generatedAt));
+  res.end(renderUrlset(sitemap.origin, entries));
   return { props: {} };
 };
 

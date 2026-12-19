@@ -8,7 +8,7 @@
   publish = ".next"
   # Skips the build (exit 0) when nothing since the last one can change the site: the docs,
   # the tests and CI, Markdown (pages are .mdx), the MUI package, which the site doesn't
-  # use (ADR 009). The MCP package isn't skipped: the site serves it at /mcp/ (ADR 024). A build without cache
+  # use (ADR 009). The MCP package isn't skipped: the site serves it at /mcp/ (ADR 025). A build without cache
   # has CACHED_COMMIT_REF equal to COMMIT_REF, which would look like no change, so it always
   # builds; so does any git error (exit 128).
   ignore = '''test "$CACHED_COMMIT_REF" != "$COMMIT_REF" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ':!docs' ':!test' ':!.github' ':!packages/usa-club-rugby-components' ':!*.md' '''
@@ -16,7 +16,7 @@
 [build.environment]
   BUN_VERSION = "1.4.4"
 
-# The remote MCP server (ADR 024) is public and every call reads from the CDN, so each IP address is
+# The remote MCP server (ADR 025) is public and every call reads from the CDN, so each IP address is
 # held to 300 requests a minute, over which Netlify answers 429. The limit is generous because a
 # hosted connector's requests all come from its provider's few addresses. A function's own rate limit
 # can't be set here, but a redirect to the same path can carry one, for the Next.js runtime too.

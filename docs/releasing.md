@@ -14,7 +14,7 @@ The latest version is the newest tag: `git tag --list 'v*' --sort=-v:refname | h
 
 ## One-time npm setup for a package
 
-npm has to trust this repository before the workflow can publish a package. The data and component packages are set up. `@zmnatz/usa-club-rugby-mcp` is new and needs this before the next release (the job stages it last, so a missing setup fails after the other three are staged):
+npm has to trust this repository before the workflow can publish a package. All four packages are set up. A new package needs this before the release that includes it (the job stages packages in order, so a missing setup fails after the earlier ones are staged):
 
 1. Sign in to npmjs.com with an account that can publish under the `@zmnatz` scope.
 2. If the package doesn't exist yet, npm can't trust a publisher for it, so publish a throwaway version by hand. Run `bun run lib`, then, in the package's directory under `packages/`:
