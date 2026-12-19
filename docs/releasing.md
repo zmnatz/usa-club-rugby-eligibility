@@ -33,7 +33,7 @@ Cut a release (below) only when something under `packages/` changed since the la
 
 1. Pick the next version: a new minor version (a new major from 1.0) if any package has a breaking change since the last release, otherwise a patch. It must be above every package's version on npm.
 2. Run **Actions > release > Run workflow** with that version (or `patch`, `minor`, `major`). It cuts `release/<version>` from `develop`, writes `VERSION` with `.github/scripts/prepare-release.sh`, and opens a pull request into `main`. CI's release check fails if `v<version>` is already tagged.
-3. Merge the pull request into `main` **with a merge commit**.
+3. Before you merge, add the release's entry to `CHANGELOG.md` on the `release/<version>` branch (see "Writing the changelog" below). Then merge the pull request into `main` **with a merge commit**.
 4. After the merge, these steps are automatic:
    - `tag.yml` tags the merge `v<version>`, and does nothing else. A push to `main` whose `VERSION` is already tagged, such as the nightly snapshot's, tags nothing.
    - `publish.yml` runs on the tag: tests, stages each package, and creates the GitHub release with generated notes.
@@ -46,6 +46,22 @@ Cut a release (below) only when something under `packages/` changed since the la
 1. Run **Actions > release > Run workflow** with **kind** `hotfix` and version `patch`. It cuts `hotfix/<version>` from `main` and opens a draft pull request.
 2. Push the fix to that branch and mark the pull request ready.
 3. Merge it into `main` with a merge commit. The automatic steps are those of a release.
+
+## Writing the changelog
+
+`CHANGELOG.md` tells the people who use the site what is new. Think of a club secretary or a coach, not a programmer. The site shows the newest entry in a "What's new" window, the first time someone visits after a release.
+
+How to write an entry:
+
+1. Add it at the top, just under the introduction. The heading is the version, a dash and the date, like `## 0.8.0 - 2027-01-15`. Leave off the `v`.
+2. Give each change its own small heading that starts with `###`, then a sentence or two about it. A short list with `-` is fine if it helps.
+3. Say what a person can now do, or what looks different. Don't copy the titles of the pull requests.
+4. Use everyday words. If a word would puzzle a coach, leave it out or explain it. Skip anything only a developer cares about.
+5. Add a link wherever someone could go and see the change. For a page on this site, write `[the assistants page](/assistants/)`, with the slash at the end. For another website, write the whole address.
+6. If a release has nothing a visitor would notice, don't write an entry. Then the window stays closed.
+7. Developer details, such as a change to the published data or a package, go in the GitHub release's notes. Link to them from the entry as "full release notes".
+
+The window can show headings, paragraphs, lists, **bold**, `code` and links, and nothing fancier. Nightly data updates don't go here. They are on the Data changes page.
 
 ## The nightly snapshot
 

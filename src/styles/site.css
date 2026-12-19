@@ -155,3 +155,36 @@ main.narrow { max-width: 900px; }
   .site-footer { padding: 12px 0 0; color: #333; text-align: left; }
   .print-url { display: block; margin: 4px 0 0; overflow-wrap: anywhere; }
 }
+
+/* What's new: the latest release's notes, in a native <dialog> (modal, Escape closes it). */
+.site-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--ec-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.site-menu button:hover { background: var(--ec-hover); }
+.site-menu button:focus-visible { outline: 2px solid var(--ec-primary); outline-offset: -2px; }
+.release-notes {
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 32px));
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius);
+  background: var(--ec-surface);
+  color: var(--ec-fg);
+}
+.release-notes::backdrop { background: rgb(0 0 0 / 0.4); }
+.release-notes h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.release-notes h3 { margin: 16px 0 4px; font-size: 1rem; }
+.release-notes-date { margin: 0 0 12px; color: var(--ec-muted); font-size: 0.875rem; }
+.release-notes ul { padding-left: 1.5rem; margin: 0 0 12px; }
+.release-notes-optout { display: block; margin: 12px 0; font-size: 0.875rem; }
+.release-notes-close { padding: 6px 16px; font: inherit; cursor: pointer; }

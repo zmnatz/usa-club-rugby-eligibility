@@ -7,11 +7,16 @@ import "@/styles/site.css";
 import { PageLink } from "@/components/Crumbs";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { PrintUrl } from "@/components/PrintUrl";
+import { ReleaseNotesDialog, useReleaseNotes } from "@/components/ReleaseNotes";
 import { SubscribeMenu, type Subscription } from "@/components/SubscribeMenu";
+import type { Release } from "@/utils/releaseNotes";
 import { ISSUES_URL, SUGGEST_FEATURE_URL, routes } from "@/utils/paths";
 
 const DESCRIPTION =
   "NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record.";
+
+// The newest entry of CHANGELOG.md, from next.config.ts.
+const LATEST_RELEASE: Release | null = JSON.parse(process.env.LATEST_RELEASE ?? "null");
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
@@ -19,6 +24,7 @@ export default function App({ Component, pageProps }: AppProps) {
   const narrow = router.pathname === "/methodology" || router.pathname === "/assistants";
   // Club and competition pages have feeds to follow; theirs come with the page's props.
   const subscribe: Subscription | undefined = pageProps.subscribe;
+  const notes = useReleaseNotes(LATEST_RELEASE);
 
   return (
     <EligibilityLinksProvider Link={PageLink} routes={routes}>
@@ -34,6 +40,13 @@ export default function App({ Component, pageProps }: AppProps) {
         />
       </Head>
       <GoogleAnalytics />
+      <ReleaseNotesDialog
+        release={notes.release}
+        open={notes.open}
+        onClose={notes.close}
+        disabled={notes.disabled}
+        onDisabledChange={notes.setDisabled}
+      />
       <div className="site">
         {clubReport && <SkipToFirstPlayer />}
         <header className="site-header">
@@ -68,6 +81,17 @@ export default function App({ Component, pageProps }: AppProps) {
                   </li>
                   <li>
                     <PageLink href="/methodology">Methodology</PageLink>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.currentTarget.closest("details")?.removeAttribute("open");
+                        notes.show();
+                      }}
+                    >
+                      What’s new
+                    </button>
                   </li>
                   <li>
                     <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
