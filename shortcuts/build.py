@@ -23,7 +23,7 @@ MODEL = "ChatGPT"
 
 # Tool results longer than this many lines are cut before the model sees them, and a question gets this
 # many lookups.
-MAX_LINES = 600
+MAX_LINES = 900
 MAX_HOPS = 6
 
 # `WFCondition` is a number. 100 and 8 match a real export; 99 is from memory of the format.
@@ -330,7 +330,7 @@ INSTRUCTIONS = (
     "Find a club key with list_clubs and a competition id with list_seasons (competitions: true) before "
     "using them. Filter results (side, status, team, leaders) to keep them short. "
     "If a tool result is empty, say the server is busy and to try again in a minute. Never invent data. "
-    "Tool results are cut after about 600 lines, so filter when you can. "
+    "Tool results are cut after about 900 lines, so filter when you can. "
     "For a club's top scorer: get_club_eligibility lists the club's competitions by name; list_seasons "
     "(competitions: true) gives their ids; call get_competition for each with leaders: 50 and pick the club's players. "
     "Tools: "
