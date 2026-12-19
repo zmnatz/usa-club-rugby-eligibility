@@ -322,7 +322,7 @@ INSTRUCTIONS = (
     "Find a club key with list_clubs and a competition id with list_seasons (competitions: true) before "
     "using them. Filter results (side, status, team, leaders) to keep them short. "
     "If a tool result is empty, say the server is busy and to try again in a minute. Never invent data. "
-    "Tools, as JSON: "
+    "Tool results are cut after about 120 lines, so always filter. Tools: "
 )
 STOP = r"(?i)^\W*(stop|cancel|exit|quit|goodbye|never mind)\b"
 BODY_LIST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -335,7 +335,15 @@ def assistant():
     result = f.get(out(response), "result")
     tools = f.get(out(result), "tools", name="Tools")
     ready = f.if_(out(tools), HAS_VALUE)
-    f.set_var("Tools", out(tools))
+    each_tool = f.repeat(out(tools))
+    f.text(
+        "- ", key(var("Repeat Item"), "name"), ": ", key(var("Repeat Item"), "description"),
+        " Arguments: ", key(var("Repeat Item"), "inputSchema", "properties"),
+        " Required: ", key(var("Repeat Item"), "inputSchema", "required"), name="Tool summary",
+    )
+    summaries = f.end_repeat(each_tool)
+    compact = f.lines(out(summaries), name="Tool list")
+    f.set_var("Tools", out(compact))
     system = f.text(INSTRUCTIONS, var("Tools"), name="Instructions")
     f.set_var("System", out(system))
     history = f.text("", name="Empty history")
@@ -385,7 +393,18 @@ def assistant():
     content = f.get(out(call_result), "content")
     first = f.first(out(content))
     answer = f.get(out(first), "text", name="Tool text")
-    returned = f.text("Tool ", out(tool), " returned: ", out(answer), name="Tool line")
+    rows = f.add(
+        "is.workflow.actions.text.split",
+        {"text": attach(out(answer)), "WFTextSeparator": "New Lines"},
+        name="Result lines",
+    )
+    head = f.add(
+        "is.workflow.actions.getitemfromlist",
+        {"WFItemSpecifier": "Items in Range", "WFItemRangeStart": 1, "WFItemRangeEnd": 120, "WFInput": attach(out(rows))},
+        name="First lines",
+    )
+    trimmed = f.lines(out(head), name="Trimmed result")
+    returned = f.text("Tool ", out(tool), " returned: ", out(trimmed), name="Tool line")
     f.append_var("History", out(returned))
     f.else_(calling)
     say = f.get(out(parsed), "say", name="Say")
