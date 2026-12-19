@@ -11,7 +11,7 @@ Signing needs macOS, and `--mode anyone` sends a copy to Apple.
 
 ## How it works
 
-It posts `tools/list`, then loops: dictate a question, ask ChatGPT (Apple's Use Model action, so it needs OS 26 and Apple Intelligence) to reply with JSON, either `{"tool", "arguments"}` or `{"say"}`, call the tool and feed the result back (up to 5 hops), speak the answer. "Stop", "cancel", "exit", "quit", "goodbye" or "never mind" ends it. Its `{"jsonrpc":...}` requests are Text actions posted as a file.
+It posts `tools/list`, then loops: dictate a question, ask Apple's private cloud model (the Use Model action, so it needs Apple Intelligence; `MODEL` in `build.py` is `Apple Intelligence` on OS 27 and `Private Cloud Compute` on 26) to reply with JSON, either `{"tool", "arguments"}` or `{"say"}`, call the tool and feed the result back (up to 5 hops), speak the answer. "Stop", "cancel", "exit", "quit", "goodbye" or "never mind" ends it. Its `{"jsonrpc":...}` requests are Text actions posted as a file.
 
 ## When the MCP server changes
 

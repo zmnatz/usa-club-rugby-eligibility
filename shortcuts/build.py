@@ -16,6 +16,10 @@ from pathlib import Path
 ENDPOINT = "https://usa-club-rugby-eligibility.netlify.app/mcp/"  # keep the trailing slash
 OBJ = "￼"
 
+# The model Use Model asks. Apple's private cloud model is stored as "Apple Intelligence" on iOS and
+# macOS 27 and "Private Cloud Compute" on 26 (from the cherri project's docs; not verified on a device).
+MODEL = "Apple Intelligence"
+
 # `WFCondition` is a number. 100 and 8 match a real export; 99 is from memory of the format.
 HAS_VALUE, BEGINS_WITH, CONTAINS = 100, 8, 99
 
@@ -290,7 +294,7 @@ class Flow:
     def ask_model(self, prompt, name):
         return self.add(
             "is.workflow.actions.askllm",
-            {"WFLLMModel": "ChatGPT", "WFGenerativeResultType": "Text", "FollowUp": False, "WFLLMPrompt": prompt},
+            {"WFLLMModel": MODEL, "WFGenerativeResultType": "Text", "FollowUp": False, "WFLLMPrompt": prompt},
             name=name,
         )
 
