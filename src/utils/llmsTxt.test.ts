@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { llmsTxt, MCP_COMMAND } from './llmsTxt';
+import { llmsTxt, MCP_COMMAND, mcpRemoteCommand } from './llmsTxt';
 
 describe('llmsTxt', () => {
   const text = llmsTxt('https://example.test');
@@ -16,9 +16,18 @@ describe('llmsTxt', () => {
     expect(text).toContain('A guide, not an official tool');
   });
 
-  it('tells agents to ask the user to add the MCP server, with its command', () => {
-    expect(text).toContain(MCP_COMMAND);
+  it('tells agents to ask the user to add the MCP server, with the local package preferred', () => {
     expect(MCP_COMMAND).toBe('claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-mcp');
+    expect(text).toContain(`**Local (preferred):** \`${MCP_COMMAND}\``);
+    expect(text.indexOf('**Local (preferred)')).toBeLessThan(text.indexOf('**Remote:**'));
+  });
+
+  it('offers the hosted server by its address, with its setup page', () => {
+    expect(mcpRemoteCommand('https://example.test')).toBe(
+      'claude mcp add --transport http usa-club-rugby https://example.test/mcp/',
+    );
+    expect(text).toContain('**Remote:** https://example.test/mcp/');
+    expect(text).toContain('[Setup steps](https://example.test/assistants/)');
   });
 
   it('links pages absolutely with an origin, with the trailing slash the site uses', () => {
@@ -32,6 +41,7 @@ describe('llmsTxt', () => {
     const bare = llmsTxt('');
     expect(bare).toContain('[Competitions](/competitions/)');
     expect(bare).not.toContain('https://example.test');
+    expect(bare).toContain('**Remote:** /mcp/');
   });
 
   it('names no club, union or season', () => {

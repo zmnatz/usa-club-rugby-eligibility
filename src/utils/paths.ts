@@ -29,6 +29,10 @@ export const playerPath = (playerId: string): string => `/player/${encodeURIComp
 export const playerSeasonPath = (playerId: string, slug: string): string =>
   `${playerPath(playerId)}/${encodeURIComponent(slug)}`;
 
+/** The remote MCP server, and the page that explains how to connect to it. */
+export const mcpPath = '/mcp';
+export const assistantsPath = '/assistants';
+
 /** The Locked Seasons published, a season's list of clubs, and a club's report for it. */
 export const seasonsPath = '/season';
 export const seasonPath = (slug: string): string => `${seasonsPath}/${encodeURIComponent(slug)}`;
