@@ -1,6 +1,6 @@
 name: Snapshot
 
-# Nightly: refresh the raw match archive from the CMS and open and merge a pull request if anything changed.
+# Nightly: refresh the raw match archive from the CMS and open and merge a pull request into main (not develop) if anything changed.
 # The merge into main is what deploys: Netlify builds every push to main (ADR 012). See docs/snapshots.md.
 on:
   schedule:
@@ -69,7 +69,8 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # main is protected: changes go through a pull request
+          # main is protected: changes go through a pull request, and only merge commits
+          # go into it (docs/releasing.md); merge-back carries the merge into develop
           branch="snapshot/${{ github.run_id }}"
           git checkout -b "$branch"
           git commit -m "Nightly snapshot update"
@@ -79,4 +80,4 @@ jobs:
             --body "Automated refresh of \`archive\` from the nightly snapshot.")
           # Merge now so Netlify deploys the new data; fall back to auto-merge if
           # required checks are still pending.
-          gh pr merge "$url" --squash --delete-branch || gh pr merge "$url" --squash --delete-branch --auto
+          gh pr merge "$url" --merge --delete-branch || gh pr merge "$url" --merge --delete-branch --auto

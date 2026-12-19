@@ -1,0 +1,24 @@
+name: tag
+
+# Tags a release when it merges into main (docs/releasing.md), with zmnatz/github-workflows. Only
+# tags: publish.yml releases the tag. The nightly snapshot also pushes to main; its VERSION is
+# already tagged, so nothing happens.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag
+
+jobs:
+  tag:
+    uses: zmnatz/github-workflows/.github/workflows/gitflow-tag.yml@v1
+    with:
+      version-command: tr -d '[:space:]' < VERSION
+      tag-message: "usa-club-rugby-eligibility "
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
