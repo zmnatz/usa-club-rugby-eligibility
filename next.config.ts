@@ -7,9 +7,10 @@ import type { NextConfig } from 'next';
 // by the CDN until the next deploy (ADR 018); every other page at build time.
 
 // A deployed page's function reads the published data over HTTP from its own deploy's copy
-// of public/data on the CDN, so the function doesn't carry it (ADR 019). Next's trace finds
-// the directory the build reads it from and would bundle all of it, so every route excludes
-// it. DEPLOY_URL is the deploy's permalink, set by Netlify at build time, so a function reads
+// of public/data on the CDN, so the function doesn't carry it (ADR 019), except the Locked
+// Seasons' files, which never change and which it carries (ADR 024). Next's trace finds the
+// directory the build reads it from and would bundle all of it, so every route excludes
+// everything but the seasons. DEPLOY_URL is the deploy's permalink, set by Netlify at build time, so a function reads
 // its own deploy's data, never a later one's. A build without it (local, CI) reads the disk.
 const DEPLOY_URL = process.env.DEPLOY_URL ?? '';
 
@@ -18,7 +19,10 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   pageExtensions: ['ts', 'tsx', 'mdx'],
   env: { PUBLISHED_DATA_URL: DEPLOY_URL ? `${DEPLOY_URL.replace(/\/+$/, '')}/data` : '' },
-  outputFileTracingExcludes: { '/**': ['./public/data/**'] },
+  outputFileTracingExcludes: {
+    '/**': ['./public/data/*.json', './public/data/clubs/**', './public/data/competitions/**'],
+  },
+  outputFileTracingIncludes: { '/**': ['./public/data/seasons/**'] },
 };
 
 const withMDX = createMDX({
