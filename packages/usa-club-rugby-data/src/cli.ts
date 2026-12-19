@@ -12,6 +12,7 @@ Commands
   build      Calculate the published data from the archive alone (same as snapshot --offline)
   verify     Recalculate the published data from the archive and fail if it differs from what is published
   rules      Print the rules and sources in effect, as JSON
+  mcp        Serve the published data to an AI agent over MCP (stdio); read-only
 
 Options
   --archive <dir>     Raw match archive            (default: ./archive)
@@ -21,6 +22,8 @@ Options
   --match <id>        snapshot: read only this fixture's match record and fill it in (repeat for more)
   --null-records      snapshot: read only the played fixtures the archive holds no record for (null)
   --now <iso>         build/verify: the time to calculate for (verify defaults to the published index's generatedAt)
+  --local             mcp: read --published from disk instead of the deployed site
+  --url <url>         mcp: read the published data from this directory URL (default: the reference deployment)
   --cache <dir>       snapshot/build: keep the Locked Seasons' files here and reuse them while their archive and this
                       package's code are unchanged (verify always recalculates)
 `;
@@ -36,6 +39,8 @@ const { positionals, values } = parseArgs({
     'null-records': { type: 'boolean', default: false },
     now: { type: 'string' },
     cache: { type: 'string' },
+    local: { type: 'boolean', default: false },
+    url: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -87,6 +92,16 @@ if (values.help || !command) {
       : 'FAILED: run `usa-club-rugby-data build`, check the diff and commit it, or revert the change that caused it.',
   );
   process.exitCode = result.ok ? 0 : 1;
+} else if (command === 'mcp') {
+  // stdout carries the protocol, so nothing else may write to it.
+  const [{ StdioServerTransport }, { createMcpServer }, { createPublishedClient }, { fsReader }] = await Promise.all([
+    import('@modelcontextprotocol/sdk/server/stdio.js'),
+    import('./mcp.ts'),
+    import('./published.ts'),
+    import('./node/published.ts'),
+  ]);
+  const read = values.local ? fsReader(paths.publishedDir) : undefined;
+  await createMcpServer(createPublishedClient({ read, baseUrl: values.url })).connect(new StdioServerTransport());
 } else if (command === 'rules') {
   console.log(JSON.stringify({ rules: DEFAULT_RULES, sources: DEFAULT_SOURCES }, null, 2));
 } else {
