@@ -4,6 +4,13 @@ on:
   pull_request:
 
 jobs:
+  # On a release/ or hotfix/ pull request into main: fails if VERSION is already tagged.
+  release-check:
+    name: Release check
+    uses: zmnatz/github-workflows/.github/workflows/gitflow-release-check.yml@v1
+    with:
+      version-command: tr -d '[:space:]' < VERSION
+
   check:
     runs-on: ubuntu-latest
     steps:

@@ -10,7 +10,7 @@ It applies the 2026-27 Senior Club Regulations (§3.4.2, §3.5) to clubs with an
 
 ## How the data is kept current
 
-Each night a GitHub Action reads every senior club fixture from the Senior Club Council's, the unions' and the clubs' feeds, fetches every played match's record, archives the raw records in `archive/`, and merges the archive into `main`. Netlify builds and serves the site from every push to `main` (with a deploy preview for each pull request), calculating each club's participation from it into `public/data/` at build time. See [docs/snapshots.md](docs/snapshots.md).
+Each night a GitHub Action reads every senior club fixture from the Senior Club Council's, the unions' and the clubs' feeds, fetches every played match's record, archives the raw records in `archive/`, and merges the archive into `main`. Netlify builds and serves the site from every push to `main`, the latest release (code reaches it in batches, from `develop`: [docs/releasing.md](docs/releasing.md)) (with a deploy preview for each pull request), calculating each club's participation from it into `public/data/` at build time. See [docs/snapshots.md](docs/snapshots.md).
 
 ## Use the data
 

@@ -1,0 +1,34 @@
+name: release
+
+# Starts a release or a hotfix (docs/releasing.md). Run by hand: Actions > release > Run workflow.
+# zmnatz/github-workflows cuts release/<version> from develop (or hotfix/<version> from main),
+# prepares it with .github/scripts/prepare-release.sh (writes VERSION), and opens its pull request
+# into main.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "patch, minor, major, or the new version (such as 0.8.0)"
+        required: true
+        default: minor
+      kind:
+        description: "release: from develop. hotfix: from main, a patch, opened as a draft for the fix."
+        type: choice
+        options: [release, hotfix]
+        default: release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    uses: zmnatz/github-workflows/.github/workflows/gitflow-release.yml@v1
+    with:
+      version: ${{ inputs.version }}
+      kind: ${{ inputs.kind }}
+      prepare-command: .github/scripts/prepare-release.sh
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
