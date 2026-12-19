@@ -121,7 +121,7 @@ describe('buildCalendar', () => {
     expect(event.getFirstProperty('location')).toBeNull();
   });
 
-  it('keeps the UID when a score changes and raises SEQUENCE and LAST-MODIFIED', () => {
+  it('keeps the UID when a score changes and raises SEQUENCE', () => {
     const before = events(buildCalendar([upcoming('a')], options))[0];
     const after = events(
       buildCalendar([fixture('a', { dateTime: '2027-01-09T15:00:00Z' })], { ...options, generatedAt: '2027-01-10T06:00:00Z' }),
@@ -130,6 +130,17 @@ describe('buildCalendar', () => {
     const sequenceOf = (event: ICAL.Component) => Number(event.getFirstPropertyValue('sequence'));
     expect(sequenceOf(after)).toBeGreaterThan(sequenceOf(before));
     expect(after.getFirstPropertyValue('summary')).toContain('24–17');
+  });
+
+  it('raises SEQUENCE when a fixture is canceled', () => {
+    const sequenceOf = (f: FeedFixture) =>
+      Number(events(buildCalendar([f], options))[0].getFirstPropertyValue('sequence'));
+    expect(sequenceOf(upcoming('c', { status: 'Cancelled' }))).toBeGreaterThan(sequenceOf(upcoming('c')));
+  });
+
+  it('leaves an event unchanged from one night to the next until its score arrives', () => {
+    const night = (generatedAt: string) => buildCalendar([upcoming('a')], { ...options, generatedAt });
+    expect(night('2027-01-02T06:00:00Z')).toBe(night('2027-01-03T06:00:00Z'));
   });
 
   it('is the same text for the same input, and independent of the order given', () => {

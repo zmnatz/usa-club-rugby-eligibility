@@ -6,16 +6,14 @@ import { type SitemapSource, sitemapPaths, splitSitemap } from './sitemap';
 /** Fresh at the CDN for a year, which a deploy cuts short, like the pages (ADR 014). */
 export const UNTIL_NEXT_DEPLOY = 'public, max-age=0, s-maxage=31536000';
 
-type Reader = Pick<PublishedClient, 'clubs' | 'seasons' | 'season' | 'competitions' | 'playerIndex' | 'index'>;
+type Reader = Pick<PublishedClient, 'clubs' | 'seasons' | 'season' | 'competitions' | 'index'>;
 
-/** The source from the published files: clubs, Locked Seasons and their clubs, competitions
- *  and the current season's players. */
+/** The source from the published files: clubs, Locked Seasons and their clubs, competitions. */
 export async function collectSitemapSource(client: Reader): Promise<SitemapSource> {
-  const [clubs, seasons, competitionSeasons, players] = await Promise.all([
+  const [clubs, seasons, competitionSeasons] = await Promise.all([
     client.clubs(),
     client.seasons(),
     client.competitions(),
-    client.playerIndex(),
   ]);
   const lockedSeasons = await Promise.all(
     seasons.map(async ({ slug }) => ({ slug, clubKeys: (await client.season(slug)).clubs.map((club) => club.key) })),
@@ -24,7 +22,6 @@ export async function collectSitemapSource(client: Reader): Promise<SitemapSourc
     clubKeys: clubs.map((club) => club.key),
     lockedSeasons,
     competitionSeasons,
-    playerIds: Object.keys(players.players),
   };
 }
 

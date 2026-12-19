@@ -18,13 +18,12 @@ const source: SitemapSource = {
     { slug: '2026-27', current: true, competitions: [{ id: 'c1', name: '2027 Capital Men D3' }] },
     { slug: '2025-26', current: false, competitions: [{ id: 'c0', name: '2026 Capital Men D3' }] },
   ] as never,
-  playerIds: ['p1', 'p2'],
 };
 
 describe('sitemapPaths', () => {
   const paths = sitemapPaths(source);
 
-  it('lists the site, clubs, seasons, competitions and players, each with a trailing slash', () => {
+  it('lists the site, clubs, seasons, competitions, each with a trailing slash', () => {
     expect(paths).toContain('/');
     expect(paths).toContain('/club/nova/');
     expect(paths).toContain('/season/2025-26/');
@@ -32,7 +31,7 @@ describe('sitemapPaths', () => {
     expect(paths).toContain('/stats/2025-26/');
     expect(paths).toContain('/competitions/2025-26/');
     expect(paths).toContain('/competition/2026-27/capital-men-d3/');
-    expect(paths).toContain('/player/p1/');
+    expect(paths.some((path) => path.startsWith('/player/'))).toBe(false);
     for (const path of paths) expect(path).toMatch(/\/$/);
   });
 
@@ -101,12 +100,11 @@ describe('collecting the source from published files', () => {
     'competitions.json': { generatedAt: '', seasons: [] },
   };
 
-  it('lists every club, Locked Season club and player the files name, and no other', async () => {
+  it('lists every club, Locked Season club the files name, and no other', async () => {
     const client = createPublishedClient({ read: memoryReader(files) });
     const collected = await collectSitemapSource(client);
     expect(collected.clubKeys).toEqual(['nova', 'potomac']);
     expect(collected.lockedSeasons).toEqual([{ slug: '2025-26', clubKeys: ['nova'] }]);
-    expect(collected.playerIds).toEqual(['p1', 'p2']);
     const paths = sitemapPaths(collected);
     expect(paths).toContain('/season/2025-26/nova/');
     expect(paths).not.toContain('/season/2025-26/potomac/');
