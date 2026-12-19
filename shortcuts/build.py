@@ -16,9 +16,10 @@ from pathlib import Path
 ENDPOINT = "https://usa-club-rugby-eligibility.netlify.app/mcp/"  # keep the trailing slash
 OBJ = "￼"
 
-# The model Use Model asks. Apple's private cloud model is stored as "Apple Intelligence" on iOS and
-# macOS 27 and "Private Cloud Compute" on 26 (from the cherri project's docs; not verified on a device).
-MODEL = "Apple Intelligence"
+# The model Use Model asks. "ChatGPT" is the value a real export stores. Apple's own cloud model is
+# stored as "Apple Intelligence" on OS 27 and "Private Cloud Compute" on 26 (from the cherri project's
+# docs); it ran out of room for this prompt, so it isn't used.
+MODEL = "ChatGPT"
 
 # `WFCondition` is a number. 100 and 8 match a real export; 99 is from memory of the format.
 HAS_VALUE, BEGINS_WITH, CONTAINS = 100, 8, 99

@@ -11,7 +11,7 @@ Signing needs macOS, and `--mode anyone` sends a copy to Apple.
 
 ## How it works
 
-It posts `tools/list`, then speaks a prompt and takes one question: dictate it, ask Apple's private cloud model (the Use Model action, so it needs Apple Intelligence; `MODEL` in `build.py` is `Apple Intelligence` on OS 27 and `Private Cloud Compute` on 26) to reply with JSON, either `{"tool", "arguments"}` or `{"say"}`, call the tool and feed the result back (up to 5 hops), speak the answer. Saying "stop", "cancel", "exit", "quit", "goodbye" or "never mind" instead of a question ends it. Siri only matches the shortcut's name, so the question can't be in the same sentence. Its `{"jsonrpc":...}` requests are Text actions posted as a file.
+It posts `tools/list`, then speaks a prompt and takes one question: dictate it, ask ChatGPT (the Use Model action, so it needs OS 26 or later and ChatGPT turned on in Apple Intelligence settings; `MODEL` in `build.py`) to reply with JSON, either `{"tool", "arguments"}` or `{"say"}`, call the tool and feed the result back (up to 5 hops), speak the answer. Saying "stop", "cancel", "exit", "quit", "goodbye" or "never mind" instead of a question ends it. Siri only matches the shortcut's name, so the question can't be in the same sentence. Its `{"jsonrpc":...}` requests are Text actions posted as a file.
 
 ## When the MCP server changes
 
