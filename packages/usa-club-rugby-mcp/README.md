@@ -24,12 +24,18 @@ Node 20 or later. Other MCP clients run the same command over stdio.
 
 ## What it downloads
 
-The package carries every Locked Season's files (about 5 MB, the bulk of the install), because a Locked Season never changes. A season locked after the release is read from the site. The current season, competitions and matches are read from the deployed site as each tool needs them, each file once per session.
+The package carries every Locked Season's files (about 5 MB, the bulk of the install), because a Locked Season never changes. A season locked after the release is read from the site. The current season, competitions and matches are read from the deployed site as each tool needs them.
+
+Files read from the site are kept in `~/.cache/usa-club-rugby-mcp` (`$XDG_CACHE_HOME` if set), with their ETags. The data changes once a night, so a later session makes one small request to find out whether the night's data has changed, and downloads a file again only if it has. If the site can't be reached, it uses the copy from an earlier session and says so on stderr.
 
 | Option | |
 |---|---|
 | `--url <url>` | read the current season from another deployment's data directory |
 | `--local <dir>` | read everything from a directory, e.g. a checkout's `public/data` (no network) |
 | `--no-bundled` | read the Locked Seasons from the site too |
+| `--cache-dir <dir>` | keep downloaded files here |
+| `--no-cache` | download every file each session |
 
-To use it in your own program, `createMcpServer(client)` returns an MCP server over a `createPublishedClient(...)`, and `bundledReader(dir, fallback)` is the reader that prefers the bundled files.
+Every request it makes to the site sends the user agent `usa-club-rugby-mcp/<version>`, and nothing else about you or your machine, so the site's operator can tell this traffic from other traffic.
+
+To use it in your own program, `createMcpServer(client)` returns an MCP server over a `createPublishedClient(...)`, `bundledReader(dir, fallback)` is the reader that prefers the bundled files, and `cachedReader({ dir, baseUrl })` is the one that keeps downloads on disk.
