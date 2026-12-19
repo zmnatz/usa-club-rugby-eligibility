@@ -1,22 +1,22 @@
-# Siri Shortcuts
+# Siri Shortcut
 
-`build.py` generates the three shortcuts that call the MCP server at `/mcp/`; the signed files are in `public/shortcuts/` and linked from `/assistants/`. Commit only signed files.
+`build.py` generates the "Rugby Eligibility" shortcut, a voice assistant that talks to the MCP server at `/mcp/`; the signed file is `public/shortcuts/rugby-eligibility.shortcut`, linked from `/assistants/`. Commit only the signed file.
 
 ```sh
 python3 -I shortcuts/build.py /tmp/shortcuts-unsigned
-for p in "Club Eligibility:club-eligibility" "Player Lookup:player-lookup" "Scoring Leaders:scoring-leaders"; do
-  shortcuts sign --mode anyone --input "/tmp/shortcuts-unsigned/${p%%:*}.shortcut" --output "public/shortcuts/${p##*:}.shortcut"
-done
+shortcuts sign --mode anyone --input "/tmp/shortcuts-unsigned/Rugby Eligibility.shortcut" --output public/shortcuts/rugby-eligibility.shortcut
 ```
 
-Signing needs macOS, and `--mode anyone` sends a copy to Apple. Rerun both steps when a tool's `inputSchema` (from `tools/list`) changes, and say so in the changelog.
+Signing needs macOS, and `--mode anyone` sends a copy to Apple.
+
+## How it works
+
+It posts `tools/list`, then loops: dictate a question, ask ChatGPT (Apple's Use Model action, so it needs OS 26 and Apple Intelligence) to reply with JSON, either `{"tool", "arguments"}` or `{"say"}`, call the tool and feed the result back (up to 5 hops), speak the answer. "Stop", "cancel", "exit", "quit", "goodbye" or "never mind" ends it. Its `{"jsonrpc":...}` requests are Text actions posted as a file.
 
 ## When the MCP server changes
 
-The shortcuts hardcode these, so check them whenever `packages/usa-club-rugby-mcp/src/server.ts` or a data shape it returns changes (adding tools, optional arguments or extra fields is safe):
+Tools, arguments and fields can change freely: the shortcut reads the schemas from `tools/list` each run. Check it when any of these change, since it hardcodes them:
 
-- Tools and arguments: `list_clubs` (`search`), `get_club_eligibility` (`club`), `search_players` (`name`), `list_seasons` (`competitions`), `get_competition` (`id`, `leaders`, `played`), and any new required argument.
-- Fields read from `result.content[0].text`: `clubs[].key` and `name`; `sides[].label`, `summary.eligible` and `summary.total`; `players[].name` and `clubs`; `competitions[0].competitions[].id` and `name`; `leaders.players[].name`, `team` and `points`.
-- The URL, with its trailing slash, and the `Accept` header.
-
-A renamed field doesn't fail: the shortcut speaks blanks. Rerun the three calls after a change.
+- The URL, with its trailing slash, and the `Accept: application/json, text/event-stream` header.
+- The envelope: `result.tools` for the list, `result.content[0].text` for a tool's answer.
+- How errors come back (HTTP 200 with `isError` and plain text, or no `result` on a 429).

@@ -240,6 +240,60 @@ class Flow:
         )
         self.end_if(ok)
 
+    def set_var(self, name, source):
+        self.add("is.workflow.actions.setvariable", {"WFVariableName": name, "WFInput": attach(source)}, output=False)
+
+    def append_var(self, name, source):
+        self.add("is.workflow.actions.appendvariable", {"WFVariableName": name, "WFInput": attach(source)}, output=False)
+
+    def post_text(self, body, name):
+        """Get Contents of URL with a Text action's output as the body."""
+        headers = [item("Content-Type", "application/json"), item("Accept", "application/json, text/event-stream")]
+        return self.add(
+            "is.workflow.actions.downloadurl",
+            {
+                "WFURL": ENDPOINT,
+                "WFHTTPMethod": "POST",
+                "WFHTTPBodyType": "File",
+                "WFRequestVariable": attach(out(body)),
+                "WFHTTPHeaders": dict_value(headers),
+                "ShowHeaders": True,
+            },
+            name=name,
+        )
+
+    def repeat_count(self, n):
+        gid = uid()
+        self.add(
+            "is.workflow.actions.repeat.count",
+            {"GroupingIdentifier": gid, "WFControlFlowMode": 0, "WFRepeatCount": n},
+            output=False,
+        )
+        return gid
+
+    def end_repeat_count(self, gid):
+        self.add("is.workflow.actions.repeat.count", {"GroupingIdentifier": gid, "WFControlFlowMode": 2}, output=False)
+
+    def match(self, pattern, source, name):
+        return self.add(
+            "is.workflow.actions.text.match",
+            {"WFMatchTextPattern": pattern, "text": text(source)},
+            name=name,
+        )
+
+    def exit_(self):
+        self.add("is.workflow.actions.exit", {}, output=False)
+
+    def speak(self, *parts):
+        self.add("is.workflow.actions.speaktext", {"WFText": text(*parts), "WFSpeakTextWait": True}, output=False)
+
+    def ask_model(self, prompt, name):
+        return self.add(
+            "is.workflow.actions.askllm",
+            {"WFLLMModel": "ChatGPT", "WFGenerativeResultType": "Text", "FollowUp": False, "WFLLMPrompt": prompt},
+            name=name,
+        )
+
     def plist(self, glyph, color):
         return {
             "WFWorkflowActions": self.actions,
@@ -254,120 +308,90 @@ class Flow:
         }
 
 
-# --- the three shortcuts ----------------------------------------------------------------------
+# --- the assistant ----------------------------------------------------------------------------
+
+INSTRUCTIONS = (
+    "You are a voice assistant for USA Club Rugby player eligibility. You can call tools on an MCP server. "
+    "Reply with ONLY one JSON object, no code fences and no other text. To call a tool, reply "
+    '{"tool": "<name>", "arguments": {...}} using the argument names in the schemas. To answer, reply '
+    '{"say": "<short spoken answer, under 40 words, no markdown>"}. '
+    "Find a club key with list_clubs and a competition id with list_seasons (competitions: true) before "
+    "using them. Filter results (side, status, team, leaders) to keep them short. "
+    "If a tool result is empty, say the server is busy and to try again in a minute. Never invent data. "
+    "Tools, as JSON: "
+)
+STOP = r"(?i)^\W*(stop|cancel|exit|quit|goodbye|never mind)\b"
+BODY_LIST = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 
 
-def club_eligibility():
+def assistant():
     f = Flow()
-    club = f.ask("Which club? (part of the name, e.g. Rocky Gorge)")
+    listing = f.text(BODY_LIST, name="Tools request")
+    response = f.post_text(listing, name="Tools response")
+    result = f.get(out(response), "result")
+    tools = f.get(out(result), "tools", name="Tools")
+    ready = f.if_(out(tools), HAS_VALUE)
+    f.set_var("Tools", out(tools))
+    system = f.text(INSTRUCTIONS, var("Tools"), name="Instructions")
+    f.set_var("System", out(system))
+    history = f.text("", name="Empty history")
+    f.set_var("History", out(history))
 
-    def got_clubs(f, parsed):
-        clubs = f.get(out(parsed), "clubs")
-        first = f.first(out(clubs), name="Matching club")
-        has = f.if_(out(first), HAS_VALUE)
-        key_ = f.get(out(first), "key", name="Club key")
+    turns = f.repeat_count(20)
+    heard = f.add("is.workflow.actions.dictatetext", {}, name="Dictated Text")
+    f.set_var("Heard", out(heard))
+    stop = f.match(STOP, var("Heard"), "Stop words")
+    stopping = f.if_(out(stop), HAS_VALUE)
+    f.speak("Okay, goodbye.")
+    f.exit_()
+    f.end_if(stopping)
+    said = f.text("User: ", var("Heard"), name="User line")
+    f.append_var("History", out(said))
+    go = f.text("go", name="Go")
+    f.set_var("Hops", out(go))
 
-        def got_club(f, verdicts):
-            sides = f.get(out(verdicts), "sides")
-            each = f.repeat(out(sides))
-            f.text(
-                key(var("Repeat Item"), "label"), ": ", key(var("Repeat Item"), "summary", "eligible"),
-                " of ", key(var("Repeat Item"), "summary", "total"), " eligible", name="Side line",
-            )
-            results = f.end_repeat(each)
-            lines = f.lines(out(results))
-            summary = f.text(key(out(first), "name"), ".\n", out(lines), name="Summary")
-            f.say(out(summary))
+    hops = f.repeat_count(5)
+    live = f.if_(var("Hops"), 4, "go")
+    prompt = text(var("System"), "\n\nConversation so far:\n", var("History"), "\n\nYour JSON reply:")
+    reply = f.ask_model(prompt, "Model reply")
+    clean = f.match(r"\{[\s\S]*\}", out(reply), "JSON in reply")
+    json_text = f.add("is.workflow.actions.text.match.getgroup", {"WFGroupIndex": 0, "matches": attach(out(clean))}, name="Reply JSON")
+    parsed = f.parse(out(json_text), "Reply")
+    tool = f.get(out(parsed), "tool", name="Tool name")
+    calling = f.if_(out(tool), HAS_VALUE)
+    body = f.text(
+        '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"', out(tool),
+        '","arguments":', key(out(parsed), "arguments"), "}}", name="Tool request",
+    )
+    call = f.post_text(body, name="Tool response")
+    call_result = f.get(out(call), "result")
+    content = f.get(out(call_result), "content")
+    first = f.first(out(content))
+    answer = f.get(out(first), "text", name="Tool text")
+    returned = f.text("Tool ", out(tool), " returned: ", out(answer), name="Tool line")
+    f.append_var("History", out(returned))
+    f.else_(calling)
+    say = f.get(out(parsed), "say", name="Say")
+    f.speak(out(say))
+    spoken = f.text("Assistant: ", out(say), name="Assistant line")
+    f.append_var("History", out(spoken))
+    done = f.text("done", name="Done")
+    f.set_var("Hops", out(done))
+    f.end_if(calling)
+    f.end_if(live)
+    f.end_repeat_count(hops)
 
-        f.guarded_call("get_club_eligibility", [item("club", text(out(key_)))], "Eligibility", got_club)
-        f.else_(has)
-        f.alert("No club found", "No club's name contains ", out(club), ".")
-        f.end_if(has)
-
-    f.guarded_call("list_clubs", [item("search", text(out(club)))], "Clubs", got_clubs)
-    return f.plist(59511, 4282601983)
-
-
-def player_lookup():
-    f = Flow()
-    name = f.ask("Player name (at least 2 letters)")
-
-    def got_players(f, parsed):
-        players = f.get(out(parsed), "players")
-        top = f.add(
-            "is.workflow.actions.getitemfromlist",
-            {"WFItemSpecifier": "Items in Range", "WFItemRangeStart": 1, "WFItemRangeEnd": 5, "WFInput": attach(out(players))},
-            name="First five",
-        )
-        each = f.repeat(out(top))
-        f.text(key(var("Repeat Item"), "name"), ", ", key(var("Repeat Item"), "clubs"), name="Player line")
-        results = f.end_repeat(each)
-        lines = f.lines(out(results))
-        summary = f.text(out(lines), name="Summary")
-        has = f.if_(out(lines), HAS_VALUE)
-        f.say(out(summary))
-        f.else_(has)
-        f.alert("No players found", "No current player's name contains ", out(name), ".")
-        f.end_if(has)
-
-    f.guarded_call("search_players", [item("name", text(out(name)))], "Players", got_players)
-    return f.plist(59769, 4292093695)
-
-
-def scoring_leaders():
-    f = Flow()
-    comp = f.ask("Which competition? (part of the name, e.g. Capital Men D1)")
-
-    def got_seasons(f, parsed):
-        seasons = f.get(out(parsed), "competitions", name="Seasons")
-        current = f.first(out(seasons), name="Current season")
-        comps = f.get(out(current), "competitions", name="Competitions")
-        each = f.repeat(out(comps))
-        hit = f.if_(key(var("Repeat Item"), "name"), CONTAINS, text(out(comp)))
-        f.add(
-            "is.workflow.actions.appendvariable",
-            {"WFVariableName": "Matches", "WFInput": attach(var("Repeat Item"))},
-            output=False,
-        )
-        f.end_if(hit)
-        f.end_repeat(each)
-        found = f.add("is.workflow.actions.getvariable", {"WFVariable": attach(var("Matches"))}, name="Matches")
-        match = f.first(out(found), name="Competition")
-        has = f.if_(out(match), HAS_VALUE)
-        comp_id = f.get(out(match), "id", name="Competition id")
-
-        def got_comp(f, details):
-            players = f.get(out(details), "leaders", name="Leaders")
-            players = f.get(out(players), "players", name="Top scorers")
-            each = f.repeat(out(players))
-            f.text(
-                key(var("Repeat Item"), "name"), " of ", key(var("Repeat Item"), "team"), ", ",
-                key(var("Repeat Item"), "points"), " points", name="Scorer line",
-            )
-            results = f.end_repeat(each)
-            lines = f.lines(out(results))
-            summary = f.text("Top scorers in ", key(out(match), "name"), ".\n", out(lines), name="Summary")
-            f.say(out(summary))
-
-        f.guarded_call(
-            "get_competition",
-            [item("id", text(out(comp_id))), item("leaders", "5", "number"), item("played", True, "bool")],
-            "Competition",
-            got_comp,
-        )
-        f.else_(has)
-        f.alert("No competition found", "No competition this season has a name containing ", out(comp), ".")
-        f.end_if(has)
-
-    f.guarded_call("list_seasons", [item("competitions", True, "bool")], "Seasons", got_seasons)
-    return f.plist(59664, 4292093695)
+    stuck = f.if_(var("Hops"), 4, "go")
+    f.speak("I couldn't finish that. Try asking it a simpler way.")
+    f.end_if(stuck)
+    f.end_repeat_count(turns)
+    f.else_(ready)
+    f.alert("Try again in a minute", "The eligibility server is busy or can't be reached right now.")
+    f.end_if(ready)
+    return f.plist(59769, 4282601983)
 
 
-SHORTCUTS = {
-    "Club Eligibility": club_eligibility,
-    "Player Lookup": player_lookup,
-    "Scoring Leaders": scoring_leaders,
-}
+SHORTCUTS = {"Rugby Eligibility": assistant}
 
 
 if __name__ == "__main__":

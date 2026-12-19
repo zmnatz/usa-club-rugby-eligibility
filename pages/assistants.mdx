@@ -87,22 +87,14 @@ The data changes once a night, and the server always answers from the latest bui
 
 ## Siri and Shortcuts
 
-On an iPhone, iPad or Mac you can ask by voice, with no AI assistant. Each shortcut asks one question, looks the answer up here and reads a short summary aloud.
+On an iPhone, iPad or Mac you can talk to the data with an Apple Shortcut. It listens, asks ChatGPT which of this server's tools to use, looks the answer up here and reads a short reply aloud, then listens again. Say "stop" to end it.
 
 <p>
-  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fclub-eligibility.shortcut&name=Club%20Eligibility">Add Club Eligibility</a>
-  {' '}(<a href="/shortcuts/club-eligibility.shortcut">direct file</a>) Say "Hey Siri, Club Eligibility". It asks for a club's name and gives each side's eligible count.
-</p>
-<p>
-  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fplayer-lookup.shortcut&name=Player%20Lookup">Add Player Lookup</a>
-  {' '}(<a href="/shortcuts/player-lookup.shortcut">direct file</a>) Say "Hey Siri, Player Lookup". It asks for a name and gives up to five matching players with their clubs.
-</p>
-<p>
-  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Fscoring-leaders.shortcut&name=Scoring%20Leaders">Add Scoring Leaders</a>
-  {' '}(<a href="/shortcuts/scoring-leaders.shortcut">direct file</a>) Say "Hey Siri, Scoring Leaders". It asks for a competition in the current season and gives its top five scorers.
+  <a href="shortcuts://import-shortcut?url=https%3A%2F%2Fusa-club-rugby-eligibility.netlify.app%2Fshortcuts%2Frugby-eligibility.shortcut&name=Rugby%20Eligibility">Add Rugby Eligibility</a>
+  {' '}(<a href="/shortcuts/rugby-eligibility.shortcut">direct file</a>) Then say "Hey Siri, Rugby Eligibility".
 </p>
 
-Tap a button once and choose **Add Shortcut** in the Shortcuts app; after that it runs by name from Siri, the Shortcuts app or Spotlight. The first run asks to allow the shortcut to reach this site. A name that matches several clubs or competitions uses the first match, so be specific ("Capital Men D1"). If the server is busy (it allows 300 requests a minute for each address) the shortcut says to try again.
+It needs iOS, iPadOS or macOS 26 or later with Apple Intelligence and ChatGPT turned on in **Settings > Apple Intelligence & Siri > ChatGPT**. Tap the button once and choose **Add Shortcut** in the Shortcuts app; after that it runs by name from Siri, the Shortcuts app or Spotlight. The first run asks to allow it to reach this site and ChatGPT. It reads the server's tool list each time it starts, so new tools work without updating it. If the server is busy (it allows 300 requests a minute for each address) it says to try again.
 
 ## For developers
 

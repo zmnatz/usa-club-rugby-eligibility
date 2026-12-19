@@ -10,5 +10,5 @@ You can now connect an AI assistant, such as Claude or ChatGPT, to this site and
 
 - The [assistants page](/assistants/) has the steps to connect Claude or ChatGPT.
 - It only reads what the site already shows. It can't change anything.
-- On an iPhone, iPad or Mac you can also ask by voice: the assistants page has Siri shortcuts for a club's eligibility, a player lookup and a competition's top scorers.
+- On an iPhone, iPad or Mac with Apple Intelligence you can also ask by voice: the assistants page has a Siri shortcut you can talk to about clubs, players and competitions.
 - Developers can find the technical details in the [full release notes](https://github.com/zmnatz/usa-club-rugby-eligibility/releases/tag/v0.7.0).
