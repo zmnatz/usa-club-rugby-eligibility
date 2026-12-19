@@ -30,19 +30,25 @@ jobs:
         run: .github/scripts/resolve-release.sh "$TAG"
       - run: bun install --frozen-lockfile
       - run: bun run test
+      # The MCP package carries the Locked Seasons, so the data is calculated first (from
+      # the committed archive, no CMS requests) and copied into it.
+      - run: bun run data
+      - run: bun run --cwd packages/usa-club-rugby-mcp bundle
       # The tag is the version of every package: no package.json in the repo has
       # one. Set after install, so the lockfile still matches, and with each
-      # component package needing this same data package. Data goes first, as the
-      # others need it.
+      # other package needing this same data package (a peer for the component packages, a
+      # dependency for the MCP command). Data goes first, as the others need it.
       # Staged publishing needs npm 11.15.0 or later, which Node 26 ships.
       - name: Stage every package
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          for package in usa-club-rugby-data usa-club-rugby-components usa-club-rugby-html; do
+          for package in usa-club-rugby-data usa-club-rugby-components usa-club-rugby-html usa-club-rugby-mcp; do
             cd "packages/$package"
             npm pkg set version="$VERSION"
-            if [[ "$package" != usa-club-rugby-data ]]; then
+            if [[ "$package" == usa-club-rugby-mcp ]]; then
+              npm pkg set "dependencies.@zmnatz/usa-club-rugby-data=$VERSION"
+            elif [[ "$package" != usa-club-rugby-data ]]; then
               npm pkg set "peerDependencies.@zmnatz/usa-club-rugby-data=$VERSION"
             fi
             npm stage publish

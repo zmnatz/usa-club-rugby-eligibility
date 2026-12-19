@@ -146,18 +146,6 @@ It fails if a file differs from the recalculation, is missing, or has no source 
 
 The same operations are available from `@zmnatz/usa-club-rugby-data/node` (`runSnapshot`, `verifyPublished`, `publishFromArchive`, and `fsReader` for the client), which is the only entry point that touches the filesystem. The full walkthrough is in [docs/reproducing.md](https://github.com/zmnatz/usa-club-rugby-eligibility/blob/main/docs/reproducing.md).
 
-## Ask an AI agent (MCP)
-
-`usa-club-rugby-data mcp` serves the published data to an AI agent over the Model Context Protocol (stdio). Every tool is read-only.
-
-```sh
-claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-data mcp
-# In a checkout, against the data you built with `bun run data`:
-claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-data mcp --local --published public/data
-```
-
-By default it reads the reference deployment's files over HTTPS; `--url <dir-url>` reads another deployment's, `--local` reads `--published` from disk. Tools: `list_clubs`, `get_club_eligibility`, `search_players`, `get_player`, `list_seasons`, `get_competition` and `get_match`. To use it in your own program, `createMcpServer(client)` from `@zmnatz/usa-club-rugby-data/mcp` returns an MCP server over a published client.
-
 ## Development
 
 ```bash

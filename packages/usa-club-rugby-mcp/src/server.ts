@@ -1,8 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { verdictStatus } from './eligibility.ts';
-import type { EligibilityBreakdown, PlayerEligibility } from './types.ts';
-import { createPublishedClient, type PublishedClient } from './published.ts';
+import {
+  createPublishedClient,
+  type EligibilityBreakdown,
+  type PlayerEligibility,
+  type PublishedClient,
+  verdictStatus,
+} from '@zmnatz/usa-club-rugby-data';
 
 // An MCP server over the published data, so an agent can ask about clubs, players,
 // competitions and matches without learning the file layout. Every tool is read-only
@@ -30,8 +34,8 @@ function verdict(player: PlayerEligibility) {
   };
 }
 
-export function createMcpServer(client: PublishedClient = createPublishedClient()): McpServer {
-  const server = new McpServer({ name: 'usa-club-rugby-data', version: '0.0.0' });
+export function createMcpServer(client: PublishedClient = createPublishedClient(), version = '0.0.0'): McpServer {
+  const server = new McpServer({ name: 'usa-club-rugby', version });
   const readOnly = { readOnlyHint: true, openWorldHint: true } as const;
 
   server.registerTool(

@@ -1,9 +1,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { describe, expect, it } from 'vitest';
-import type { PublishedClubFile } from '../data.ts';
-import { createMcpServer } from '../mcp.ts';
-import { createPublishedClient, memoryReader, type PublishedIndex } from '../published.ts';
+import { describe, expect, it } from 'bun:test';
+import {
+  createPublishedClient,
+  memoryReader,
+  type PublishedClubFile,
+  type PublishedIndex,
+} from '@zmnatz/usa-club-rugby-data';
+import { createMcpServer } from './server.ts';
 
 const index: PublishedIndex = {
   generatedAt: '2026-11-07T00:00:00.000Z',

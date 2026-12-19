@@ -1,0 +1,59 @@
+{
+  "name": "@zmnatz/usa-club-rugby-mcp",
+  "description": "An MCP server for USA Club Rugby NCS eligibility: ask an AI agent about clubs, players, verdicts, competitions and matches. Bundles the Locked Seasons, so only the current season is downloaded.",
+  "keywords": [
+    "rugby",
+    "usa-club-rugby",
+    "rugby-xplorer",
+    "eligibility",
+    "ncs",
+    "mcp",
+    "model-context-protocol"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zmnatz/usa-club-rugby-eligibility.git",
+    "directory": "packages/usa-club-rugby-mcp"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "data",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "usa-club-rugby-mcp": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "bundle": "node scripts/bundle-data.mjs",
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/typecheck.tsbuildinfo"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@zmnatz/usa-club-rugby-data": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "@types/node": "^26.0.0",
+    "typescript": "^7.0.2"
+  }
+}

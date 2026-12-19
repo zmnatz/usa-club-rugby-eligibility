@@ -52,10 +52,6 @@
       "bin": {
         "usa-club-rugby-data": "dist/cli.js",
       },
-      "dependencies": {
-        "@modelcontextprotocol/sdk": "^1.32.3",
-        "zod": "^4.6.7",
-      },
       "devDependencies": {
         "@types/node": "^26.0.0",
         "fast-xml-parser": "^5.12.1",
@@ -78,6 +74,22 @@
       "peerDependencies": {
         "@zmnatz/usa-club-rugby-data": "workspace:*",
         "react": "^19.2.8",
+      },
+    },
+    "packages/usa-club-rugby-mcp": {
+      "name": "@zmnatz/usa-club-rugby-mcp",
+      "bin": {
+        "usa-club-rugby-mcp": "dist/cli.js",
+      },
+      "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.32.3",
+        "@zmnatz/usa-club-rugby-data": "workspace:*",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/node": "^26.0.0",
+        "typescript": "^7.0.2",
       },
     },
   },
@@ -399,6 +411,8 @@
     "@zmnatz/usa-club-rugby-data": ["@zmnatz/usa-club-rugby-data@workspace:packages/usa-club-rugby-data"],
 
     "@zmnatz/usa-club-rugby-html": ["@zmnatz/usa-club-rugby-html@workspace:packages/usa-club-rugby-html"],
+
+    "@zmnatz/usa-club-rugby-mcp": ["@zmnatz/usa-club-rugby-mcp@workspace:packages/usa-club-rugby-mcp"],
 
     "accepts": ["accepts@2.0.0", "", { "dependencies": { "mime-types": "^3.0.0", "negotiator": "^1.0.0" } }, "sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng=="],
 
