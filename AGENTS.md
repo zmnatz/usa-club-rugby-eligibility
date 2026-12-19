@@ -58,7 +58,7 @@ NCS player eligibility for every USA Club Rugby senior club, from the Rugby Xplo
 
 ## Pull Requests
 
-- **Branches (ADR 026):** start from `develop` and open the pull request into `develop`, not `main`; it is squash-merged. Leave `VERSION` alone: only a release changes it. `main` is the latest release, and moves only by a release, a hotfix, or the nightly snapshot, each a merge commit. Never squash or rebase into `main`.
+- **Branches (ADR 026):** start from `develop` and open the pull request into `develop`, not `main`; it is squash-merged. Leave `VERSION` alone: only a release changes it, and a release (tag and npm publish) is only for changes under `packages/`; to deploy anything else, merge `develop` into `main` with a merge commit. `main` is the latest release, and moves only by a release, a hotfix, or the nightly snapshot, each a merge commit. Never squash or rebase into `main`.
 
 - CI screenshots each PR at desktop and mobile sizes and keeps one comment on it up to date, from a build made inside the job and served with `next start`. The job is the shared workflow in `zmnatz/github-workflows`, called from `.github/workflows/ci.yml`; its README documents the inputs. For a PR that changes UI, add a `## Screenshots` section to the description listing the pages to capture, one path per line (e.g. `/csv/`). Any club or player page can be listed (`/club/<club-key>/`, `/player/<cms-id>/`), since they are generated on request.
 - Add `wait: <selector>` or `delay: <ms>` after a path for pages that fill in after load.
