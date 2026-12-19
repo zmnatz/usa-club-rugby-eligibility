@@ -36,4 +36,6 @@ Files read from the site are kept in `~/.cache/usa-club-rugby-mcp` (`$XDG_CACHE_
 | `--cache-dir <dir>` | keep downloaded files here |
 | `--no-cache` | download every file each session |
 
+Every request it makes to the site sends the user agent `usa-club-rugby-mcp/<version>`, and nothing else about you or your machine, so the site's operator can tell this traffic from other traffic.
+
 To use it in your own program, `createMcpServer(client)` returns an MCP server over a `createPublishedClient(...)`, `bundledReader(dir, fallback)` is the reader that prefers the bundled files, and `cachedReader({ dir, baseUrl })` is the one that keeps downloads on disk.

@@ -8,6 +8,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { bundledReader } from './bundledReader.ts';
 import { cachedReader } from './cachedReader.ts';
 import { createMcpServer } from './server.ts';
+import { fetchAs, userAgent } from './userAgent.ts';
 
 const USAGE = `usa-club-rugby-mcp [options]
 
@@ -39,15 +40,17 @@ if (values.help) {
   const dataDir = fileURLToPath(new URL('../data', import.meta.url));
   // stdout carries the protocol, so a note about an unreachable site goes to stderr.
   const onStale = (file: string) => console.error(`Couldn't reach the site for ${file}; using the copy from an earlier session.`);
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  // Every request to the site says which package it is from (see userAgent.ts).
+  const fetch = fetchAs(userAgent(version));
   const remote = values['no-cache']
-    ? httpReader({ baseUrl: values.url })
-    : cachedReader({ dir: values['cache-dir'], baseUrl: values.url, onStale });
+    ? httpReader({ baseUrl: values.url, fetch })
+    : cachedReader({ dir: values['cache-dir'], baseUrl: values.url, fetch, onStale });
   const read = values.local
     ? fsReader(values.local)
     : values['no-bundled']
       ? remote
       : bundledReader(dataDir, remote);
-  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   // stdout carries the protocol, so nothing else may write to it.
   await createMcpServer(createPublishedClient({ read }), version).connect(new StdioServerTransport());
 }
