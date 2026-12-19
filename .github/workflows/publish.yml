@@ -1,16 +1,17 @@
 name: Publish packages
 
-# Publishes every package to npm, at the version the release's tag names, when a
-# GitHub release is published, by npm trusted publishing (OIDC): no token is stored.
+# Publishes every package to npm, at the version a `v*` tag names, by npm trusted
+# publishing (OIDC): no token is stored. The tag is pushed by tag.yml when a release
+# merges into main (gitflow, docs/releasing.md); this job also creates the GitHub release.
 # See docs/releasing.md, which also has the one-time npm setup for each package.
 # The job only stages each version; approve them with 2FA on npmjs.com (Staged
 # Packages) or with `npm stage approve <stage-id>` and they go public.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write # the GitHub release
   id-token: write # npm trusted publishing and provenance
 
 jobs:
@@ -26,7 +27,7 @@ jobs:
           node-version-file: .nvmrc
       - id: release
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.ref_name }}
         run: .github/scripts/resolve-release.sh "$TAG"
       - run: bun install --frozen-lockfile
       - run: bun run test
@@ -54,3 +55,14 @@ jobs:
             npm stage publish
             cd - > /dev/null
           done
+
+      # After staging, so a failed publish leaves no release. Notes are generated from the
+      # pull requests merged since the last release.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 && exit 0
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" \
+            $([[ "$TAG" == *-* ]] && echo --prerelease)

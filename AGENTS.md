@@ -52,11 +52,13 @@ NCS player eligibility for every USA Club Rugby senior club, from the Rugby Xplo
 - `GLOSSARY.md`: domain terms. Use them.
 - `docs/adr/`: decisions, including ones carried from the Rocky Gorge tool (000). Read before changing a rule, the nightly job or the package.
 - `docs/reproducing.md`: the pipeline from CMS to verdict and how to check each stage.
-- `docs/releasing.md`: releasing the npm packages together from a tagged GitHub release.
+- `docs/releasing.md`: gitflow and releasing the npm packages together (ADR 026).
 - Keep `pages/methodology.mdx` in step with any change to the rules or data.
-- A change to the shape of the published JSON, or to an export of the package, is a breaking change to the npm package, so its next release is a new minor version (a new major from 1.0). The same goes for the exports of the two component packages. The packages share one version, which lives only in release tags (`v<version>`, see `docs/releasing.md`), not in `package.json`: don't add one, and keep the component packages' peer on the data package at `workspace:*`. Say in the PR when a change is breaking.
+- A change to the shape of the published JSON, or to an export of the package, is a breaking change to the npm package, so its next release is a new minor version (a new major from 1.0). The same goes for the exports of the two component packages. The packages share one version, which lives in `VERSION` at the root (only a release changes it; the tag `v<version>` is made from it, see `docs/releasing.md`), not in `package.json`: don't add one, and keep the component packages' peer on the data package at `workspace:*`. Say in the PR when a change is breaking.
 
 ## Pull Requests
+
+- **Branches (ADR 026):** start from `develop` and open the pull request into `develop`, not `main`; it is squash-merged. Leave `VERSION` alone: only a release changes it, and a release (tag and npm publish) is only for changes under `packages/`; to deploy anything else, merge `develop` into `main` with a merge commit. `main` is the latest release, and moves only by a release, a hotfix, or the nightly snapshot, each a merge commit. Never squash or rebase into `main`.
 
 - CI screenshots each PR at desktop and mobile sizes and keeps one comment on it up to date, from a build made inside the job and served with `next start`. The job is the shared workflow in `zmnatz/github-workflows`, called from `.github/workflows/ci.yml`; its README documents the inputs. For a PR that changes UI, add a `## Screenshots` section to the description listing the pages to capture, one path per line (e.g. `/csv/`). Any club or player page can be listed (`/club/<club-key>/`, `/player/<cms-id>/`), since they are generated on request.
 - Add `wait: <selector>` or `delay: <ms>` after a path for pages that fill in after load.

@@ -1,0 +1,24 @@
+name: merge-back
+
+# After anything merges into main (a release, a hotfix, or the nightly snapshot), merges main back
+# into develop with a merge commit (docs/releasing.md), with zmnatz/github-workflows. On a conflict
+# it leaves the pull request open with the steps to resolve it, and fails. Run it by hand
+# (Actions > merge-back) to retry.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-back
+
+jobs:
+  merge-back:
+    uses: zmnatz/github-workflows/.github/workflows/gitflow-merge-back.yml@v1
+    with:
+      version-command: tr -d '[:space:]' < VERSION
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}

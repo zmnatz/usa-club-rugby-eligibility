@@ -34,7 +34,7 @@ Each club's file becomes that club's page at `/club/<club-key>/`, and each playe
 
 Every request has to succeed or nothing is written, so a failed night leaves the previous data in place. The log ends with the number of requests, rate-limit waits and total time.
 
-Every push to `main` deploys on Netlify, and every pull request gets a deploy preview; neither runs the snapshot. The nightly job cannot push to `main` (it is protected), so it pushes a `snapshot/<run-id>` branch, opens a pull request and squash-merges it. This needs "Allow GitHub Actions to create and approve pull requests" under Settings > Actions > General. Pull requests made with `GITHUB_TOKEN` do not trigger other workflows, so any required status check must not be one that only runs on PRs, or the merge will wait forever (the job then falls back to auto-merge).
+Every push to `main` deploys on Netlify, and every pull request gets a deploy preview; neither runs the snapshot. The nightly job cannot push to `main` (it is protected), so it pushes a `snapshot/<run-id>` branch, opens a pull request and merges it with a merge commit (`main` takes only those, ADR 026; `merge-back.yml` then carries it into `develop`). This needs "Allow GitHub Actions to create and approve pull requests" under Settings > Actions > General. Pull requests made with `GITHUB_TOKEN` do not trigger other workflows, so any required status check must not be one that only runs on PRs, or the merge will wait forever (the job then falls back to auto-merge).
 
 Netlify builds a push to `main` through its GitHub integration, not a workflow, so a merge made with `GITHUB_TOKEN` still deploys. If a deploy fails, retry it from the Netlify dashboard; the archive is already on `main`.
 
