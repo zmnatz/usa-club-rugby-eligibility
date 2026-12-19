@@ -6,7 +6,7 @@
   "packageManager": "bun@1.4.4",
   "scripts": {
     "lib": "bun run --cwd packages/usa-club-rugby-data build && bun run --cwd packages/usa-club-rugby-components build && bun run --cwd packages/usa-club-rugby-html build && bun run --cwd packages/usa-club-rugby-mcp build",
-    "lib:site": "bun run --cwd packages/usa-club-rugby-data build && bun run --cwd packages/usa-club-rugby-html build",
+    "lib:site": "bun run --cwd packages/usa-club-rugby-data build && bun run --cwd packages/usa-club-rugby-html build && bun run --cwd packages/usa-club-rugby-mcp build",
     "data": "bun run lib:site && rm -rf public/data && node packages/usa-club-rugby-data/dist/cli.js build --cache .next/cache/locked-seasons",
     "dev": "bun run data && next dev",
     "build": "bun run data && next build",
@@ -23,7 +23,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "@zmnatz/usa-club-rugby-data": "workspace:*",
-    "@zmnatz/usa-club-rugby-html": "workspace:*"
+    "@zmnatz/usa-club-rugby-html": "workspace:*",
+    "@zmnatz/usa-club-rugby-mcp": "workspace:*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",

@@ -10,6 +10,16 @@ claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-mcp
 
 Node 20 or later. Other MCP clients run the same command over stdio.
 
+## Hosted
+
+The site serves the same tools over MCP's Streamable HTTP, so a client that takes a URL needs no install:
+
+```sh
+claude mcp add --transport http usa-club-rugby https://usa-club-rugby-eligibility.netlify.app/mcp/
+```
+
+It is stateless (every request stands alone, replies are plain JSON, no session) and answers from the deploy's own nightly data. `handleMcpRequest(request, client)` is the same handler as a function from a web `Request` to a `Response`.
+
 ## Tools
 
 | Tool | Answers |

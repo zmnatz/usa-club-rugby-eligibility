@@ -1,0 +1,68 @@
+import { MDXProvider } from '@mdx-js/react';
+import { PageLink } from '@/components/Crumbs';
+import { McpSnippet, McpUrl } from '@/components/McpUrl';
+import { PageMeta } from '@/components/PageMeta';
+
+export const elements = {
+  a: ({ href, ...props }) =>
+    /^(https?:|mailto:|\/\/)/.test(href) ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" {...props} />
+    ) : (
+      <PageLink href={href} {...props} />
+    ),
+};
+
+export default function Layout({ children }) {
+  return (
+    <div className="prose">
+      <PageMeta title="Ask an AI assistant · USA Club Rugby Eligibility" description="Connect an AI assistant to the NCS eligibility data over MCP: ask about clubs, players, verdicts, standings and matches in plain language." />
+      <MDXProvider components={elements}>{children}</MDXProvider>
+    </div>
+  );
+}
+
+# Ask an AI assistant
+
+This site runs an [MCP](https://modelcontextprotocol.io) server, so an AI assistant that supports MCP can look up the same data as the [eligibility report](/) and answer in plain language: "Which Pittsburgh Forge D1 players are ineligible?", "How many matches has this player played for each side?", "Who leads the scoring in Capital Men D1?"
+
+**It is a guide.** The assistant reads the nightly data this site publishes, so its answers carry the same limits as the report (see the [methodology](/methodology)), and the Rugby Xplorer Match Participation Report remains the official count. Check anything that matters against the report.
+
+## Connect
+
+The server's address is <McpUrl />. It needs no account, key or install, and every tool is read-only.
+
+In Claude Code:
+
+<McpSnippet>{`claude mcp add --transport http usa-club-rugby {url}`}</McpSnippet>
+
+In Claude, ChatGPT or another app that takes a connector URL, add a custom connector and paste the address. For a client configured by file, this is the usual shape:
+
+<McpSnippet>{`{
+  "mcpServers": {
+    "usa-club-rugby": { "type": "http", "url": "{url}" }
+  }
+}`}</McpSnippet>
+
+Clients that can only run a local command can use the npm package instead, which runs on your machine and reads the same data:
+
+```sh
+claude mcp add usa-club-rugby -- npx -y @zmnatz/usa-club-rugby-mcp
+```
+
+## What it can answer
+
+| Tool | Answers |
+|---|---|
+| `list_clubs` | the current season's clubs and their sides, with when the data was calculated |
+| `get_club_eligibility` | a club's verdicts side by side; filter by side or status |
+| `search_players` | players by name, with their CMS ids and clubs |
+| `get_player` | one player's verdicts, and with `seasons: true` their past seasons |
+| `list_seasons` | the Locked Seasons, and optionally every season's competitions |
+| `get_competition` | a competition's ladder, filtered fixtures and scoring leaders |
+| `get_match` | a played match's team sheets and events |
+
+The data changes once a night, and the server always answers from the latest build of this site. The assistant is told when the data was calculated, but it may not say so, so ask if it matters.
+
+## For developers
+
+Requests are [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http) with no session: each `POST` stands alone and gets a plain JSON reply, so there is no `initialize` handshake to keep, `GET` isn't allowed, and any origin may call it. There is no authentication. Each IP address is limited to 300 requests a minute, and over that gets a `429`. The code is in the [`@zmnatz/usa-club-rugby-mcp`](https://www.npmjs.com/package/@zmnatz/usa-club-rugby-mcp) package, which also exports `handleMcpRequest` to serve it from your own host.
