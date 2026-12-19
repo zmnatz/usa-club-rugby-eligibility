@@ -36,8 +36,10 @@
     "next-env.d.ts",
     "src",
     "pages",
-        "**/*.ts",
-    "**/*.tsx"
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
