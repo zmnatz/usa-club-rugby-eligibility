@@ -1,10 +1,11 @@
 import ClubRugbyKit
 import SwiftUI
 
-/// One player: their games in numbers, then each side they could play for with its verdict,
-/// the matches they were named for on that side, by opponent, and the verdict's notes below.
+/// One player: their team and totals at the top, then each side they could play for with
+/// its verdict, the matches they were named for on that side, by opponent, and the
+/// verdict's notes below.
 struct PlayerView: View {
-  private enum RoleFilter: String, CaseIterable, Identifiable {
+  enum RoleFilter: String, CaseIterable, Identifiable {
     case all, played, started, sub
 
     var id: String { rawValue }
@@ -35,18 +36,36 @@ struct PlayerView: View {
   var body: some View {
     let service = model.service
     Loader(id: id) {
-      (try await service.player(id: id), try await service.playerGames(id: id), try await service.teamCrests())
-    } content: { (profile: ClubRugby.PlayerProfile, games: [ClubRugby.PlayerGame], crests: [String: URL]) in
+      let games = try await service.playerGames(id: id)
+      return (
+        try await service.player(id: id), games, await service.playerPoints(id: id, games: games),
+        try await service.teamCrests())
+    } content: { (profile: ClubRugby.PlayerProfile, games: [ClubRugby.PlayerGame], points: Int, crests: [String: URL]) in
       let visibleGames = games.filter { roleFilter.matches($0) }
       List {
-        Section {
-          ForEach(profile.clubs) { entry in
-            NavigationLink(value: Route.club(entry.club.key)) {
-              Label {
-                Text(entry.club.name)
-              } icon: {
-                crestImage(Crest.url(entry.club.crest))
+        if !profile.clubs.isEmpty || !games.isEmpty {
+          Section {
+            ForEach(profile.clubs) { entry in
+              HStack(spacing: 12) {
+                crestImage(Crest.url(entry.club.crest), size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(entry.club.name).font(.headline)
+                  Text(entry.sides.map(\.label).joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
               }
+              .padding(.vertical, 4)
+            }
+            if !games.isEmpty {
+              HStack(spacing: 0) {
+                stat(points, "Pts")
+                Divider()
+                stat(games.filter { $0.role == .started }.count, "Started")
+                Divider()
+                stat(games.filter { $0.role == .sub }.count, "Subs")
+              }
+              .padding(.vertical, 4)
             }
           }
         }
@@ -72,18 +91,71 @@ struct PlayerView: View {
         }
         Section {} footer: { AsOfFooter() }
       }
-      .safeAreaInset(edge: .bottom) {
-        Picker("Match type", selection: $roleFilter) {
-          ForEach(RoleFilter.allCases) { Text($0.label).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .padding()
-        .background(.bar)
-      }
       .navigationTitle(profile.name)
+      .modifier(BottomFilterBar(selection: $roleFilter))
       .shareToolbar("player/\(id)/")
     }
+    .hidesTabBar()
     .refreshable { await model.sync() }
+  }
+
+  /// One number in the overview at the top: its value over its label.
+  private func stat(_ value: Int, _ label: String) -> some View {
+    VStack(spacing: 2) {
+      Text("\(value)").font(.title3.weight(.semibold)).monospacedDigit()
+      Text(label).font(.caption).foregroundStyle(.secondary)
+    }
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("\(value) \(label)")
+  }
+}
+
+/// The match-type filter as the bottom bar: a floating Liquid Glass bar when present.
+/// The glass capsule is a static view that observes nothing, and only the buttons in
+/// front of it update when the selection changes — putting the filter in a system
+/// `.bottomBar` toolbar item instead made the toolbar's glass update repeatedly in
+/// the same frame as the list and tab bar ("glassEffect() tried to update multiple
+/// times per frame").
+private struct BottomFilterBar: ViewModifier {
+  @Binding var selection: PlayerView.RoleFilter
+
+  func body(content: Content) -> some View {
+    content.safeAreaInset(edge: .bottom, spacing: 0) {
+      // Plain buttons in the one glass capsule: a segmented picker's own grey track
+      // inside the capsule read as a second pill. The selected filter is semibold.
+      HStack(spacing: 0) {
+        ForEach(PlayerView.RoleFilter.allCases) { filter in
+          Button {
+            selection = filter
+          } label: {
+            Text(filter.label)
+              .font(.subheadline.weight(selection == filter ? .semibold : .regular))
+              .foregroundStyle(selection == filter ? Color.primary : Color.secondary)
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 10)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityAddTraits(selection == filter ? .isSelected : [])
+        }
+      }
+      .padding(8)
+      .background { GlassCapsule() }
+      .padding(.horizontal, 16)
+      .padding(.top, 8)
+      .padding(.bottom, 8)
+    }
+  }
+}
+
+/// The floating bar's glass surface: constant, with no state or bindings, so
+/// selection changes and scrolling never ask it to update.
+private struct GlassCapsule: View {
+  var body: some View {
+    Capsule()
+      .fill(Color.clear)
+      .glassEffect(.regular, in: Capsule())
   }
 }
 

@@ -54,6 +54,14 @@ public struct ClubRugby: Sendable {
     return club
   }
 
+  /// Every fixture this season involving one of a club's teams, played and to come.
+  public func clubFixtures(key: String) async throws -> [Fixture] {
+    let club = try await club(key: key)
+    let names = Set(club.sides.map(\.teamName))
+    let fixtures = try await store.file("fixtures.json", as: FixturesFile.self).fixtures
+    return fixtures.filter { names.contains($0.homeTeam.name) || names.contains($0.awayTeam.name) }
+  }
+
   /// Each current-season team's crest, by team name: its club's, from the index.
   public func teamCrests() async throws -> [String: URL] {
     let index = try await store.file("index.json", as: PublishedIndex.self)
@@ -203,6 +211,24 @@ public struct ClubRugby: Sendable {
     return games.sorted { ($0.fixture.date ?? .distantPast) > ($1.fixture.date ?? .distantPast) }
   }
 
+  /// Points a player scored this season, summed over the competitions they were named
+  /// in, from each competition's scoring leaders. Competitions whose file can't be
+  /// read contribute nothing, as do matches with no scoring record.
+  public func playerPoints(id: String, games: [PlayerGame]) async -> Int {
+    var total = 0
+    for compId in Set(games.map(\.fixture.compId)) {
+      let file: CompetitionFile?
+      do {
+        file = try await store.optionalFile("competitions/\(compId).json", as: CompetitionFile.self)
+      } catch {
+        continue
+      }
+      guard let leaders = file?.leaders else { continue }
+      total += leaders.players.filter { $0.playerId == id }.reduce(0) { $0 + $1.points }
+    }
+    return total
+  }
+
   // MARK: list_seasons
 
   public struct SeasonList: Sendable, Equatable {
@@ -245,8 +271,8 @@ public struct ClubRugby: Sendable {
         && (played == nil || fixture.isPlayed == played)
     }
     return CompetitionFile(
-      id: file.id, name: file.name, season: file.season, ladder: file.ladder, fixtures: fixtures,
-      leaders: file.leaders)
+      id: file.id, name: file.name, season: file.season, current: file.current,
+      ladder: file.ladder, fixtures: fixtures, clubs: file.clubs, leaders: file.leaders)
   }
 
   // MARK: get_match

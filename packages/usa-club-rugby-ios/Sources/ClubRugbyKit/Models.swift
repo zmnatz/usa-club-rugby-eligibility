@@ -180,8 +180,10 @@ public struct CompetitionFile: Codable, Sendable, Equatable {
   public let id: String
   public let name: String
   public let season: String
+  public let current: Bool?
   public let ladder: Ladder?
   public let fixtures: [Fixture]
+  public let clubs: [String: String]?
   public let leaders: Leaders?
 }
 
@@ -230,9 +232,12 @@ public struct LadderTeam: Codable, Sendable, Equatable, Hashable, Identifiable {
   public let matchesWon: Double
   public let matchesLost: Double
   public let matchesDrawn: Double
+  public let byes: Double?
   public let pointsFor: Double
   public let pointsAgainst: Double
   public let pointsDifference: Double
+  public let totalBonusPoints: Double?
+  public let pointsADJ: Double?
   public let totalMatchPoints: Double
 }
 

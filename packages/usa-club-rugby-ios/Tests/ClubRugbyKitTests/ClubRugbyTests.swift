@@ -132,6 +132,23 @@ struct MissingVerdicts: PublishedSource {
     #expect(games.contains { $0.role == .unused })
   }
 
+  @Test func countsAPlayersScoringPoints() async throws {
+    let club = service()
+    let games = try await club.playerGames(id: alanAguilar)
+    // One try in the fixture competition's scoring leaders; his other competitions
+    // have no file in the fixtures, so they contribute nothing.
+    #expect(await club.playerPoints(id: alanAguilar, games: games) == 5)
+  }
+
+  @Test func listsAClubsFixtures() async throws {
+    let club = service()
+    let teamNames = try await club.club(key: "chicago-griffins").sides.map(\.teamName)
+    let fixtures = try await club.clubFixtures(key: "chicago-griffins")
+    // The fixture files hold the Griffins' nine games (MD1 and MD3 sides) and no others.
+    #expect(fixtures.count == 9)
+    #expect(fixtures.allSatisfy { teamNames.contains($0.homeTeam.name) || teamNames.contains($0.awayTeam.name) })
+  }
+
   @Test func sortsPlayersMostUrgentFirst() async throws {
     let file = try await service().clubEligibility(club: "chicago-griffins")
     for side in file.sides {
@@ -170,7 +187,10 @@ struct MissingVerdicts: PublishedSource {
 
   @Test func filtersACompetitionsFixtures() async throws {
     let all = try await service().competition(id: competitionId)
-    #expect(all.ladder != nil)
+    let leader = try #require(all.ladder?.ladderPools.first?.teams.first)
+    #expect(leader.totalBonusPoints == 9)
+    #expect(leader.byes == 0)
+    #expect(leader.pointsADJ == 0)
     let results = try await service().competition(id: competitionId, played: true)
     #expect(results.fixtures.allSatisfy { $0.isPlayed })
     let team = try #require(all.fixtures.first?.homeTeam.name)

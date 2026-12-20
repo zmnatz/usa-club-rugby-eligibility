@@ -45,4 +45,13 @@ extension View {
       }
     }
   }
+
+  /// Hides the bottom tab bar on screens pushed past the root tabs.
+  func hidesTabBar() -> some View {
+    #if os(iOS)
+      toolbar(.hidden, for: .tabBar)
+    #else
+      self
+    #endif
+  }
 }

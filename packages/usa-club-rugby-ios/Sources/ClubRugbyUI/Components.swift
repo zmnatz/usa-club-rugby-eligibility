@@ -61,9 +61,24 @@ extension VerdictStatus {
 }
 
 extension Fixture {
-  /// The day and time, e.g. "Sat, Oct 24 at 4:00 PM".
+  /// The day, e.g. "Sat, Oct 24".
   var shortDate: String? {
-    date?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+    date?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+  }
+}
+
+/// One team's line in a result: crest and name (without its division suffix), its score
+/// bold when it won.
+func scoreLine(_ team: TeamScore, against other: TeamScore, crests: [String: URL]) -> some View {
+  let won = (Int(team.score) ?? 0) > (Int(other.score) ?? 0)
+  return LabeledContent {
+    Text(team.score).monospacedDigit().fontWeight(won ? .bold : .regular)
+  } label: {
+    Label {
+      Text(shortName(team.name)).fontWeight(won ? .semibold : .regular)
+    } icon: {
+      crestImage(crests[team.name], size: 22)
+    }
   }
 }
 
