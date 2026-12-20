@@ -23,6 +23,15 @@ import { createPublishedClient } from '@zmnatz/usa-club-rugby-data';
 const players = await createPublishedClient().players('rocky-gorge');
 ```
 
+## Android app (alpha)
+
+A native Android app over the same data, in [`packages/usa-club-rugby-android`](packages/usa-club-rugby-android/README.md), is in alpha testing. It isn't on Google Play yet: each Android change merged into `develop` builds an APK you can install directly.
+
+1. On your phone, open the [latest successful Android build on `develop`](https://github.com/zmnatz/usa-club-rugby-eligibility/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) while signed in to GitHub, which artifact downloads require.
+2. Under **Artifacts**, download `club-rugby-debug.apk` and open it. Allow "Install unknown apps" for your browser when Android asks.
+
+It's a debug build, signed with the debug key committed in `packages/usa-club-rugby-android/app/debug.keystore`, so a later build installs over it and keeps its data.
+
 ## Reproducing the numbers
 
 `bun run data` calculates all of `public/data` from the committed raw match archive; nothing else is stored. See [docs/reproducing.md](docs/reproducing.md).
