@@ -2,7 +2,9 @@ name: Android
 
 # Builds the Android app (packages/usa-club-rugby-android) and keeps its debug APK as a
 # run artifact. GitHub's Ubuntu runners have the Android SDK installed with its licenses
-# accepted, so this is where the app module compiles.
+# accepted, so this is where the app module compiles. A push to develop also replaces the
+# `android-latest` pre-release's APK, the one link the READMEs give for installing the app
+# (its tag doesn't match publish.yml's `v*`, so it publishes nothing to npm).
 
 on:
   pull_request:
@@ -28,6 +30,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      # Only the develop push below writes (the release); pull requests don't use it.
+      contents: write
     defaults:
       run:
         working-directory: packages/usa-club-rugby-android
@@ -58,3 +63,13 @@ jobs:
         with:
           name: android-test-reports
           path: packages/usa-club-rugby-android/core/build/reports/tests/
+      - name: Publish the APK as the latest Android build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest club-rugby-debug.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Android alpha (develop)" \
+            --notes "The latest Android build from develop, commit $GITHUB_SHA. Open club-rugby-debug.apk on an Android phone to install it. See packages/usa-club-rugby-android/README.md."

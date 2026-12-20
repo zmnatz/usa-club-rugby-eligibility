@@ -25,12 +25,12 @@ const players = await createPublishedClient().players('rocky-gorge');
 
 ## Native apps (alpha)
 
-A native Android app over the same data, in [`packages/usa-club-rugby-android`](packages/usa-club-rugby-android/README.md), is in alpha testing. It isn't on Google Play yet: each Android change merged into `develop` builds an APK you can install directly.
+A native Android app over the same data, in [`packages/usa-club-rugby-android`](packages/usa-club-rugby-android/README.md), is in alpha testing. It isn't on Google Play yet, but you can install it directly:
 
-1. On your phone, open the [latest successful Android build on `develop`](https://github.com/zmnatz/usa-club-rugby-eligibility/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) while signed in to GitHub, which artifact downloads require.
-2. Under **Artifacts**, download `club-rugby-debug.apk` and open it. Allow "Install unknown apps" for your browser when Android asks.
+1. On your Android phone, download **[club-rugby-debug.apk](https://github.com/zmnatz/usa-club-rugby-eligibility/releases/download/android-latest/club-rugby-debug.apk)**. It's the latest build from `develop`, rebuilt on every Android change, and needs no GitHub login.
+2. Open the downloaded file. When Android asks, allow "Install unknown apps" for your browser (or Files app).
 
-It's a debug build, signed with the debug key committed in `packages/usa-club-rugby-android/app/debug.keystore`, so a later build installs over it and keeps its data.
+It's a debug build, signed with the debug key committed in `packages/usa-club-rugby-android/app/debug.keystore`, so a later build installs over it and keeps its data. A build of an unmerged pull request is an artifact on that pull request's **Android** workflow run in the Actions tab (GitHub login required).
 
 The native iOS app, [`packages/usa-club-rugby-ios/`](packages/usa-club-rugby-ios/README.md), is also in alpha testing: it builds in the iOS Simulator with Xcode and no Apple account, and running it on an iPhone over a cable needs only a free Apple ID. See its README for the steps.
 
