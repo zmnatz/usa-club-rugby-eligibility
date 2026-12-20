@@ -1,0 +1,167 @@
+{
+ "season": "2026/2027",
+ "fixtures": [
+  {
+   "id": "d0afdc2164842b8e8",
+   "compId": "KPZzvnWvjY3nREkc7",
+   "compName": "2027 Midwest Men's D1 - Eastern",
+   "season": "2026/2027",
+   "dateTime": "2026-08-22T20:00:00+00:00",
+   "round": "Round 1",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "21"
+   },
+   "awayTeam": {
+    "name": "Detroit Tradesmen MD1",
+    "score": "28"
+   }
+  },
+  {
+   "id": "20d54a8061a7d95f8",
+   "compId": "KPZzvnWvjY3nREkc7",
+   "compName": "2027 Midwest Men's D1 - Eastern",
+   "season": "2026/2027",
+   "dateTime": "2026-08-29T17:00:00+00:00",
+   "round": "Round 2",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Cincinnati Wolfhounds MD1",
+    "score": "43"
+   },
+   "awayTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "45"
+   }
+  },
+  {
+   "id": "c25239a0223a5353d",
+   "compId": "AMtTcd59SDcFXvvZv",
+   "compName": "2027 Midwest Men's D3 - CARFU",
+   "season": "2026/2027",
+   "dateTime": "2026-09-05T18:00:00Z",
+   "round": "Round 3",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Northwest Woodsmen MD3",
+    "score": "21"
+   },
+   "awayTeam": {
+    "name": "Chicago Silverbacks MD3",
+    "score": "34"
+   }
+  },
+  {
+   "id": "ce497c9d4a6cf8413",
+   "compId": "KPZzvnWvjY3nREkc7",
+   "compName": "2027 Midwest Men's D1 - Eastern",
+   "season": "2026/2027",
+   "dateTime": "2026-09-12T18:00:00+00:00",
+   "round": "Round 4",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Indianapolis Impalas MD1",
+    "score": "33"
+   },
+   "awayTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "47"
+   }
+  },
+  {
+   "id": "d51d1e81e04884bbc",
+   "compId": "AMtTcd59SDcFXvvZv",
+   "compName": "2027 Midwest Men's D3 - CARFU",
+   "season": "2026/2027",
+   "dateTime": "2026-09-19T19:00:00Z",
+   "round": "Round 5",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Chicago Silverbacks MD3",
+    "score": "32"
+   },
+   "awayTeam": {
+    "name": "Lincoln Park MD3",
+    "score": "20"
+   }
+  },
+  {
+   "id": "bfd1963bc72aebc61",
+   "compId": "KPZzvnWvjY3nREkc7",
+   "compName": "2027 Midwest Men's D1 - Eastern",
+   "season": "2026/2027",
+   "dateTime": "2026-09-26T17:00:00Z",
+   "round": "Round 6",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Detroit Tradesmen MD1",
+    "score": "33"
+   },
+   "awayTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "12"
+   }
+  },
+  {
+   "id": "881d045fc7bb8833e",
+   "compId": "KPZzvnWvjY3nREkc7",
+   "compName": "2027 Midwest Men's D1 - Eastern",
+   "season": "2026/2027",
+   "dateTime": "2026-10-10T17:00:00Z",
+   "round": "Round 8",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Pittsburgh Forge MD1",
+    "score": "28"
+   },
+   "awayTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "24"
+   }
+  },
+  {
+   "id": "61637bc495baafe89",
+   "compId": "KPZzvnWvjY3nREkc7",
+   "compName": "2027 Midwest Men's D1 - Eastern",
+   "season": "2026/2027",
+   "dateTime": "2026-10-17T20:00:00+00:00",
+   "round": "Round 9",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "0"
+   },
+   "awayTeam": {
+    "name": "Indianapolis Impalas MD1",
+    "score": "0"
+   }
+  },
+  {
+   "id": "ohpLWuyvsmTmnuE58",
+   "compId": "9u5qPjjFLyoX46K2G",
+   "compName": "2027 Midwest Men's D1 - Playoffs",
+   "season": "2026/2027",
+   "dateTime": "2026-11-07T19:00:00+00:00",
+   "round": "Round 1",
+   "status": "Result",
+   "sourceType": "2",
+   "homeTeam": {
+    "name": "Chicago Blaze MD1",
+    "score": "46"
+   },
+   "awayTeam": {
+    "name": "Chicago Griffins MD1",
+    "score": "21"
+   }
+  }
+ ]
+}

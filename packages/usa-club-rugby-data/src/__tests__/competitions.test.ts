@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   awaitsRecordedResult,
   buildCompetitions,
+  clubCrest,
   clubCompetitionEntries,
   competitionTab,
   filterCompetitions,
@@ -274,6 +275,24 @@ describe('a scoreboard', () => {
     );
     expect(crests).toEqual({ 'NOVA MD1': 'https://cdn/ru/team/91262.png' });
     expect(ladderCrests(null)).toEqual({});
+  });
+
+  it("takes a club's crest from its first side with one in a ladder", () => {
+    const competitions = [
+      { ladder: ladder([team('Rocky Gorge MD3', 1, { crest: 'https://cdn/ru/team/3.png' })]) },
+      {
+        ladder: ladder([
+          team('Rocky Gorge MD1', 1, { crest: 'https://cdn/NonVideo/placeholder.png' }),
+          team('Rocky Gorge MD2', 2, { crest: 'https://cdn/ru/team/2.png' }),
+        ]),
+      },
+      { ladder: null },
+    ];
+    const sides = (...names: string[]) => ({ sides: names.map((teamName) => ({ teamName })) });
+    expect(clubCrest(sides('Rocky Gorge MD1', 'Rocky Gorge MD2', 'Rocky Gorge MD3'), competitions)).toBe(
+      'https://cdn/ru/team/2.png',
+    );
+    expect(clubCrest(sides('NOVA MD1'), competitions)).toBeUndefined();
   });
 
   it('stands initials in for a crest', () => {

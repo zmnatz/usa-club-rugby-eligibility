@@ -55,6 +55,7 @@ import type { PublishedClubFile, PublishedFixturesFile, PublishedIndexFile } fro
 | `index.json` | `PublishedIndexFile` |
 | `fixtures.json` | `PublishedFixturesFile` (`FeedFixture[]`) |
 | `clubs/<key>.json` | `PublishedClubFile` (`PlayerRow[]`, `ParticipationGap[]`) |
+| `verdicts/<key>.json` | `PublishedVerdictsFile` (`PublishedVerdictSide[]`, `PublishedVerdict[]`) |
 | `players.json` | `PublishedPlayersFile` |
 | `seasons/<slug>.players.json` | `PublishedPlayersFile` |
 | `competitions.json` | `PublishedCompetitionsFile` (`CompetitionSeason[]`) |

@@ -1,0 +1,75 @@
+name: Android
+
+# Builds the Android app (packages/usa-club-rugby-android) and keeps its debug APK as a
+# run artifact. GitHub's Ubuntu runners have the Android SDK installed with its licenses
+# accepted, so this is where the app module compiles. A push to develop also replaces the
+# `android-latest` pre-release's APK, the one link the READMEs give for installing the app
+# (its tag doesn't match publish.yml's `v*`, so it publishes nothing to npm).
+
+on:
+  pull_request:
+    paths:
+      - packages/usa-club-rugby-android/**
+      - packages/native-fixtures/**
+      - .github/workflows/android.yml
+  push:
+    branches: [develop, main]
+    paths:
+      - packages/usa-club-rugby-android/**
+      - packages/native-fixtures/**
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      # Only the develop push below writes (the release); pull requests don't use it.
+      contents: write
+    defaults:
+      run:
+        working-directory: packages/usa-club-rugby-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test the core and build the debug APK
+        # Until a release puts verdicts/ on the production site, the develop branch deploy is
+        # the one that publishes them, which the app needs; drop DATA_URL once production has them.
+        env:
+          DATA_URL: https://develop--usa-club-rugby-eligibility.netlify.app/data
+        run: ./gradlew :core:test :app:assembleDebug -Pclubrugby.dataUrl="$DATA_URL" --console=plain
+      # The APK itself, not a zip: with `archive: false` the artifact is the one file, named
+      # after it, so a phone can download and install it directly.
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk club-rugby-debug.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: packages/usa-club-rugby-android/club-rugby-debug.apk
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-test-reports
+          path: packages/usa-club-rugby-android/core/build/reports/tests/
+      - name: Publish the APK as the latest Android build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest club-rugby-debug.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Android alpha (develop)" \
+            --notes "The latest Android build from develop, commit $GITHUB_SHA. Open club-rugby-debug.apk on an Android phone to install it. See packages/usa-club-rugby-android/README.md."

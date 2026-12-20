@@ -33,11 +33,13 @@ import {
 } from '../ladders.ts';
 import { discoverFixtures } from '../live.ts';
 import { hashMatchCentreQueries, type MatchCentreData } from '../playerHistory.ts';
+import { clubCrest } from '../competitions.ts';
 import { competitionMatchDetails } from '../matchDetail.ts';
 import { DEFAULT_RULES } from '../rules.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
 import { DEFAULT_SOURCES, type SourcesConfig } from '../sources.ts';
 import type { EligibilityRules } from '../types.ts';
+import { publishedVerdicts } from '../verdicts.ts';
 import { listJson, prune, readJson, readText, withoutStamp, writeIfChanged } from './files.ts';
 import {
   type LockedSeasonFiles,
@@ -136,7 +138,19 @@ export function renderPublished(
   for (const [key, snapshot] of Object.entries(data.clubFiles)) {
     files.set(`clubs/${key}.json`, JSON.stringify({ ...snapshot, generatedAt }));
   }
-  files.set('index.json', JSON.stringify({ generatedAt, season: data.season, clubs: data.clubs }));
+  // Each club's verdicts as of this run, for readers that can't run the rules.
+  for (const club of data.clubs) {
+    const snapshot = data.clubFiles[club.key];
+    if (!snapshot) continue;
+    files.set(`verdicts/${club.key}.json`, JSON.stringify(publishedVerdicts(snapshot, data.fixtures, club, generatedAt)));
+  }
+  // Each club's crest from this season's ladders, for readers that list clubs.
+  const ladders = (data.competitions?.files ?? []).filter((competition) => competition.season === data.season);
+  const clubs = data.clubs.map((club) => {
+    const crest = clubCrest(club, ladders);
+    return crest ? { ...club, crest } : club;
+  });
+  files.set('index.json', JSON.stringify({ generatedAt, season: data.season, clubs }));
   const history = data.history ?? [];
   if (history.length > 0) {
     files.set(
@@ -246,6 +260,7 @@ export function writePublished(publishedDir: string, files: Map<string, string>)
   let changed = false;
   const keep = new Map<string, Set<string>>([
     ['clubs', new Set()],
+    ['verdicts', new Set()],
     ['seasons', new Set()],
     ['competitions', new Set()],
   ]);
@@ -454,7 +469,7 @@ export function verifyPublished(options: SnapshotPaths & { rules?: EligibilityRu
     if (saved === null) missing.push(name);
     else if (withoutStamp(saved) !== withoutStamp(content)) different.push(name);
   }
-  const extra = ['clubs', 'seasons', 'competitions']
+  const extra = ['clubs', 'verdicts', 'seasons', 'competitions']
     .flatMap((dir) => listJson(path.join(publishedDir, dir)).map((name) => `${dir}/${name}`))
     .filter((name) => !expected.has(name));
   return {

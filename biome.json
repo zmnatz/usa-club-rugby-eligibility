@@ -1,6 +1,6 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
-  "files": { "includes": ["**", "!**/out", "!**/dist", "!**/.next", "!**/public/data", "!packages/usa-club-rugby-mcp/data", "!**/archive"] },
+  "files": { "includes": ["**", "!**/out", "!**/dist", "!**/.next", "!**/public/data", "!packages/usa-club-rugby-mcp/data", "!**/archive", "!packages/usa-club-rugby-android", "!packages/usa-club-rugby-ios"] },
   "formatter": { "enabled": false },
   "assist": { "enabled": false },
   "linter": {

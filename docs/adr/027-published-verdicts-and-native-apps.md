@@ -1,0 +1,13 @@
+# Published verdicts, for native apps
+
+Native apps (`packages/usa-club-rugby-android/` and `packages/usa-club-rugby-ios/`) answer eligibility questions in their own screens and from the Assistant, Siri, Shortcuts and Spotlight. Both are in alpha testing, installed without a store account. They can't run the rules: those are TypeScript in the data package, and the site, the client and the MCP server all work a verdict out from `clubs/<key>.json` and `fixtures.json` when asked.
+
+Decisions, so they are not "fixed" later:
+
+- **The nightly job publishes each club's verdicts as data: `verdicts/<key>.json`.** It holds each side's summary and each player's status, reasons, doubts, pending matches and cautions, without the rows behind them (`PublishedVerdictsFile`, `publishedVerdicts` in `src/verdicts.ts`). 324 files, about 4.7 MB raw. The rules stay in one place: a rule change reaches the app with the next night's data, with no app release.
+- **The verdicts are as of `generatedAt`.** Remaining matches are counted from the run's own time, the same time the index records, so `verify` re-renders them exactly and the file changes only when the data or the code does. The site still works verdicts out from the same files when a page is generated, so the two agree except where a fixture has passed between the run and the page.
+- **The existing files don't change.** Adding a file is still a change to the published interface, so the next release is a minor version.
+- **A function doesn't carry `verdicts/`.** The site doesn't read it; it is for readers on the CDN (ADRs 019, 024).
+- **The app is a viewer of the published data, kept on the device.** It downloads the index, the player index, the competition and season lists and every club's verdicts (about 6 MB) once a night, swaps them in whole, and answers from disk. A competition's files are read the first time they are asked for. Its decoding ignores fields it doesn't know, so adding a field doesn't break an installed app.
+- **The apps have a core with no UI** (Kotlin `core` and Swift `ClubRugbyKit`) holding the models, the store and one query per MCP tool, tested against trimmed real data and against a real build. The Android app reaches the Assistant through launcher shortcuts and an App Action that opens search; the iOS app has an App Intent per tool and uses only built-in SwiftUI components.
+- **The app's queries are the MCP server's tools**: list clubs, a club's eligibility, search players, a player's eligibility, list seasons, a competition, a match. Locked Season history for a player (`get_player` with `seasons: true`) is left out for now: it needs the season files, 34 MB.
