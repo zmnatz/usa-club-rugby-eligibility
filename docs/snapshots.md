@@ -11,6 +11,7 @@ The pages are static or cached per deploy. The data is calculated as of the arch
 | `public/data/index.json` | The current season's clubs and their sides, and when the archive was last pulled | Yes |
 | `public/data/fixtures.json` | The current season's fixtures | Yes |
 | `public/data/clubs/<club>.json` | One club's Match Participation rows, gaps and result ids | Yes |
+| `public/data/verdicts/<club>.json` | One club's verdicts as of the run, side by side: each side's summary and each player's status and reasons, without the rows (ADR 027) | Yes |
 | `public/data/players.json` | The player index: each current-season player's name and the clubs they appear in, by CMS id, without Name Withheld players | Yes |
 | `public/data/seasons.json` | The Locked Seasons published, newest first. Absent until the Archive holds one | Yes |
 | `public/data/seasons/<slug>.json` | One Locked Season in a single file: its clubs, Unplaced Teams, fixtures and each club's Match Participation | Yes |

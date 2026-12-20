@@ -46,4 +46,5 @@ export * from './subscriptions.ts';
 export * from './teamSide.ts';
 export * from './unreported.ts';
 export * from './unreportedFilters.ts';
+export * from './verdicts.ts';
 export type * from './types.ts';

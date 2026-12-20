@@ -1,0 +1,5 @@
+// Your Apple Developer team, the app's bundle id and its App Group (which the app and any
+// extension share the downloaded data through). Set these before running `xcodegen`.
+CLUB_RUGBY_TEAM =
+CLUB_RUGBY_BUNDLE_ID = com.example.clubrugby
+CLUB_RUGBY_APP_GROUP = group.com.example.clubrugby
