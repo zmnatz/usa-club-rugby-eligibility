@@ -3,6 +3,7 @@ package clubrugby.app
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -80,6 +81,8 @@ import clubrugby.core.VerdictStatus
 import clubrugby.core.day
 import clubrugby.core.shortName
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -120,7 +123,14 @@ fun CrestImage(url: String?, size: Dp = 28.dp) {
         Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(size / 5)),
     ) {
         if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(size))
+            val context = LocalContext.current
+            AsyncImage(
+                model = remember(url) { ImageRequest.Builder(context).data(url).crossfade(true).build() },
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size),
+                onError = { Log.w("ClubRugby", "Crest failed to load: $url", it.result.throwable) },
+            )
         }
     }
 }
@@ -244,7 +254,7 @@ fun SearchBox(value: String, onChange: (String) -> Unit, prompt: String) {
 }
 
 /** A screen: a top bar with a title (and a back arrow when it isn't a tab), pull to
- *  refresh, and an optional floating bar over the bottom of its content. */
+ *  refresh. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppScreen(
@@ -252,7 +262,6 @@ fun AppScreen(
     nav: NavHostController? = null,
     title: @Composable () -> Unit,
     actions: @Composable () -> Unit = {},
-    bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -270,7 +279,6 @@ fun AppScreen(
                 actions = { actions() },
             )
         },
-        bottomBar = { bottomBar?.invoke() },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = state.isSyncing,
@@ -290,28 +298,6 @@ fun CrestTitle(text: String, crest: String?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         CrestImage(crest, 28.dp)
         Text(text, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
-    }
-}
-
-/** A floating pill of options over the bottom of a screen, the Android counterpart of the
- *  iOS app's Liquid Glass bar: one segmented control (a standard Material 3 one) with the
- *  selected option marked. */
-@Composable
-fun <T> FloatingBar(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = CircleShape, tonalElevation = 6.dp, shadowElevation = 6.dp) {
-            SingleChoiceSegmentedButtonRow(Modifier.padding(6.dp)) {
-                options.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = option == selected,
-                        onClick = { onSelect(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                        icon = {},
-                        label = { Text(label(option), maxLines = 1) },
-                    )
-                }
-            }
-        }
     }
 }
 

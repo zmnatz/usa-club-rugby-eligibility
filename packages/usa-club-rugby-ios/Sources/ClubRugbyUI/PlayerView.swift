@@ -69,7 +69,12 @@ struct PlayerView: View {
       }
       .navigationTitle(profile.name)
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        GlassPillBar(options: GameFilter.allCases, selection: $roleFilter, title: \.title)
+        Picker("Show", selection: $roleFilter) {
+          ForEach(GameFilter.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
       }
       .shareToolbar("player/\(id)/")
     }
