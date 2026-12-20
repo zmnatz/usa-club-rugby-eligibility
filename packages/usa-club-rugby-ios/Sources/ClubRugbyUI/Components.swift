@@ -100,3 +100,48 @@ extension View {
     #endif
   }
 }
+
+/// The floating bottom bar: one Liquid Glass pill of options, the selected one marked by a
+/// glass thumb that moves to it, as in the system tab bar. All its glass sits in one
+/// `GlassEffectContainer`, which is how the system draws several glass shapes together
+/// (separate ones asked for updates repeatedly in one frame).
+struct GlassPillBar<Option: Hashable>: View {
+  let options: [Option]
+  @Binding var selection: Option
+  let title: (Option) -> String
+  @Namespace private var thumb
+
+  var body: some View {
+    GlassEffectContainer {
+      HStack(spacing: 0) {
+        ForEach(options, id: \.self) { option in
+          let selected = option == selection
+          Button {
+            withAnimation(.snappy) { selection = option }
+          } label: {
+            Text(title(option))
+              .font(.subheadline.weight(selected ? .semibold : .regular))
+              .foregroundStyle(selected ? Color.primary : Color.secondary)
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 10)
+              .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .background {
+            if selected {
+              Capsule()
+                .fill(.clear)
+                .glassEffect(.regular.tint(.accentColor.opacity(0.2)).interactive(), in: Capsule())
+                .glassEffectID("thumb", in: thumb)
+            }
+          }
+          .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+      }
+      .padding(6)
+      .glassEffect(.regular, in: Capsule())
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 8)
+  }
+}

@@ -7,8 +7,14 @@ import SwiftUI
 struct ClubView: View {
   let key: String
   @Environment(AppModel.self) private var model
-  /// The bottom bar's selection: nil is Results, otherwise the side whose roster shows.
-  @State private var sideLabel: String?
+  /// The pages, in the order they swipe: Results, then a roster for each division.
+  private enum Page: Hashable {
+    case results
+    case roster(String)
+  }
+
+  /// The bottom bar's selection, which swiping the pages moves too.
+  @State private var page = Page.results
   @State private var category = StatusFilter.all
   @State private var search = ""
 
@@ -19,18 +25,28 @@ struct ClubView: View {
         try await service.club(key: key), try await service.clubEligibility(club: key),
         try await service.clubFixtures(key: key), try await service.teamCrests())
     } content: { (club: Club, file: VerdictsFile, fixtures: [Fixture], crests: [String: URL]) in
-      let side = file.sides.first { $0.label == sideLabel }
-      List {
-        if let side {
-          rosterSections(side: side, season: file.season)
-        } else {
-          resultsSections(club: club, fixtures: fixtures, crests: crests)
+      let pages = [Page.results] + file.sides.map { Page.roster($0.label) }
+      TabView(selection: $page) {
+        List { resultsSections(club: club, fixtures: fixtures, crests: crests) }
+          .alphabeticIndex()
+          .tag(Page.results)
+        ForEach(file.sides, id: \.label) { side in
+          List { rosterSections(side: side, season: file.season) }
+            .alphabeticIndex()
+            .tag(Page.roster(side.label))
         }
       }
+      #if os(iOS)
+        .tabViewStyle(.page(indexDisplayMode: .never))
+      #endif
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        ClubBottomBar(sides: file.sides.map(\.label), selection: $sideLabel)
+        GlassPillBar(options: pages, selection: $page) { option in
+          switch option {
+          case .results: "Results"
+          case .roster(let label): file.sides.count > 1 ? label : "Roster"
+          }
+        }
       }
-      .alphabeticIndex()
       .navigationTitle(club.name)
       .toolbarTitleDisplayMode(.inline)
       .toolbar {
@@ -43,7 +59,7 @@ struct ClubView: View {
           .labelStyle(.titleAndIcon)
         }
       }
-      .modifier(ClubPlayerSearch(text: $search, enabled: side != nil))
+      .modifier(ClubPlayerSearch(text: $search, enabled: page != .results))
       .shareToolbar("club/\(key)/")
     }
     .hidesTabBar()
@@ -157,39 +173,6 @@ struct ClubView: View {
     }
   }
 
-}
-
-/// The floating Liquid Glass bar: Results, then one roster per division the club has
-/// (a single roster is just "Roster"). The selection is nil for Results.
-private struct ClubBottomBar: View {
-  let sides: [String]
-  @Binding var selection: String?
-
-  var body: some View {
-    HStack(spacing: 0) {
-      item("Results", tag: nil)
-      ForEach(sides, id: \.self) { item(sides.count > 1 ? $0 : "Roster", tag: $0) }
-    }
-    .padding(8)
-    .background { GlassCapsule() }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 8)
-  }
-
-  private func item(_ title: String, tag: String?) -> some View {
-    Button {
-      selection = tag
-    } label: {
-      Text(title)
-        .font(.subheadline.weight(selection == tag ? .semibold : .regular))
-        .foregroundStyle(selection == tag ? Color.primary : Color.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selection == tag ? .isSelected : [])
-  }
 }
 
 /// The player search box, only on a roster, which it filters.

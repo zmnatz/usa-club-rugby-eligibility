@@ -68,7 +68,9 @@ struct PlayerView: View {
         Section {} footer: { AsOfFooter() }
       }
       .navigationTitle(profile.name)
-      .modifier(BottomFilterBar(selection: $roleFilter))
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        GlassPillBar(options: GameFilter.allCases, selection: $roleFilter, title: \.title)
+      }
       .shareToolbar("player/\(id)/")
     }
     .hidesTabBar()
@@ -84,54 +86,6 @@ struct PlayerView: View {
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("\(value) \(label)")
-  }
-}
-
-/// The match-type filter as the bottom bar: a floating Liquid Glass bar when present.
-/// The glass capsule is a static view that observes nothing, and only the buttons in
-/// front of it update when the selection changes — putting the filter in a system
-/// `.bottomBar` toolbar item instead made the toolbar's glass update repeatedly in
-/// the same frame as the list and tab bar ("glassEffect() tried to update multiple
-/// times per frame").
-private struct BottomFilterBar: ViewModifier {
-  @Binding var selection: GameFilter
-
-  func body(content: Content) -> some View {
-    content.safeAreaInset(edge: .bottom, spacing: 0) {
-      // Plain buttons in the one glass capsule: a segmented picker's own grey track
-      // inside the capsule read as a second pill. The selected filter is semibold.
-      HStack(spacing: 0) {
-        ForEach(GameFilter.allCases) { filter in
-          Button {
-            selection = filter
-          } label: {
-            Text(filter.title)
-              .font(.subheadline.weight(selection == filter ? .semibold : .regular))
-              .foregroundStyle(selection == filter ? Color.primary : Color.secondary)
-              .frame(maxWidth: .infinity)
-              .padding(.vertical, 10)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(selection == filter ? .isSelected : [])
-        }
-      }
-      .padding(8)
-      .background { GlassCapsule() }
-      .padding(.horizontal, 16)
-      .padding(.top, 8)
-      .padding(.bottom, 8)
-    }
-  }
-}
-
-/// The floating bar's glass surface: constant, with no state or bindings, so
-/// selection changes and scrolling never ask it to update.
-struct GlassCapsule: View {
-  var body: some View {
-    Capsule()
-      .fill(Color.clear)
-      .glassEffect(.regular, in: Capsule())
   }
 }
 
