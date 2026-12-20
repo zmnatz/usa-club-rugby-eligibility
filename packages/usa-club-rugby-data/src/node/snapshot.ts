@@ -33,6 +33,7 @@ import {
 } from '../ladders.ts';
 import { discoverFixtures } from '../live.ts';
 import { hashMatchCentreQueries, type MatchCentreData } from '../playerHistory.ts';
+import { clubCrest } from '../competitions.ts';
 import { competitionMatchDetails } from '../matchDetail.ts';
 import { DEFAULT_RULES } from '../rules.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
@@ -143,7 +144,13 @@ export function renderPublished(
     if (!snapshot) continue;
     files.set(`verdicts/${club.key}.json`, JSON.stringify(publishedVerdicts(snapshot, data.fixtures, club, generatedAt)));
   }
-  files.set('index.json', JSON.stringify({ generatedAt, season: data.season, clubs: data.clubs }));
+  // Each club's crest from this season's ladders, for readers that list clubs.
+  const ladders = (data.competitions?.files ?? []).filter((competition) => competition.season === data.season);
+  const clubs = data.clubs.map((club) => {
+    const crest = clubCrest(club, ladders);
+    return crest ? { ...club, crest } : club;
+  });
+  files.set('index.json', JSON.stringify({ generatedAt, season: data.season, clubs }));
   const history = data.history ?? [];
   if (history.length > 0) {
     files.set(

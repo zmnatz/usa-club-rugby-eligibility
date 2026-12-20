@@ -35,4 +35,4 @@ App Actions only work once the app is on Google Play (or uploaded for testing wi
 
 ## Data
 
-`sync()` asks for `index.json` and stops if the device already has that night's data. Otherwise it downloads `players.json`, `competitions.json`, `seasons.json` and every `verdicts/<key>.json` (about 6 MB) into a staging directory and swaps it in, so a failed or partial download leaves the previous night's data. It runs at launch, on pull to refresh and once a day in the background (WorkManager, on any network). A competition's files are read the first time they're opened and kept until the next night's data replaces them.
+`sync()` asks for `index.json` and stops if the device already has that night's data. Otherwise it downloads `players.json`, `competitions.json`, `seasons.json`, `fixtures.json` and every `verdicts/<key>.json` (about 6 MB) into a staging directory and swaps it in, so a failed or partial download leaves the previous night's data. It runs at launch, on pull to refresh and once a day in the background (WorkManager, on any network). A competition's files are read the first time they're opened and kept until the next night's data replaces them.

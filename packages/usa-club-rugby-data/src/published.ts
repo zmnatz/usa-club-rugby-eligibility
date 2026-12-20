@@ -37,6 +37,9 @@ export const DEFAULT_PUBLISHED_URL = 'https://usa-club-rugby-eligibility.netlify
 export interface PublishedClub extends Club {
   /** The club's page path and file name, e.g. "rocky-gorge". */
   key: string;
+  /** Current season only: the club's crest from a ladder (`clubCrest`), when it has one
+   *  that isn't the CMS's placeholder. */
+  crest?: string;
   /** Locked Seasons only: teams that look like this club's but have no division, so
    *  its players may have matches the verdicts don't count. */
   unplacedTeams?: string[];

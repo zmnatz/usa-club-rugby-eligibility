@@ -8,7 +8,7 @@ The pages are static or cached per deploy. The data is calculated as of the arch
 | `archive/fixtures/<season>.json` | Every senior club fixture that season, from all feeds, one per line | No |
 | `archive/matches/<season>.json` | Every played match's full CMS record, one per line, `null` when the CMS has none | No |
 | `archive/ladders/<season>.json` | Every competition's ladder as Rugby Xplorer publishes it, one per line, `null` for a competition with no table (ADR 022) | No |
-| `public/data/index.json` | The current season's clubs and their sides, and when the archive was last pulled | Yes |
+| `public/data/index.json` | The current season's clubs, their sides and crests, and when the archive was last pulled | Yes |
 | `public/data/fixtures.json` | The current season's fixtures | Yes |
 | `public/data/clubs/<club>.json` | One club's Match Participation rows, gaps and result ids | Yes |
 | `public/data/verdicts/<club>.json` | One club's verdicts as of the run, side by side: each side's summary and each player's status and reasons, without the rows (ADR 027) | Yes |
