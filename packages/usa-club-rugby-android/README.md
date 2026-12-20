@@ -21,6 +21,8 @@ With Android Studio or the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.p
 1. Set your own `applicationId` in `app/build.gradle.kts`, and the same value as `targetPackage` in `app/src/main/res/xml/shortcuts.xml`.
 2. `./gradlew :app:installDebug`, or open this directory in Android Studio and run `app`.
 
+The app reads the site's published data. To build one that reads another deploy's, such as a deploy preview, pass `-Pclubrugby.dataUrl=https://<deploy>/data`.
+
 ## Assistant and shortcuts
 
 | Surface | What it opens |

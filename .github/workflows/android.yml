@@ -37,7 +37,11 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Test the core and build the debug APK
-        run: ./gradlew :core:test :app:assembleDebug --console=plain
+        # Until #213 is deployed, only its deploy preview publishes verdicts/, which the app
+        # needs; drop DATA_URL once production has them.
+        env:
+          DATA_URL: https://deploy-preview-213--usa-club-rugby-eligibility.netlify.app/data
+        run: ./gradlew :core:test :app:assembleDebug -Pclubrugby.dataUrl="$DATA_URL" --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: club-rugby-debug-apk

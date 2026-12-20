@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
  *  daily sync. */
 class ClubRugbyApplication : Application() {
     val service: ClubRugby by lazy {
-        ClubRugby(PublishedStore(HttpSource(), File(filesDir, "published-data")))
+        ClubRugby(PublishedStore(HttpSource(BuildConfig.DATA_URL), File(filesDir, "published-data")))
     }
 
     override fun onCreate() {

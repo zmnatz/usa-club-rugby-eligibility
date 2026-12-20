@@ -15,6 +15,11 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // Where the app reads the published data: the site's by default, or another
+        // deploy's with -Pclubrugby.dataUrl=https://<deploy>/data (a deploy preview, say).
+        val dataUrl = providers.gradleProperty("clubrugby.dataUrl")
+            .getOrElse("https://usa-club-rugby-eligibility.netlify.app/data")
+        buildConfigField("String", "DATA_URL", "\"$dataUrl\"")
     }
 
     buildTypes {
@@ -30,7 +35,10 @@ android {
 
     kotlinOptions { jvmTarget = "17" }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {
