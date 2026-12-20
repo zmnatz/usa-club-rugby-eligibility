@@ -7,9 +7,11 @@ import App from '../../pages/_app';
 
 const feeds = (name: string) => ({ target: { name, feedHref: `/${name}/feed/`, calendarHref: `/${name}/calendar/` } });
 
+const Page = () => null;
+
 function page(asPath: string, name: string) {
   const router = { pathname: asPath, asPath, query: {}, isReady: true } as unknown as NextRouter;
-  const props = { Component: () => null, pageProps: { subscribe: feeds(name) }, router } as unknown as AppProps;
+  const props = { Component: Page, pageProps: { subscribe: feeds(name) }, router } as unknown as AppProps;
   return (
     <RouterContext.Provider value={router}>
       <App {...props} />
