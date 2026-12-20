@@ -3,6 +3,7 @@ package clubrugby.app
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -80,6 +81,8 @@ import clubrugby.core.VerdictStatus
 import clubrugby.core.day
 import clubrugby.core.shortName
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -120,7 +123,14 @@ fun CrestImage(url: String?, size: Dp = 28.dp) {
         Modifier.size(size).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(size / 5)),
     ) {
         if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(size))
+            val context = LocalContext.current
+            AsyncImage(
+                model = remember(url) { ImageRequest.Builder(context).data(url).crossfade(true).build() },
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size),
+                onError = { Log.w("ClubRugby", "Crest failed to load: $url", it.result.throwable) },
+            )
         }
     }
 }
