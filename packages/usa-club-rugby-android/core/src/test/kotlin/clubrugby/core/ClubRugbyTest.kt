@@ -58,7 +58,7 @@ class StoreTest {
         assertEquals(PublishedStore.SyncOutcome.Updated(GENERATED_AT), store.sync())
         assertEquals(
             setOf(
-                "index.json", "players.json", "competitions.json", "seasons.json",
+                "index.json", "players.json", "competitions.json", "seasons.json", "fixtures.json",
                 "verdicts/akron-women.json", "verdicts/chicago-griffins.json",
             ),
             source.paths.toSet(),
@@ -66,7 +66,7 @@ class StoreTest {
         assertEquals(GENERATED_AT, store.cachedGeneratedAt())
 
         assertEquals(PublishedStore.SyncOutcome.UpToDate(GENERATED_AT), store.sync())
-        assertEquals(7, source.paths.size)
+        assertEquals(8, source.paths.size)
     }
 
     @Test
@@ -174,6 +174,32 @@ class QueryTest {
         val team = all.fixtures.first().homeTeam.name.take(6).lowercase()
         val teams = service().competition(COMPETITION, team = team).fixtures
         assertTrue(teams.isNotEmpty() && teams.size <= all.fixtures.size)
+    }
+
+    @Test
+    fun listsAClubsFixtures() = runTest {
+        val fixtures = service().clubFixtures("chicago-griffins")
+        assertEquals(9, fixtures.size)
+        val names = service().club("chicago-griffins").sides.map { it.teamName }.toSet()
+        assertTrue(fixtures.all { it.homeTeam.name in names || it.awayTeam.name in names })
+    }
+
+    @Test
+    fun listsAPlayersGamesNewestFirst() = runTest {
+        val games = service().playerGames(ALAN_AGUILAR)
+        assertTrue(games.isNotEmpty())
+        val times = games.map { it.fixture.instant!! }
+        assertEquals(times.sortedDescending(), times)
+        assertTrue(games.any { it.role == ClubRugby.GameRole.Started })
+        assertTrue(games.all { it.club.key == "chicago-griffins" })
+    }
+
+    @Test
+    fun countsAPlayersScoringPoints() = runTest {
+        val service = service()
+        // One try in the fixture competition's scoring leaders; his other competitions have no
+        // file in the fixtures, so they contribute nothing.
+        assertEquals(5, service.playerPoints(ALAN_AGUILAR, service.playerGames(ALAN_AGUILAR)))
     }
 
     @Test

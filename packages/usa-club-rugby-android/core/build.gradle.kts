@@ -25,4 +25,6 @@ dependencies {
 // A real build's public/data, when there is one, for the test that decodes every file.
 tasks.test {
     systemProperty("clubrugby.publishedData", rootProject.file("../../public/data").absolutePath)
+    // The layout answers both native apps must give: packages/native-fixtures.
+    systemProperty("clubrugby.nativeFixtures", rootProject.file("../native-fixtures").absolutePath)
 }

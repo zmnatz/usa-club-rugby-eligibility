@@ -329,6 +329,22 @@ export function ladderCrests(ladder: CompLadder | null): Record<string, string> 
   return crests;
 }
 
+/** A club's crest: the first of its sides, in order, with a real crest in one of these
+ *  competitions' ladders. Undefined when none has one. */
+export function clubCrest(
+  club: { sides: { teamName: string }[] },
+  competitions: readonly Pick<PublishedCompetitionFile, 'ladder'>[],
+): string | undefined {
+  const crests: Record<string, string> = {};
+  for (const competition of competitions) {
+    for (const [team, crest] of Object.entries(ladderCrests(competition.ladder))) crests[team] ??= crest;
+  }
+  for (const side of club.sides) {
+    if (crests[side.teamName]) return crests[side.teamName];
+  }
+  return undefined;
+}
+
 /** Up to three initials standing in for a team's crest, e.g. "Rocky Gorge MD1" as "RGM". */
 export function teamInitials(teamName: string): string {
   const letters = teamName

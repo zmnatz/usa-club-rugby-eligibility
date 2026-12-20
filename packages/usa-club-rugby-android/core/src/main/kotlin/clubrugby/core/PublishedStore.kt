@@ -125,6 +125,6 @@ class PublishedStore(
     companion object {
         /** Files every sync downloads. `seasons.json` may be missing, in data with no Locked
          *  Season yet. */
-        val CORE_FILES = listOf("players.json", "competitions.json", "seasons.json")
+        val CORE_FILES = listOf("players.json", "competitions.json", "seasons.json", "fixtures.json")
     }
 }

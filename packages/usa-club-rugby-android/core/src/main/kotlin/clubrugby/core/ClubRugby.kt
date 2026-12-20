@@ -1,5 +1,7 @@
 package clubrugby.core
 
+import java.time.Instant
+
 /**
  * The questions the app answers, one for each tool of the MCP server
  * (`packages/usa-club-rugby-mcp`): list_clubs, get_club_eligibility, search_players,
@@ -25,6 +27,23 @@ class ClubRugby(val store: PublishedStore) {
 
     suspend fun club(key: String): Club =
         index().clubs.firstOrNull { it.key == key } ?: throw PublishedException.UnknownClub(key)
+
+    /** Every fixture this season involving one of a club's teams, played and to come. */
+    suspend fun clubFixtures(key: String): List<Fixture> {
+        val names = club(key).sides.map { it.teamName }.toSet()
+        return store.file("fixtures.json", FixturesFile.serializer()).fixtures
+            .filter { it.homeTeam.name in names || it.awayTeam.name in names }
+    }
+
+    /** Each current-season team's crest, by team name: its club's, from the index. */
+    suspend fun teamCrests(): Map<String, String> {
+        val crests = mutableMapOf<String, String>()
+        for (club in index().clubs) {
+            val url = Crest.url(club.crest) ?: continue
+            for (side in club.sides) crests[side.teamName] = url
+        }
+        return crests
+    }
 
     // get_club_eligibility
 
@@ -78,6 +97,79 @@ class ClubRugby(val store: PublishedStore) {
             if (sides.isEmpty()) null else PlayerClub(club, sides)
         }
         return PlayerProfile(id, entry.name, index.generatedAt, clubs)
+    }
+
+    /** How a player took part in a game. */
+    enum class GameRole(val code: String, val title: String) {
+        Started("Start", "Started"),
+        Sub("Sub", "Sub"),
+
+        /** Named among the replacements, but didn't come on. */
+        Unused("R", "Not used");
+
+        companion object {
+            fun of(code: String): GameRole? = entries.firstOrNull { it.code == code }
+        }
+    }
+
+    /** A game a player was named for: the fixture, their team in it and how they took part. */
+    data class PlayerGame(
+        val fixture: Fixture,
+        val club: Club,
+        val teamName: String,
+        /** The team's side label, e.g. "D1", when the club's index lists it. */
+        val side: String?,
+        val role: GameRole,
+    ) {
+        val id: String get() = "${fixture.id}/$teamName"
+
+        /** Whether the player's team is the home team. */
+        val isHome: Boolean get() = fixture.homeTeam.name == teamName
+        val opponent: String get() = if (isHome) fixture.awayTeam.name else fixture.homeTeam.name
+
+        /** The player's team's score and the opponent's, when the game has a result. */
+        val score: Pair<Int, Int>?
+            get() {
+                val home = fixture.homeTeam.score.toIntOrNull() ?: return null
+                val away = fixture.awayTeam.score.toIntOrNull() ?: return null
+                return if (isHome) home to away else away to home
+            }
+    }
+
+    /** Every game this season a player was named for, at every club, newest first: from each
+     *  club's Match Participation (`clubs/<key>.json`) and the season's fixtures. */
+    suspend fun playerGames(id: String): List<PlayerGame> {
+        val entry = store.file("players.json", PlayersFile.serializer()).players[id]
+            ?: throw PublishedException.UnknownPlayer(id)
+        val index = index()
+        val byId = store.file("fixtures.json", FixturesFile.serializer()).fixtures.associateBy { it.id }
+        val games = mutableListOf<PlayerGame>()
+        for (key in entry.clubs) {
+            val club = index.clubs.firstOrNull { it.key == key } ?: continue
+            val record = store.optionalFile("clubs/$key.json", ClubRecordFile.serializer()) ?: continue
+            for (row in record.rows.filter { it.playerId == id }) {
+                val side = club.sides.firstOrNull { it.teamName == row.teamName }?.label
+                for ((fixtureId, code) in row.rounds) {
+                    val fixture = byId[fixtureId] ?: continue
+                    val role = GameRole.of(code) ?: continue
+                    games += PlayerGame(fixture, club, row.teamName, side, role)
+                }
+            }
+        }
+        return games.sortedByDescending { it.fixture.instant ?: Instant.MIN }
+    }
+
+    /** Points a player scored this season, summed over the competitions they were named in,
+     *  from each competition's scoring leaders. Competitions whose file can't be read
+     *  contribute nothing, as do matches with no scoring record. */
+    suspend fun playerPoints(id: String, games: List<PlayerGame>): Int {
+        var total = 0
+        for (compId in games.map { it.fixture.compId }.toSet()) {
+            val file = runCatching { store.optionalFile("competitions/$compId.json", CompetitionFile.serializer()) }
+                .getOrNull() ?: continue
+            total += file.leaders?.players.orEmpty().filter { it.playerId == id }.sumOf { it.points }
+        }
+        return total
     }
 
     // list_seasons
