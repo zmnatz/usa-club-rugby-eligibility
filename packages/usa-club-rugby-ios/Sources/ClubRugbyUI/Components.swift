@@ -89,23 +89,6 @@ func resultSymbol(team: Int, opponent: Int) -> Text {
   return Text(Image(systemName: name)).foregroundStyle(color).accessibilityLabel(label)
 }
 
-/// The letter a list's section index files a sort key under: A to Z, or # for anything else.
-func indexLetter(_ key: String) -> String {
-  let letter = key.prefix(1).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).uppercased()
-  return ("A"..."Z").contains(letter) && letter.count == 1 ? letter : "#"
-}
-
-/// Items, already sorted, in runs by the index letter of their sort key, for a list's
-/// sections and its alphabetic quick navigation (`sectionIndexLabel`).
-func lettered<T>(_ items: [T], by key: (T) -> String) -> [(letter: String, items: [T])] {
-  var runs: [(letter: String, items: [T])] = []
-  for item in items {
-    let letter = indexLetter(key(item))
-    if runs.last?.letter == letter { runs[runs.count - 1].items.append(item) } else { runs.append((letter, [item])) }
-  }
-  return runs
-}
-
 extension View {
   /// Shows a list's alphabetic quick navigation down its trailing edge (iOS only). The
   /// plain style runs its letter sections together, so the list reads as one, as in Contacts.
@@ -115,18 +98,5 @@ extension View {
     #else
       self
     #endif
-  }
-}
-
-extension Verdict {
-  /// The player's matches on every side that has any, named by side in order: "6 D1, 2 D3 matches",
-  /// so a verdict that rests on another side's matches says where they were.
-  func matchesBySide(_ label: String) -> String {
-    let counts = ([(label, participation)] + otherSides.map { ($0.label, $0.participation) })
-      .filter { $0.1 > 0 }
-      .sorted { $0.0.localizedStandardCompare($1.0) == .orderedAscending }
-    guard !counts.isEmpty else { return "No matches" }
-    let total = counts.reduce(0) { $0 + $1.1 }
-    return counts.map { "\($0.1) \($0.0)" }.joined(separator: ", ") + (total == 1 ? " match" : " matches")
   }
 }

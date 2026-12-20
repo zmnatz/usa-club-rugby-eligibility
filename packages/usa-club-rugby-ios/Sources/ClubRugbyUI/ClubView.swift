@@ -5,26 +5,11 @@ import SwiftUI
 /// Roster tab — each side's verdicts: how many are eligible, then its players by last
 /// name, filtered by category as on the site.
 struct ClubView: View {
-  /// The site's status filter (`StatusFilter` in the data package).
-  enum Category: String, CaseIterable, Identifiable {
-    case all = "All", eligible = "Eligible", warning = "Warning", ineligible = "Ineligible"
-    var id: Self { self }
-
-    func includes(_ status: VerdictStatus) -> Bool {
-      switch self {
-      case .all: true
-      case .eligible: status == .eligible
-      case .warning: status == .onTrack || status == .caution
-      case .ineligible: status == .ineligible || status == .doubtful
-      }
-    }
-  }
-
   let key: String
   @Environment(AppModel.self) private var model
   /// The bottom bar's selection: nil is Results, otherwise the side whose roster shows.
   @State private var sideLabel: String?
-  @State private var category = Category.all
+  @State private var category = StatusFilter.all
   @State private var search = ""
 
   var body: some View {
@@ -141,7 +126,7 @@ struct ClubView: View {
       .sorted { lastNameOrder($0.name) < lastNameOrder($1.name) }
     Section {
       Picker("Show", selection: $category) {
-        ForEach(Category.allCases) { Text($0.rawValue).tag($0) }
+        ForEach(StatusFilter.allCases) { Text($0.title).tag($0) }
       }
       .pickerStyle(.segmented)
     }
@@ -151,7 +136,7 @@ struct ClubView: View {
           NavigationLink(value: Route.player(verdict.playerId)) {
             Label {
               Text(verdict.name)
-              Text(detail(verdict, side: side.label))
+              Text(verdict.rosterDetail(side: side.label))
             } icon: {
               Image(systemName: verdict.status.symbol).foregroundStyle(verdict.status.color)
                 .accessibilityLabel(verdict.status.title)
@@ -170,37 +155,6 @@ struct ClubView: View {
         AsOfFooter()
       }
     }
-  }
-
-  /// One team's fixtures in one competition: played newest first, then to come.
-  private struct CompetitionGroup: Identifiable {
-    let id: String
-    let name: String
-    let played: [Fixture]
-    let upcoming: [Fixture]
-  }
-
-  private func competitionGroups(_ fixtures: [Fixture]) -> [CompetitionGroup] {
-    var groups: [CompetitionGroup] = []
-    for (compId, games) in Dictionary(grouping: fixtures, by: \.compId) {
-      groups.append(
-        CompetitionGroup(
-          id: compId,
-          name: games.first?.compName ?? compId,
-          played: games.filter(\.isPlayed).sorted { $0.dateTime > $1.dateTime },
-          upcoming: games.filter { !$0.isPlayed }.sorted { $0.dateTime < $1.dateTime }
-        ))
-    }
-    return groups.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-  }
-
-  /// A player's matches by side and the main reason for their status.
-  private func detail(_ verdict: Verdict, side: String) -> String {
-    let matches = verdict.matchesBySide(side)
-    guard let reason = (verdict.reasons + verdict.doubts + verdict.cautions + verdict.pending).first else {
-      return matches
-    }
-    return "\(matches) · \(reason)"
   }
 
 }
@@ -250,11 +204,4 @@ private struct ClubPlayerSearch: ViewModifier {
       content
     }
   }
-}
-
-/// A name's sort key by last name, then the whole name: "Aguilar Alan" for "Alan Aguilar".
-func lastNameOrder(_ name: String) -> String {
-  let words = name.split(separator: " ")
-  guard let last = words.last else { return name }
-  return ([last] + words.dropLast()).joined(separator: " ").lowercased()
 }

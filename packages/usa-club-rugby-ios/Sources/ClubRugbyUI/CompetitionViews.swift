@@ -13,11 +13,7 @@ struct CompetitionsView: View {
       let selected = seasons.competitions.first { $0.slug == seasonSlug }
         ?? seasons.competitions.first { $0.current }
         ?? seasons.competitions.first
-      let comps = (selected?.competitions ?? [])
-        .filter { search.isEmpty || SearchText.score(name: $0.name, query: search) != nil }
-        .sorted {
-          competitionSortKey($0.name).localizedStandardCompare(competitionSortKey($1.name)) == .orderedAscending
-        }
+      let comps = searchedCompetitions(selected?.competitions ?? [], query: search)
       let runs = lettered(comps, by: { competitionSortKey($0.name) })
       List {
         ForEach(runs, id: \.letter) { run in
@@ -64,17 +60,6 @@ struct CompetitionsView: View {
     .searchable(text: $search, prompt: "Competition name")
     .refreshable { await model.sync() }
   }
-}
-
-/// A competition's name without any leading year or season, e.g. "2027 Midwest Men's D1"
-/// as "Midwest Men's D1", matching how the published list is sorted.
-private func competitionSortKey(_ name: String) -> String {
-  let stripped = name.replacingOccurrences(
-    of: #"^\s*(?:19|20)\d{2}(?:\s*[-–/]\s*(?:(?:19|20)\d{2}|\d{2}))?\s*[-–:]?\s*"#,
-    with: "",
-    options: .regularExpression
-  )
-  return stripped.isEmpty ? name : stripped
 }
 
 /// One competition: its standings, results, fixtures or scoring leaders, one at a time.
@@ -148,38 +133,10 @@ struct CompetitionView: View {
   }
 }
 
-extension CompetitionFile {
-  /// Each team's crest: its own from the ladder, else its club's.
-  func crests(fallback: [String: URL]) -> [String: URL] {
-    var crests = fallback
-    for pool in ladder?.ladderPools ?? [] {
-      for team in pool.teams {
-        if let url = Crest.url(team.crest) { crests[team.name] = url }
-      }
-    }
-    return crests
-  }
-}
-
-private extension Ladder {
-  var nonEmptyPools: [LadderPool] {
-    ladderPools.filter { !$0.teams.isEmpty }
-  }
-}
-
-private struct TableColumn<Row>: Identifiable {
-  let label: String
-  let title: String
-  var isTotal = false
-  let value: (Row) -> String
-
-  var id: String { label }
-}
-
 private struct PinnedTable<Row, Leading: View>: View {
   let title: String
   let rows: [Row]
-  let columns: [TableColumn<Row>]
+  let columns: [ColumnSpec<Row>]
   let rowHeight: CGFloat
   let leadingWidth: CGFloat
   @ViewBuilder let leadingCell: (Row) -> Leading
@@ -259,14 +216,6 @@ private struct Standings: View {
 
   @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 46
 
-  private static let columns: [TableColumn<LadderTeam>] = [
-    TableColumn(label: "W", title: "Won") { number($0.matchesWon) },
-    TableColumn(label: "D", title: "Drawn") { number($0.matchesDrawn) },
-    TableColumn(label: "L", title: "Lost") { number($0.matchesLost) },
-    TableColumn(label: "P", title: "Competition points", isTotal: true) { number($0.totalMatchPoints) },
-    TableColumn(label: "PD", title: "Points difference") { number($0.pointsDifference) },
-  ]
-
   var body: some View {
     let pools = ladder.nonEmptyPools
     ForEach(Array(pools.enumerated()), id: \.element.id) { index, pool in
@@ -274,7 +223,7 @@ private struct Standings: View {
         PinnedTable(
           title: "Team",
           rows: pool.teams.sorted { $0.position < $1.position },
-          columns: Self.columns,
+          columns: standingsColumns,
           rowHeight: rowHeight,
           leadingWidth: 178
         ) { team in
@@ -296,7 +245,7 @@ private struct Standings: View {
   @ViewBuilder
   private func teamCell(_ team: LadderTeam) -> some View {
     let content = HStack(spacing: 6) {
-      Text(Self.number(team.position))
+      Text(formatNumber(team.position))
         .font(.caption.monospacedDigit())
         .foregroundStyle(.secondary)
         .frame(minWidth: 14, alignment: .trailing)
@@ -321,15 +270,6 @@ private struct Standings: View {
       content
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-  }
-
-  private func poolTitle(_ pool: LadderPool, totalPools: Int) -> String? {
-    guard totalPools > 1 || pool.poolName != "pool-default" else { return nil }
-    return pool.poolName == "pool-default" ? "Table" : pool.poolName
-  }
-
-  private static func number(_ value: Double) -> String {
-    value.rounded() == value ? "\(Int(value))" : value.formatted()
   }
 }
 
@@ -391,21 +331,13 @@ private struct LeadersList: View {
 
   @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = 38
 
-  private static let columns: [TableColumn<Row>] = [
-    TableColumn(label: "Pts", title: "Points", isTotal: true) { "\($0.leader.points)" },
-    TableColumn(label: "T", title: "Tries") { "\($0.leader.tries)" },
-    TableColumn(label: "C", title: "Conversions") { "\($0.leader.conversions)" },
-    TableColumn(label: "P", title: "Penalty goals") { "\($0.leader.penaltyGoals)" },
-    TableColumn(label: "DG", title: "Drop goals") { "\($0.leader.dropGoals)" },
-  ]
-
   var body: some View {
     let rows = leaders.players.prefix(25).enumerated().map { Row(rank: $0.offset + 1, leader: $0.element) }
     Section {
       PinnedTable(
         title: "Player",
         rows: rows,
-        columns: Self.columns,
+        columns: leaderColumns.map { column in ColumnSpec(label: column.label, title: column.title, isTotal: column.isTotal) { column.value($0.leader) } },
         rowHeight: rowHeight,
         leadingWidth: 176
       ) { row in
@@ -444,31 +376,4 @@ private struct LeadersList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
-}
-
-/// A round's title with its date: "Round 7 · Oct 3", or the span when its games
-/// were played over several days ("Round 1 · Oct 3–4", "Round 1 · Sep 26 – Oct 24").
-func roundTitle(_ round: String, games: [Fixture]) -> String {
-  let days = Set(games.compactMap { $0.date.map { Calendar.current.startOfDay(for: $0) } }).sorted()
-  guard let first = days.first, let last = days.last else { return round }
-  let day = { (date: Date) in date.formatted(.dateTime.month(.abbreviated).day()) }
-  if first == last {
-    return "\(round) · \(day(first))"
-  }
-  if Calendar.current.isDate(first, equalTo: last, toGranularity: .month) {
-    return "\(round) · \(day(first))–\(Calendar.current.component(.day, from: last))"
-  }
-  return "\(round) · \(day(first)) – \(day(last))"
-}
-
-/// Fixtures grouped by round, in the order they come.
-func rounds(_ fixtures: [Fixture]) -> [(String, [Fixture])] {
-  var order: [String] = []
-  var groups: [String: [Fixture]] = [:]
-  for fixture in fixtures {
-    let round = fixture.round ?? "Other"
-    if groups[round] == nil { order.append(round) }
-    groups[round, default: []].append(fixture)
-  }
-  return order.map { ($0, groups[$0] ?? []) }
 }

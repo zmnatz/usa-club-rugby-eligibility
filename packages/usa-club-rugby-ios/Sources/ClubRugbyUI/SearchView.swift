@@ -11,13 +11,11 @@ struct SearchView: View {
     let service = model.service
     let query = model.search.trimmingCharacters(in: .whitespaces)
     Loader(id: "clubs") { try await service.listClubs() } content: { list in
-      let clubs = list.clubs
-        .filter { query.isEmpty || SearchText.score(name: $0.name, query: query) != nil }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+      let clubs = searchedClubs(list.clubs, query: query)
       let runs = lettered(clubs, by: \.name)
       let clubNames = Dictionary(list.clubs.map { ($0.key, $0.name) }, uniquingKeysWith: { first, _ in first })
       List {
-        if query.count >= 2 {
+        if query.count >= playerSearchMinimum {
           Loader(id: query) { try await service.searchPlayers(name: query) } content: { players in
             if !players.isEmpty {
               Section("Players") {

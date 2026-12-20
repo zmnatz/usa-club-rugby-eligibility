@@ -131,18 +131,6 @@ struct MatchView: View {
   }
 }
 
-/// A team's name without its division suffix, e.g. "Chicago Griffins" for "Chicago Griffins MD1".
-/// Stacked suffixes come off too: "Buffalo MD3 2nd" becomes "Buffalo".
-func shortName(_ team: String) -> String {
-  var words = team.split(separator: " ").map(String.init)
-  while words.count > 1, let last = words.last,
-    last.contains(where: \.isNumber) || last == "XV"
-  {
-    words.removeLast()
-  }
-  return words.joined(separator: " ")
-}
-
 private struct TimelineCard: View {
   let events: [MatchEvent]
   let fixture: Fixture?
@@ -156,7 +144,7 @@ private struct TimelineCard: View {
         ForEach(Array(events.enumerated()), id: \.offset) { _, event in
           Label {
             Text(event.type)
-            Text(detail(event))
+            Text(eventDetail(event, fixture: fixture))
           } icon: {
             Image(systemName: symbol(event)).foregroundStyle(color(event))
           }
@@ -164,19 +152,6 @@ private struct TimelineCard: View {
       }
     }
     .contentMargins(.top, 4, for: .scrollContent)
-  }
-
-  /// When, who and for which team, e.g. "12' · Rashad Finley · Cincinnati Wolfhounds".
-  private func detail(_ event: MatchEvent) -> String {
-    let who: String? =
-      if let on = event.on, let off = event.off { "\(on) on for \(off)" } else { event.player }
-    let team: String? =
-      switch event.side {
-      case "home": fixture.map { shortName($0.homeTeam.name) }
-      case "away": fixture.map { shortName($0.awayTeam.name) }
-      default: nil
-      }
-    return [event.minute.map { "\($0)'" }, who, team].compactMap { $0 }.joined(separator: " · ")
   }
 
   private func symbol(_ event: MatchEvent) -> String {
@@ -246,7 +221,6 @@ private struct SheetCard: View {
   }
 
   private func shirtSymbol(_ number: String) -> String {
-    guard let value = Int(number), (0...50).contains(value) else { return "circle" }
-    return "\(value).circle"
+    shirtNumber(number).map { "\($0).circle" } ?? "circle"
   }
 }

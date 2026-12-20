@@ -5,33 +5,9 @@ import SwiftUI
 /// its verdict, the matches they were named for on that side, by opponent, and the
 /// verdict's notes below.
 struct PlayerView: View {
-  enum RoleFilter: String, CaseIterable, Identifiable {
-    case all, played, started, sub
-
-    var id: String { rawValue }
-
-    var label: String {
-      switch self {
-      case .all: "All"
-      case .played: "Played"
-      case .started: "Started"
-      case .sub: "Subs"
-      }
-    }
-
-    func matches(_ game: ClubRugby.PlayerGame) -> Bool {
-      switch self {
-      case .all: true
-      case .played: game.role != .unused
-      case .started: game.role == .started
-      case .sub: game.role == .sub
-      }
-    }
-  }
-
   let id: String
   @Environment(AppModel.self) private var model
-  @State private var roleFilter: RoleFilter = .all
+  @State private var roleFilter: GameFilter = .all
 
   var body: some View {
     let service = model.service
@@ -41,7 +17,7 @@ struct PlayerView: View {
         try await service.player(id: id), games, await service.playerPoints(id: id, games: games),
         try await service.teamCrests())
     } content: { (profile: ClubRugby.PlayerProfile, games: [ClubRugby.PlayerGame], points: Int, crests: [String: URL]) in
-      let visibleGames = games.filter { roleFilter.matches($0) }
+      let visibleGames = games.filter { roleFilter.includes($0) }
       List {
         if !profile.clubs.isEmpty || !games.isEmpty {
           Section {
@@ -118,18 +94,18 @@ struct PlayerView: View {
 /// the same frame as the list and tab bar ("glassEffect() tried to update multiple
 /// times per frame").
 private struct BottomFilterBar: ViewModifier {
-  @Binding var selection: PlayerView.RoleFilter
+  @Binding var selection: GameFilter
 
   func body(content: Content) -> some View {
     content.safeAreaInset(edge: .bottom, spacing: 0) {
       // Plain buttons in the one glass capsule: a segmented picker's own grey track
       // inside the capsule read as a second pill. The selected filter is semibold.
       HStack(spacing: 0) {
-        ForEach(PlayerView.RoleFilter.allCases) { filter in
+        ForEach(GameFilter.allCases) { filter in
           Button {
             selection = filter
           } label: {
-            Text(filter.label)
+            Text(filter.title)
               .font(.subheadline.weight(selection == filter ? .semibold : .regular))
               .foregroundStyle(selection == filter ? Color.primary : Color.secondary)
               .frame(maxWidth: .infinity)
@@ -179,17 +155,11 @@ private struct SideSection: View {
       }
     } footer: {
       VStack(alignment: .leading, spacing: 4) {
-        ForEach(notes, id: \.self) { Text($0) }
+        ForEach(verdict.notes, id: \.self) { Text($0) }
       }
     }
   }
 
-  /// The verdict's reasons, doubts, cautions and pending notes, each once: the same
-  /// sentence can be both a doubt and pending.
-  private var notes: [String] {
-    var seen = Set<String>()
-    return (verdict.reasons + verdict.doubts + verdict.cautions + verdict.pending).filter { seen.insert($0).inserted }
-  }
 }
 
 /// A game row that opens the match when it has a result.
