@@ -1,10 +1,10 @@
 # Club Rugby for Android
 
-A native Android app over the published eligibility data, the Android counterpart of `packages/usa-club-rugby-ios`: clubs, a club's verdicts side by side, players, competitions and matches. It reads the files the nightly job publishes (ADR 027), keeps them on the device and answers from disk, so it works offline. It runs no eligibility rules of its own: each club's verdicts are published as `verdicts/<key>.json`.
+A native Android app over the published eligibility data, with a native iOS counterpart on the `ios-app` branch: clubs, a club's verdicts side by side, players, competitions and matches. It reads the files the nightly job publishes (ADR 027), keeps them on the device and answers from disk, so it works offline. It runs no eligibility rules of its own: each club's verdicts are published as `verdicts/<key>.json`.
 
 ## Layout
 
-- `core/`: plain Kotlin, no Android. The published files' models (kotlinx.serialization), the store that downloads and keeps them (`PublishedStore`), and the questions the app answers (`ClubRugby`), one per MCP tool. Also name search (`SearchText`) and short written answers (`Summaries`). The same design as the iOS app's `ClubRugbyKit`.
+- `core/`: plain Kotlin, no Android. The published files' models (kotlinx.serialization), the store that downloads and keeps them (`PublishedStore`), and the questions the app answers (`ClubRugby`), one per MCP tool. Also name search (`SearchText`) and short written answers (`Summaries`). The same design as the iOS app's `ClubRugbyKit` (on `ios-app`).
 - `app/`: the Android app. Jetpack Compose and Material 3 screens, Navigation Compose with `clubrugby://` deep links, a daily WorkManager sync, and launcher shortcuts with an App Action (`res/xml/shortcuts.xml`).
 - `core/src/test/`: tests against a trimmed copy of real data (`resources/data`), and a test that decodes every file of a real build when the repo's `public/data` exists (`bun run data`).
 
