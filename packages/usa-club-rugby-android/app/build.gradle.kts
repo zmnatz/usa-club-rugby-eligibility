@@ -22,17 +22,6 @@ android {
         buildConfigField("String", "DATA_URL", "\"$dataUrl\"")
     }
 
-    // One committed debug key, so every CI build of the alpha APK has the same signature and
-    // installs over the last. A debug key isn't secret; a release build gets its own.
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -65,4 +54,6 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.work.runtime)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network)
 }

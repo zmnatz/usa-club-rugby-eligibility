@@ -1,0 +1,375 @@
+{
+  "shortName": [
+    [
+      "Chicago Griffins MD1",
+      "Chicago Griffins"
+    ],
+    [
+      "Buffalo MD3 2nd",
+      "Buffalo"
+    ],
+    [
+      "Detroit Tradesmen",
+      "Detroit Tradesmen"
+    ],
+    [
+      "Rocky Gorge XV",
+      "Rocky Gorge"
+    ],
+    [
+      "MD1",
+      "MD1"
+    ],
+    [
+      "St. Louis Bombers D3",
+      "St. Louis Bombers"
+    ]
+  ],
+  "lastNameOrder": [
+    [
+      "Alan Aguilar",
+      "aguilar alan"
+    ],
+    [
+      "Michael De Waal",
+      "waal michael de"
+    ],
+    [
+      "Cher",
+      "cher"
+    ]
+  ],
+  "competitionSortKey": [
+    [
+      "2027 Midwest Men's D1",
+      "Midwest Men's D1"
+    ],
+    [
+      "2026/2027 Midwest Men's D1",
+      "Midwest Men's D1"
+    ],
+    [
+      "2027",
+      "2027"
+    ],
+    [
+      "Midwest 2027",
+      "Midwest 2027"
+    ]
+  ],
+  "indexLetter": [
+    [
+      "Aguilar",
+      "A"
+    ],
+    [
+      "zed",
+      "Z"
+    ],
+    [
+      "Élan",
+      "E"
+    ],
+    [
+      "7s Cup",
+      "#"
+    ],
+    [
+      "",
+      "#"
+    ]
+  ],
+  "roundTitle": [
+    {
+      "round": "Round 7",
+      "dates": [
+        "2026-10-03T17:00:00Z"
+      ],
+      "title": "Round 7 · Oct 3"
+    },
+    {
+      "round": "Round 1",
+      "dates": [
+        "2026-10-03T17:00:00Z",
+        "2026-10-04T15:00:00Z"
+      ],
+      "title": "Round 1 · Oct 3–4"
+    },
+    {
+      "round": "Round 1",
+      "dates": [
+        "2026-09-26T17:00:00Z",
+        "2026-10-24T17:00:00Z"
+      ],
+      "title": "Round 1 · Sep 26 – Oct 24"
+    },
+    {
+      "round": "Round 2",
+      "dates": [],
+      "title": "Round 2"
+    }
+  ],
+  "matchesBySide": [
+    {
+      "label": "D1",
+      "participation": 0,
+      "otherSides": [
+        {
+          "label": "D3",
+          "participation": 2
+        }
+      ],
+      "text": "2 D3 matches"
+    },
+    {
+      "label": "D3",
+      "participation": 2,
+      "otherSides": [
+        {
+          "label": "D1",
+          "participation": 6
+        }
+      ],
+      "text": "6 D1, 2 D3 matches"
+    },
+    {
+      "label": "D1",
+      "participation": 1,
+      "otherSides": [],
+      "text": "1 D1 match"
+    },
+    {
+      "label": "D2",
+      "participation": 0,
+      "otherSides": [],
+      "text": "No matches"
+    }
+  ],
+  "statusFilter": {
+    "all": [
+      "ineligible",
+      "doubtful",
+      "caution",
+      "on-track",
+      "eligible"
+    ],
+    "eligible": [
+      "eligible"
+    ],
+    "warning": [
+      "caution",
+      "on-track"
+    ],
+    "ineligible": [
+      "ineligible",
+      "doubtful"
+    ]
+  },
+  "gameFilter": {
+    "all": [
+      "Start",
+      "Sub",
+      "R"
+    ],
+    "played": [
+      "Start",
+      "Sub"
+    ],
+    "started": [
+      "Start"
+    ],
+    "sub": [
+      "Sub"
+    ]
+  },
+  "poolTitle": [
+    {
+      "poolName": "pool-default",
+      "totalPools": 1,
+      "title": null
+    },
+    {
+      "poolName": "pool-default",
+      "totalPools": 2,
+      "title": "Table"
+    },
+    {
+      "poolName": "Pool A",
+      "totalPools": 1,
+      "title": "Pool A"
+    }
+  ],
+  "formatNumber": [
+    [
+      3,
+      "3"
+    ],
+    [
+      0,
+      "0"
+    ],
+    [
+      -12,
+      "-12"
+    ],
+    [
+      2.5,
+      "2.5"
+    ]
+  ],
+  "notes": {
+    "reasons": [
+      "Needs 2 qualifying matches."
+    ],
+    "doubts": [
+      "Needs 2 qualifying matches.",
+      "A doubt."
+    ],
+    "cautions": [],
+    "pending": [
+      "A doubt.",
+      "Pending."
+    ],
+    "expected": [
+      "Needs 2 qualifying matches.",
+      "A doubt.",
+      "Pending."
+    ]
+  },
+  "eventDetail": [
+    {
+      "event": {
+        "minute": "12",
+        "kind": "score",
+        "type": "Try",
+        "player": "Rashad Finley",
+        "side": "away"
+      },
+      "home": "A MD1",
+      "away": "Cincinnati Wolfhounds MD1",
+      "text": "12' · Rashad Finley · Cincinnati Wolfhounds"
+    },
+    {
+      "event": {
+        "minute": "60",
+        "kind": "substitution",
+        "type": "Substitution",
+        "on": "Sam Lee",
+        "off": "Pat Kay",
+        "side": "home"
+      },
+      "home": "Chicago Griffins MD1",
+      "away": "B MD1",
+      "text": "60' · Sam Lee on for Pat Kay · Chicago Griffins"
+    },
+    {
+      "event": {
+        "kind": "other",
+        "type": "Full time"
+      },
+      "home": "A",
+      "away": "B",
+      "text": ""
+    }
+  ],
+  "shirtNumber": [
+    [
+      "8",
+      8
+    ],
+    [
+      "0",
+      0
+    ],
+    [
+      "51",
+      null
+    ],
+    [
+      "",
+      null
+    ],
+    [
+      "R",
+      null
+    ]
+  ],
+  "numericOrder": [
+    {
+      "sorted": [
+        "D1",
+        "D2",
+        "D10"
+      ]
+    },
+    {
+      "sorted": [
+        "Midwest D2",
+        "Midwest D10"
+      ]
+    }
+  ],
+  "clubSearch": {
+    "names": [
+      "Chicago Griffins",
+      "Akron Women",
+      "Chicago Blaze",
+      "Z Club"
+    ],
+    "cases": [
+      {
+        "query": "",
+        "expected": [
+          "Akron Women",
+          "Chicago Blaze",
+          "Chicago Griffins",
+          "Z Club"
+        ]
+      },
+      {
+        "query": "chi",
+        "expected": [
+          "Chicago Blaze",
+          "Chicago Griffins"
+        ]
+      },
+      {
+        "query": "women akron",
+        "expected": [
+          "Akron Women"
+        ]
+      },
+      {
+        "query": "nope",
+        "expected": []
+      }
+    ]
+  },
+  "competitionList": {
+    "names": [
+      "2027 Midwest Men's D10",
+      "2027 Midwest Men's D2",
+      "2027 Northeast Women's D1",
+      "2027 Aaa Cup"
+    ],
+    "cases": [
+      {
+        "query": "",
+        "expected": [
+          "2027 Aaa Cup",
+          "2027 Midwest Men's D2",
+          "2027 Midwest Men's D10",
+          "2027 Northeast Women's D1"
+        ]
+      },
+      {
+        "query": "midwest",
+        "expected": [
+          "2027 Midwest Men's D2",
+          "2027 Midwest Men's D10"
+        ]
+      }
+    ]
+  },
+  "playerSearchMinimum": 2
+}

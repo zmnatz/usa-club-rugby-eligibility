@@ -8,11 +8,13 @@ on:
   pull_request:
     paths:
       - packages/usa-club-rugby-android/**
+      - packages/native-fixtures/**
       - .github/workflows/android.yml
   push:
     branches: [develop, main]
     paths:
       - packages/usa-club-rugby-android/**
+      - packages/native-fixtures/**
       - .github/workflows/android.yml
   workflow_dispatch:
 
@@ -37,10 +39,10 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Test the core and build the debug APK
-        # Until #213 is deployed, only its deploy preview publishes verdicts/, which the app
-        # needs; drop DATA_URL once production has them.
+        # Until a release puts verdicts/ on the production site, the develop branch deploy is
+        # the one that publishes them, which the app needs; drop DATA_URL once production has them.
         env:
-          DATA_URL: https://deploy-preview-213--usa-club-rugby-eligibility.netlify.app/data
+          DATA_URL: https://develop--usa-club-rugby-eligibility.netlify.app/data
         run: ./gradlew :core:test :app:assembleDebug -Pclubrugby.dataUrl="$DATA_URL" --console=plain
       # The APK itself, not a zip: with `archive: false` the artifact is the one file, named
       # after it, so a phone can download and install it directly.

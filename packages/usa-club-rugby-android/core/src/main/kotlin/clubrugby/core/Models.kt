@@ -1,5 +1,6 @@
 package clubrugby.core
 
+import java.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -17,7 +18,14 @@ data class PublishedIndex(val generatedAt: String, val season: String, val clubs
 
 /** A club and its sides, highest division first. */
 @Serializable
-data class Club(val key: String, val name: String, val sides: List<Side>)
+data class Club(
+    /** The club's page path and file name, e.g. "rocky-gorge". */
+    val key: String,
+    val name: String,
+    val sides: List<Side>,
+    /** The club's crest, when its ladders have one that isn't the CMS's placeholder. */
+    val crest: String? = null,
+)
 
 /** One of a club's teams, e.g. "Rocky Gorge MD1" labeled "D1". */
 @Serializable
@@ -139,8 +147,11 @@ data class CompetitionFile(
     val id: String,
     val name: String,
     val season: String,
+    val current: Boolean? = null,
     val ladder: Ladder? = null,
     val fixtures: List<Fixture>,
+    /** Team name to club key, for a current competition's teams. */
+    val clubs: Map<String, String>? = null,
     val leaders: Leaders? = null,
 )
 
@@ -158,6 +169,8 @@ data class Fixture(
 ) {
     /** Both scores are in. */
     val isPlayed: Boolean get() = homeTeam.score.isNotEmpty() && awayTeam.score.isNotEmpty()
+
+    val instant: Instant? get() = PublishedDate.parse(dateTime)
 }
 
 @Serializable
@@ -173,6 +186,8 @@ data class LadderPool(val id: String, val poolName: String, val teams: List<Ladd
 data class LadderTeam(
     val id: String,
     val name: String,
+    /** The team's crest, which may be the CMS's placeholder: see [Crest.url]. */
+    val crest: String? = null,
     val position: Double,
     val matchesPlayed: Double,
     val matchesWon: Double,
@@ -245,3 +260,36 @@ data class MatchEvent(
     /** "home", "away", or null when the record doesn't say. */
     val side: String? = null,
 )
+
+// clubs/<key>.json, fixtures.json
+
+/** `clubs/<key>.json`: a club's Match Participation, one row for each player, team and
+ *  competition, with the fixtures they were named for. */
+@Serializable
+data class ClubRecordFile(val season: String, val generatedAt: String, val rows: List<ParticipationRow>)
+
+@Serializable
+data class ParticipationRow(
+    val playerId: String,
+    val teamName: String,
+    val competition: String,
+    /** Fixture id to how they took part: "Start", "Sub" (came on) or "R" (named, didn't come on). */
+    val rounds: Map<String, String>,
+)
+
+/** `fixtures.json`: every fixture of the current season, played or not. */
+@Serializable
+data class FixturesFile(val season: String, val fixtures: List<Fixture>)
+
+// Crests and dates
+
+object Crest {
+    /** A crest's address, or null for none or the CMS's generic placeholder (which most
+     *  teams carry instead of a logo). */
+    fun url(crest: String?): String? = crest?.takeUnless { it.isEmpty() || it.contains("/NonVideo/") }
+}
+
+object PublishedDate {
+    /** A published time, e.g. "2026-12-19T11:18:01.821Z" or "2027-02-01T17:00:00Z". */
+    fun parse(text: String): Instant? = runCatching { Instant.parse(text) }.getOrNull()
+}
