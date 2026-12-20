@@ -3,7 +3,7 @@ name: Android
 # Builds the Android app (packages/usa-club-rugby-android) and keeps its debug APK as a
 # run artifact. GitHub's Ubuntu runners have the Android SDK installed with its licenses
 # accepted, so this is where the app module compiles. A push to develop also replaces the
-# `android-latest` pre-release's APK, the one link the READMEs give for installing the app
+# newest `android-<run>` pre-release's APK, the one link the READMEs give for installing the app
 # (its tag doesn't match publish.yml's `v*`, so it publishes nothing to npm).
 
 on:
@@ -68,8 +68,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete android-latest --cleanup-tag --yes || true
-          gh release create android-latest club-rugby-debug.apk \
-            --prerelease --target "$GITHUB_SHA" \
+          # Releases here are immutable, so a tag can't be reused once published: each build
+          # gets its own tag, and the previous builds' releases (not their tags) are removed so
+          # only the newest shows.
+          TAG="android-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" club-rugby-debug.apk \
+            --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Android alpha (develop)" \
             --notes "The latest Android build from develop, commit $GITHUB_SHA. Open club-rugby-debug.apk on an Android phone to install it. See packages/usa-club-rugby-android/README.md."
+          gh release list --limit 100 --json tagName -q '.[].tagName' \
+            | grep -E '^android-' | grep -vx "$TAG" \
+            | xargs -r -n1 gh release delete --yes
