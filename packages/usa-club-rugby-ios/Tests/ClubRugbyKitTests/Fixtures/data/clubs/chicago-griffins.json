@@ -1,0 +1,56 @@
+{
+ "season": "2026/2027",
+ "generatedAt": "2026-12-20T11:27:24.012Z",
+ "resultIds": [],
+ "rows": [
+  {
+   "playerId": "pXAr2fwCRZKw3Y4v2",
+   "firstName": "Alan",
+   "lastName": "Aguilar",
+   "lastRegistered": "",
+   "teamName": "Chicago Griffins MD1",
+   "competition": "2027 Midwest Men's D1 - Eastern",
+   "appearances": 5,
+   "played": 5,
+   "substitute": 0,
+   "rounds": {
+    "61637bc495baafe89": "Start",
+    "881d045fc7bb8833e": "Start",
+    "bfd1963bc72aebc61": "Start",
+    "ce497c9d4a6cf8413": "Start",
+    "20d54a8061a7d95f8": "Start",
+    "d0afdc2164842b8e8": "R"
+   }
+  },
+  {
+   "playerId": "pXAr2fwCRZKw3Y4v2",
+   "firstName": "Alan",
+   "lastName": "Aguilar",
+   "lastRegistered": "",
+   "teamName": "Chicago Griffins MD1",
+   "competition": "2027 Midwest Men's D1 - Playoffs",
+   "appearances": 1,
+   "played": 1,
+   "substitute": 0,
+   "rounds": {
+    "ohpLWuyvsmTmnuE58": "Start"
+   }
+  },
+  {
+   "playerId": "pXAr2fwCRZKw3Y4v2",
+   "firstName": "Alan",
+   "lastName": "Aguilar",
+   "lastRegistered": "",
+   "teamName": "Chicago Silverbacks MD3",
+   "competition": "2027 Midwest Men's D3 - CARFU",
+   "appearances": 2,
+   "played": 2,
+   "substitute": 0,
+   "rounds": {
+    "d51d1e81e04884bbc": "Start",
+    "c25239a0223a5353d": "Start"
+   }
+  }
+ ],
+ "gaps": []
+}

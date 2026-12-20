@@ -1,0 +1,11 @@
+// Your Apple Developer team, the app's bundle id and its App Group (which the app and any
+// extension share the downloaded data through). Set these before running `xcodegen`.
+CLUB_RUGBY_TEAM =
+CLUB_RUGBY_BUNDLE_ID = com.example.clubrugby
+CLUB_RUGBY_APP_GROUP = group.com.example.clubrugby
+
+// Where the app reads the published data. Empty means the site
+// (https://usa-club-rugby-eligibility.netlify.app/data). To test against a deploy preview,
+// set it here or on the command line (xcodebuild ... CLUB_RUGBY_DATA_URL=https://...).
+// In this file "//" starts a comment, so write a URL as https:/$()/host/data.
+CLUB_RUGBY_DATA_URL =
