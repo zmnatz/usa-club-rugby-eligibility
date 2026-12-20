@@ -142,7 +142,17 @@ private struct PinnedTable<Row, Leading: View>: View {
   @ViewBuilder let leadingCell: (Row) -> Leading
 
   @Environment(\.horizontalSizeClass) private var sizeClass
-  @ScaledMetric(relativeTo: .caption) private var headerHeight: CGFloat = 30
+  @Environment(\.displayScale) private var displayScale
+  @ScaledMetric(relativeTo: .caption) private var scaledHeaderHeight: CGFloat = 30
+
+  /// Heights in whole pixels, and row lines a full point thick: the system's hairline
+  /// `Divider` failed to draw at some rows on one side of the table only.
+  private func snapped(_ value: CGFloat) -> CGFloat { (value * displayScale).rounded() / displayScale }
+  private var headerHeight: CGFloat { snapped(scaledHeaderHeight) }
+  private var cellHeight: CGFloat { snapped(rowHeight) }
+  private var line: some View {
+    Rectangle().fill(.separator).frame(height: 1)
+  }
 
   var body: some View {
     HStack(spacing: 0) {
@@ -155,31 +165,28 @@ private struct PinnedTable<Row, Leading: View>: View {
     }
   }
 
+  // Both halves are stacks of fixed-height cells with a divider between each, so row n
+  // is at the same height on the left and the right however its content wraps.
   private var leadingColumn: some View {
-    Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-      GridRow {
-        Text(title)
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
+    VStack(alignment: .leading, spacing: 0) {
+      Text(title)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10)
+        .frame(height: headerHeight, alignment: .leading)
+      ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+        line
+        leadingCell(row)
           .padding(.horizontal, 10)
-          .frame(height: headerHeight, alignment: .leading)
-      }
-      Divider()
-      ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-        GridRow {
-          leadingCell(row)
-            .padding(.horizontal, 10)
-            .frame(height: rowHeight, alignment: .leading)
-        }
-        if index < rows.count - 1 { Divider() }
+          .frame(maxWidth: .infinity, minHeight: cellHeight, maxHeight: cellHeight, alignment: .leading)
       }
     }
   }
 
   private var statsColumns: some View {
-    Grid(alignment: .trailing, horizontalSpacing: 0, verticalSpacing: 0) {
-      GridRow {
-        ForEach(columns) { column in
+    HStack(alignment: .top, spacing: 0) {
+      ForEach(columns) { column in
+        VStack(alignment: .trailing, spacing: 0) {
           Text(column.label)
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
@@ -187,21 +194,16 @@ private struct PinnedTable<Row, Leading: View>: View {
             .frame(minWidth: 28, alignment: .trailing)
             .frame(height: headerHeight)
             .accessibilityLabel(column.title)
-        }
-      }
-      Divider()
-      ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-        GridRow {
-          ForEach(columns) { column in
+          ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            line
             Text(column.value(row))
               .font(column.isTotal ? .footnote.weight(.semibold) : .footnote)
               .monospacedDigit()
               .padding(.horizontal, 6)
               .frame(minWidth: 28, alignment: .trailing)
-              .frame(height: rowHeight)
+              .frame(height: cellHeight)
           }
         }
-        if index < rows.count - 1 { Divider() }
       }
     }
     .padding(.horizontal, 4)
