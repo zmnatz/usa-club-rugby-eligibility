@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.launch
 import clubrugby.core.Club
 import clubrugby.core.Crest
 import clubrugby.core.Fixture
@@ -44,12 +48,11 @@ import clubrugby.core.rosterDetail
 import clubrugby.core.shortName
 
 /** One club: its teams and their results, grouped by competition, and one roster for each
- *  of its divisions, picked in the floating bar: how many are eligible, then its players by
- *  last name, filtered by category as on the site. */
+ *  of its divisions: how many are eligible, then its players by last name, filtered by
+ *  category as on the site. The pages (Results, then each division) swipe, and the floating
+ *  bar shows and sets the one in view. */
 @Composable
 fun ClubScreen(state: AppState, nav: NavHostController, key: String) {
-    // The bar's selection: null is Results, otherwise the side whose roster shows.
-    var sideLabel by rememberSaveable { mutableStateOf<String?>(null) }
     var category by rememberSaveable { mutableStateOf(StatusFilter.All) }
     var search by rememberSaveable { mutableStateOf("") }
     Load(
@@ -59,27 +62,36 @@ fun ClubScreen(state: AppState, nav: NavHostController, key: String) {
             ClubData(service.club(key), service.clubEligibility(key), service.clubFixtures(key), service.teamCrests())
         },
     ) { data ->
-        val side = data.file.sides.firstOrNull { it.label == sideLabel }
-        val options: List<String?> = listOf<String?>(null) + data.file.sides.map { it.label }
+        val sides = data.file.sides
+        val pager = rememberPagerState { 1 + sides.size }
+        val scope = rememberCoroutineScope()
         AppScreen(
             state, nav,
             title = { CrestTitle(data.club.name, Crest.url(data.club.crest)) },
             actions = { ShareAction("club/$key/") },
             bottomBar = {
                 FloatingBar(
-                    options, sideLabel,
-                    label = { if (it == null) "Results" else if (data.file.sides.size > 1) it else "Roster" },
-                    onSelect = { sideLabel = it },
+                    options = (0..sides.size).toList(),
+                    selected = pager.currentPage,
+                    label = { index ->
+                        when {
+                            index == 0 -> "Results"
+                            sides.size > 1 -> sides[index - 1].label
+                            else -> "Roster"
+                        }
+                    },
+                    onSelect = { index -> scope.launch { pager.animateScrollToPage(index) } },
                 )
             },
         ) {
-            if (side == null) {
-                LazyColumn { resultsSections(data, nav, state) }
-            } else {
-                Column(Modifier.fillMaxSize()) {
-                    SearchBox(search, { search = it }, "Players")
-                    Box(Modifier.weight(1f)) {
-                        Roster(side, data.file.season, category, { category = it }, search, nav, state)
+            Column(Modifier.fillMaxSize()) {
+                // Searching the players only makes sense on a roster.
+                if (pager.currentPage > 0) SearchBox(search, { search = it }, "Players")
+                HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+                    if (page == 0) {
+                        LazyColumn { resultsSections(data, nav, state) }
+                    } else {
+                        Roster(sides[page - 1], data.file.season, category, { category = it }, search, nav, state)
                     }
                 }
             }
