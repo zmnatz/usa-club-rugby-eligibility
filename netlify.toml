@@ -8,10 +8,10 @@
   publish = ".next"
   # Skips the build (exit 0) when nothing since the last one can change the site: the docs,
   # the tests and CI, Markdown (pages are .mdx), the MUI package, which the site doesn't
-  # use (ADR 009). The MCP package isn't skipped: the site serves it at /mcp/ (ADR 025). A build without cache
+  # use (ADR 009), and the iOS app (ADR 027). The MCP package isn't skipped: the site serves it at /mcp/ (ADR 025). A build without cache
   # has CACHED_COMMIT_REF equal to COMMIT_REF, which would look like no change, so it always
   # builds; so does any git error (exit 128).
-  ignore = '''test "$CACHED_COMMIT_REF" != "$COMMIT_REF" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ':!docs' ':!test' ':!.github' ':!packages/usa-club-rugby-components' ':!*.md' '''
+  ignore = '''test "$CACHED_COMMIT_REF" != "$COMMIT_REF" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ':!docs' ':!test' ':!.github' ':!packages/usa-club-rugby-components' ':!packages/usa-club-rugby-ios' ':!*.md' '''
 
 [build.environment]
   BUN_VERSION = "1.4.4"

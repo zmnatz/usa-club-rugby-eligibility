@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
     PUBLISHED_DATA_URL: DEPLOY_URL ? `${DEPLOY_URL.replace(/\/+$/, '')}/data` : '',
   },
   outputFileTracingExcludes: {
-    '/**': ['./public/data/*.json', './public/data/clubs/**', './public/data/competitions/**'],
+    '/**': ['./public/data/*.json', './public/data/clubs/**', './public/data/verdicts/**', './public/data/competitions/**'],
   },
   outputFileTracingIncludes: { '/**': ['./public/data/seasons/**'] },
 };

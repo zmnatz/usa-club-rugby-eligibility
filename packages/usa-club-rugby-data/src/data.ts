@@ -5,6 +5,7 @@
 //   public/data/fixtures.json        PublishedFixturesFile
 //   public/data/clubs/<key>.json     PublishedClubFile
 //   public/data/players.json         PublishedPlayersFile
+//   public/data/verdicts/<key>.json  PublishedVerdictsFile
 //   public/data/seasons.json         PublishedSeasonsFile
 //   public/data/seasons/<slug>.json  PublishedSeasonFile
 //   public/data/seasons/<slug>.players.json  PublishedPlayersFile
@@ -98,4 +99,5 @@ export type { PlayerRoundStatus } from './clubReport.ts';
 export type { ParticipationGap } from './snapshot.ts';
 export type { PlayerGameLog, PlayerHistory, PlayerScoringEvent } from './playerHistory.ts';
 export type { PublishedClub } from './published.ts';
+export type { PublishedVerdict, PublishedVerdictSide, PublishedVerdictsFile } from './verdicts.ts';
 export type * from './types.ts';
