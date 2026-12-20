@@ -31,7 +31,7 @@ import clubrugby.core.notes
 
 /** One player: their team and totals at the top, then each side they could play for with its
  *  verdict, the matches they were named for on that side, by opponent, and the verdict's
- *  notes below. The floating bar filters the matches. */
+ *  notes below. The segmented control filters the matches. */
 @Composable
 fun PlayerScreen(state: AppState, nav: NavHostController, id: String) {
     var filter by rememberSaveable { mutableStateOf(GameFilter.All) }
@@ -48,11 +48,11 @@ fun PlayerScreen(state: AppState, nav: NavHostController, id: String) {
             state, nav,
             title = { TitleText(data.profile.name) },
             actions = { ShareAction("player/$id/") },
-            bottomBar = { FloatingBar(GameFilter.entries, filter, { it.title }, { filter = it }) },
         ) {
             LazyColumn {
                 if (data.profile.clubs.isNotEmpty() || data.games.isNotEmpty()) {
                     item { Overview(data) }
+                    item { Segments(GameFilter.entries, filter, { it.title }, { filter = it }) }
                 }
                 for (entry in data.profile.clubs) {
                     for (side in entry.sides) {
