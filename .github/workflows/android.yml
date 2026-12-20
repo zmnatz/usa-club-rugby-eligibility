@@ -10,7 +10,7 @@ on:
       - packages/usa-club-rugby-android/**
       - .github/workflows/android.yml
   push:
-    branches: [main]
+    branches: [develop, main]
     paths:
       - packages/usa-club-rugby-android/**
       - .github/workflows/android.yml
