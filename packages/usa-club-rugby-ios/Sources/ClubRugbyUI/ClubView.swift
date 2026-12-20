@@ -5,10 +5,6 @@ import SwiftUI
 /// Roster tab — each side's verdicts: how many are eligible, then its players by last
 /// name, filtered by category as on the site.
 struct ClubView: View {
-  enum Part: String, CaseIterable, Identifiable {
-    case results = "Results", roster = "Roster"
-    var id: Self { self }
-  }
   /// The site's status filter (`StatusFilter` in the data package).
   enum Category: String, CaseIterable, Identifiable {
     case all = "All", eligible = "Eligible", warning = "Warning", ineligible = "Ineligible"
@@ -26,7 +22,7 @@ struct ClubView: View {
 
   let key: String
   @Environment(AppModel.self) private var model
-  @State private var part: Part = .results
+  /// The bottom bar's selection: nil is Results, otherwise the side whose roster shows.
   @State private var sideLabel: String?
   @State private var category = Category.all
   @State private var search = ""
@@ -38,26 +34,16 @@ struct ClubView: View {
         try await service.club(key: key), try await service.clubEligibility(club: key),
         try await service.clubFixtures(key: key), try await service.teamCrests())
     } content: { (club: Club, file: VerdictsFile, fixtures: [Fixture], crests: [String: URL]) in
-      let side = file.sides.first { $0.label == sideLabel } ?? file.sides.first
+      let side = file.sides.first { $0.label == sideLabel }
       List {
-        Section {
-          Picker("Show", selection: $part) {
-            ForEach(Part.allCases) { Text($0.rawValue).tag($0) }
-          }
-          .pickerStyle(.segmented)
-        }
-        if part == .results {
-          resultsSections(club: club, fixtures: fixtures, crests: crests)
-        } else if file.sides.count > 1 {
-          Picker("Side", selection: Binding(get: { side?.label }, set: { sideLabel = $0 })) {
-            ForEach(file.sides, id: \.label) { Text($0.label).tag(Optional($0.label)) }
-          }
-          .pickerStyle(.segmented)
-          .listRowSeparator(.hidden)
-        }
-        if part == .roster, let side {
+        if let side {
           rosterSections(side: side, season: file.season)
+        } else {
+          resultsSections(club: club, fixtures: fixtures, crests: crests)
         }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        ClubBottomBar(sides: file.sides.map(\.label), selection: $sideLabel)
       }
       .alphabeticIndex()
       .navigationTitle(club.name)
@@ -72,7 +58,7 @@ struct ClubView: View {
           .labelStyle(.titleAndIcon)
         }
       }
-      .modifier(ClubPlayerSearch(text: $search, enabled: part == .roster))
+      .modifier(ClubPlayerSearch(text: $search, enabled: side != nil))
       .shareToolbar("club/\(key)/")
     }
     .hidesTabBar()
@@ -219,7 +205,40 @@ struct ClubView: View {
 
 }
 
-/// The player search box, only on the Roster tab it filters.
+/// The floating Liquid Glass bar: Results, then one roster per division the club has
+/// (a single roster is just "Roster"). The selection is nil for Results.
+private struct ClubBottomBar: View {
+  let sides: [String]
+  @Binding var selection: String?
+
+  var body: some View {
+    HStack(spacing: 0) {
+      item("Results", tag: nil)
+      ForEach(sides, id: \.self) { item(sides.count > 1 ? $0 : "Roster", tag: $0) }
+    }
+    .padding(8)
+    .background { GlassCapsule() }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 8)
+  }
+
+  private func item(_ title: String, tag: String?) -> some View {
+    Button {
+      selection = tag
+    } label: {
+      Text(title)
+        .font(.subheadline.weight(selection == tag ? .semibold : .regular))
+        .foregroundStyle(selection == tag ? Color.primary : Color.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selection == tag ? .isSelected : [])
+  }
+}
+
+/// The player search box, only on a roster, which it filters.
 private struct ClubPlayerSearch: ViewModifier {
   @Binding var text: String
   let enabled: Bool

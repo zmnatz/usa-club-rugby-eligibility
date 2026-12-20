@@ -151,7 +151,7 @@ private struct BottomFilterBar: ViewModifier {
 
 /// The floating bar's glass surface: constant, with no state or bindings, so
 /// selection changes and scrolling never ask it to update.
-private struct GlassCapsule: View {
+struct GlassCapsule: View {
   var body: some View {
     Capsule()
       .fill(Color.clear)
