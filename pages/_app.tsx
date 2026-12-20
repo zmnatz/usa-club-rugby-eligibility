@@ -55,10 +55,11 @@ export default function App({ Component, pageProps }: AppProps) {
               USA Club Rugby Eligibility
             </PageLink>
             <div className="site-actions">
-              {subscribe && <SubscribeMenu key={router.asPath} group="header-menu" {...subscribe} />}
+              {subscribe && <SubscribeMenu key={`subscribe ${router.asPath}`} group="header-menu" {...subscribe} />}
               {/* A <details>, so it opens with no script. Keyed on the URL, so it closes
-                  after a link in it moves the page on. */}
-              <details key={router.asPath} name="header-menu" className="site-menu">
+                  after a link in it moves the page on. Siblings' keys must differ, or React
+                  leaves old menus behind. */}
+              <details key={`menu ${router.asPath}`} name="header-menu" className="site-menu">
                 <summary>Menu</summary>
                 <ul>
                   {/* On a phone there is this one menu, with the page's feeds in it. */}
