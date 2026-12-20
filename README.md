@@ -23,7 +23,7 @@ import { createPublishedClient } from '@zmnatz/usa-club-rugby-data';
 const players = await createPublishedClient().players('rocky-gorge');
 ```
 
-## Android app (alpha)
+## Native apps (alpha)
 
 A native Android app over the same data, in [`packages/usa-club-rugby-android`](packages/usa-club-rugby-android/README.md), is in alpha testing. It isn't on Google Play yet: each Android change merged into `develop` builds an APK you can install directly.
 
@@ -31,6 +31,8 @@ A native Android app over the same data, in [`packages/usa-club-rugby-android`](
 2. Under **Artifacts**, download `club-rugby-debug.apk` and open it. Allow "Install unknown apps" for your browser when Android asks.
 
 It's a debug build, signed with the debug key committed in `packages/usa-club-rugby-android/app/debug.keystore`, so a later build installs over it and keeps its data.
+
+The native iOS app, [`packages/usa-club-rugby-ios/`](packages/usa-club-rugby-ios/README.md), is also in alpha testing: it builds in the iOS Simulator with Xcode and no Apple account, and running it on an iPhone over a cable needs only a free Apple ID. See its README for the steps.
 
 ## Reproducing the numbers
 

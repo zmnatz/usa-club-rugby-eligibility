@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+*.xcodeproj
+App/ClubRugby/Info.plist
+App/ClubRugby/ClubRugby.entitlements
+xcuserdata/
+DerivedData/
