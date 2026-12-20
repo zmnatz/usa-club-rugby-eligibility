@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Club Rugby</string>
+    <string name="shortcut_players">Players</string>
+    <string name="shortcut_players_long">Check a player\'s eligibility</string>
+    <string name="shortcut_clubs">Clubs</string>
+    <string name="shortcut_clubs_long">Check a club\'s eligibility</string>
+    <string name="shortcut_competitions">Standings</string>
+    <string name="shortcut_competitions_long">Competition standings</string>
+</resources>

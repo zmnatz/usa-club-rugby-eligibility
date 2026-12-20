@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcuts, and App Actions: "Hey Google, search for <name> in Club Rugby"
+     (actions.intent.GET_THING) opens the player and club search with the name filled in.
+     The Android counterpart of the iOS app's App Intents. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <capability android:name="actions.intent.GET_THING">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="clubrugby.app.MainActivity"
+            android:targetPackage="com.example.clubrugby">
+            <url-template android:value="clubrugby://search{?q}" />
+            <parameter
+                android:name="thing.name"
+                android:key="q" />
+        </intent>
+    </capability>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_search"
+        android:shortcutId="players"
+        android:shortcutLongLabel="@string/shortcut_players_long"
+        android:shortcutShortLabel="@string/shortcut_players">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="clubrugby://search"
+            android:targetClass="clubrugby.app.MainActivity"
+            android:targetPackage="com.example.clubrugby" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:shortcutId="clubs"
+        android:shortcutLongLabel="@string/shortcut_clubs_long"
+        android:shortcutShortLabel="@string/shortcut_clubs">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="clubrugby://clubs"
+            android:targetClass="clubrugby.app.MainActivity"
+            android:targetPackage="com.example.clubrugby" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_sort_by_size"
+        android:shortcutId="competitions"
+        android:shortcutLongLabel="@string/shortcut_competitions_long"
+        android:shortcutShortLabel="@string/shortcut_competitions">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="clubrugby://competitions"
+            android:targetClass="clubrugby.app.MainActivity"
+            android:targetPackage="com.example.clubrugby" />
+    </shortcut>
+</shortcuts>
