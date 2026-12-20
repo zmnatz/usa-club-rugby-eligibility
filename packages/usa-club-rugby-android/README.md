@@ -1,6 +1,8 @@
 # Club Rugby for Android
 
-A native Android app over the published eligibility data, with a native iOS counterpart in `packages/usa-club-rugby-ios/`: clubs, a club's verdicts side by side, players, competitions and matches. Both apps are in alpha testing; see below for installing a build without a store account. It reads the files the nightly job publishes (ADR 027), keeps them on the device and answers from disk, so it works offline. It runs no eligibility rules of its own: each club's verdicts are published as `verdicts/<key>.json`.
+**Alpha.** Not on Google Play yet. To install it, download [club-rugby-debug.apk](https://github.com/zmnatz/usa-club-rugby-eligibility/releases/download/android-latest/club-rugby-debug.apk) on your phone (the latest build from `develop`, no login needed) and open it, allowing "Install unknown apps" when asked. The **Android** workflow (`.github/workflows/android.yml`) builds this APK from every pull request that changes the app, as an artifact on its run, and from every push to `develop`, where it also replaces the APK on the `android-latest` pre-release that link points to.
+
+A native Android app over the published eligibility data, with a native iOS counterpart in `packages/usa-club-rugby-ios/`: clubs, a club's verdicts side by side, players, competitions and matches. It reads the files the nightly job publishes (ADR 027), keeps them on the device and answers from disk, so it works offline. It runs no eligibility rules of its own: each club's verdicts are published as `verdicts/<key>.json`.
 
 ## Layout
 
