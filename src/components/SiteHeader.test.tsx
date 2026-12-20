@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'bun:test';
+import { render } from '@testing-library/react';
+import type { AppProps } from 'next/app';
+import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime';
+import type { NextRouter } from 'next/router';
+import App from '../../pages/_app';
+
+const feeds = (name: string) => ({ target: { name, feedHref: `/${name}/feed/`, calendarHref: `/${name}/calendar/` } });
+
+function page(asPath: string, name: string) {
+  const router = { pathname: asPath, asPath, query: {}, isReady: true } as unknown as NextRouter;
+  const props = { Component: () => null, pageProps: { subscribe: feeds(name) }, router } as unknown as AppProps;
+  return (
+    <RouterContext.Provider value={router}>
+      <App {...props} />
+    </RouterContext.Provider>
+  );
+}
+
+describe('the site header', () => {
+  it('keeps one Subscribe menu, the current page’s, as the address changes', () => {
+    const { container, rerender } = render(page('/club/albany/', 'Albany'));
+    rerender(page('/competition/2026-27/d1/', 'D1'));
+    rerender(page('/competition/2026-27/d1/?tab=fixtures', 'D1'));
+
+    const names = [...container.querySelectorAll('.site-actions > .subscribe-menu .ec-subscribe-name')];
+    expect(names.map((name) => name.textContent)).toEqual(['D1']);
+    expect(container.querySelectorAll('.site-menu')).toHaveLength(1);
+  });
+});
