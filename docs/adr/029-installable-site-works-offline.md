@@ -12,3 +12,32 @@ Decisions, so they are not "fixed" later:
 - **Each night, the worker fetches ahead what a visit starts from.** That is the home page, the competitions page, the seasons page, and the index, player index and competition list, about 400 KB compressed. It compares the index's `generatedAt` with the kept copy's and fetches the rest only when they differ. The index is saved last, so a refresh cut short is tried again. The search works offline from the kept player index. Club pages are kept as they are opened, not ahead: there are 300 of them.
 - **In the background where the browser allows it.** Chromium on Android runs Periodic Background Sync for an installed site, at most every 12 hours and when it judges the site is used. Safari has no background sync, so on an iPhone the refresh runs each time the site is opened.
 - **No SQLite or IndexedDB.** The data is published as files and a few hundred kilobytes, and the browser's own HTTP cache and Cache API keep files as they are.
+
+## Changing or removing the service worker
+
+A phone keeps the worker it has until the site serves it a new `/sw.js`. Netlify serves it with `max-age=0, must-revalidate` and it is registered with `updateViaCache: 'none'`, so a browser checks for a new one each time the site is opened, and at least once a day while it is in use.
+
+- **To drop what phones have kept** (a bad caching rule, stale pages), bump `VERSION` in `public/sw.js`. The new worker deletes the old caches when it takes over.
+- **To remove the worker, don't delete `public/sw.js`.** A browser that gets a 404 for it keeps running the one it has. Instead:
+  1. Replace `public/sw.js` with a worker that deletes everything it kept, unregisters itself and reloads open pages from the network:
+
+     ```js
+     // Removes the site's service worker and everything it kept (ADR 029).
+     self.addEventListener('install', () => self.skipWaiting());
+     self.addEventListener('activate', (event) => {
+       event.waitUntil(
+         (async () => {
+           for (const name of await caches.keys()) await caches.delete(name);
+           await self.registration.unregister();
+           // Reload open pages so they load straight from the network.
+           for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url);
+         })(),
+       );
+     });
+     ```
+
+  2. Remove `<ServiceWorker />` from `pages/_app.tsx`, so no phone registers one again. The manifest and icons can stay: Safari and Chrome install a site without a service worker.
+  3. Deploy, and leave that `sw.js` up for a few months, to reach phones that open the site rarely. Then delete it. A phone that never opens the site again keeps the old worker, but it runs only when the site is opened, which is when it is replaced.
+
+  This was tested in Chromium on 2026-12-21: after one visit with that worker, the phone had no service worker and no kept caches.
+- **As a backup,** a `Clear-Site-Data: "storage"` header from Netlify clears a browser's copy of the site, its worker included. Safari only started supporting it recently, so it doesn't replace the steps above.
