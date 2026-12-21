@@ -8,6 +8,7 @@ import { PageLink } from "@/components/Crumbs";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { PrintUrl } from "@/components/PrintUrl";
 import { ReleaseNotesDialog, useReleaseNotes } from "@/components/ReleaseNotes";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteHeader } from "@/components/SiteHeader";
 import type { Subscription } from "@/components/SubscribeMenu";
 import type { Release } from "@/utils/releaseNotes";
@@ -35,6 +36,10 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="theme-color" content="#1f4e8c" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#1a1f26" media="(prefers-color-scheme: dark)" />
         <meta name="description" content={DESCRIPTION} />
+        {/* Installable on a phone's home screen (ADR 029). */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-title" content="Eligibility" />
+        <link key="apple-touch-icon" rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <title>USA Club Rugby Eligibility</title>
         {/* A club's or player's page replaces this with the crest, by the same key. */}
         <link
@@ -44,6 +49,7 @@ export default function App({ Component, pageProps }: AppProps) {
         />
       </Head>
       <GoogleAnalytics />
+      <ServiceWorker />
       <ReleaseNotesDialog
         release={notes.release}
         open={notes.open}
