@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  indexLetter,
   PLAYER_SEARCH_MINIMUM,
   type PublishedClub,
   type PublishedPlayersFile,
@@ -46,11 +45,6 @@ function usePlayerIndex(loadPlayers: ClubDirectoryProps['loadPlayers'], wanted: 
 const searchText = (club: PublishedClub) =>
   [club.name, ...club.sides.map((side) => side.teamName)].join('\n').toLowerCase();
 
-/** A list this long gets an A–Z index on a phone, as a contacts list does. */
-const INDEXED_FROM = 60;
-
-const letterId = (letter: string) => `ec-clubs-${letter === '#' ? '0' : letter}`;
-
 /** Players whose names match, each with their clubs' names. */
 function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePlayerIndex>; query: string; clubs: PublishedClub[] }) {
   const { routes } = useEligibilityLinks();
@@ -93,13 +87,10 @@ export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQue
   const shown = sorted.filter((club) => searchText(club).includes(term));
   const searchesPlayers = loadPlayers !== undefined && term.length >= PLAYER_SEARCH_MINIMUM;
   const players = usePlayerIndex(loadPlayers, searchesPlayers);
-  const letters = term === '' && sorted.length >= INDEXED_FROM ? [...new Set(sorted.map((club) => indexLetter(club.name)))] : [];
-  const startsLetter = (index: number) =>
-    letters.length > 0 && (index === 0 || indexLetter(shown[index].name) !== indexLetter(shown[index - 1].name));
 
   return (
     <section className="ec-card ec-directory">
-      <div className="ec-row ec-spread ec-directory-search">
+      <search className="ec-row ec-spread ec-directory-search">
         <label className="ec-field ec-search">
           {loadPlayers ? 'Find a club or player' : 'Find a club'}
           <input
@@ -118,30 +109,19 @@ export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQue
         <span className="ec-muted ec-small" aria-live="polite">
           {shown.length} of {sorted.length} clubs
         </span>
-      </div>
+      </search>
       {searchesPlayers && shown.length > 0 && <h2 className="ec-directory-title">Clubs</h2>}
-      <div className="ec-directory-list">
-        <ul className="ec-clubs">
-          {shown.map((club, index) => (
-            <li key={club.key} id={startsLetter(index) ? letterId(indexLetter(club.name)) : undefined}>
-              <a href={(clubHref ?? routes.club)(club.key)}>
-                <Crest name={club.name} src={club.crest} />
-                <span className="ec-clubs-name">{club.name}</span>
-                <span className="ec-clubs-note">{club.sides.map((side) => side.label).join(' · ')}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        {letters.length > 0 && (
-          <nav className="ec-letters" aria-label="Jump to a letter">
-            {letters.map((letter) => (
-              <a key={letter} href={`#${letterId(letter)}`}>
-                {letter}
-              </a>
-            ))}
-          </nav>
-        )}
-      </div>
+      <ul className="ec-clubs">
+        {shown.map((club) => (
+          <li key={club.key}>
+            <a href={(clubHref ?? routes.club)(club.key)}>
+              <Crest name={club.name} src={club.crest} />
+              <span className="ec-clubs-name">{club.name}</span>
+              <span className="ec-clubs-note">{club.sides.map((side) => side.label).join(' · ')}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
       {shown.length === 0 && !searchesPlayers && <p className="ec-muted">No club matches that search.</p>}
       {searchesPlayers && (
         <>

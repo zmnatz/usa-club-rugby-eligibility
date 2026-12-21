@@ -14,5 +14,7 @@ Decisions, so they are not "fixed" later:
 - **Fewer columns in a ladder on a phone:** played, points for and against, and bonus points are left out so the competition points show without scrolling. Every column is there with the phone on its side.
 - **Both team sheets side by side,** where the apps have a tab for each, so a match needs no state for which is open and its events are one short scroll away.
 - **What explains the report is folded, what limits it isn't.** How it is counted and where to report a problem are in a closed section after the verdicts. That it is a guide, that registration isn't checked and that some records have gaps stay in view above them.
+- **The browser's own controls, not ours.** The "More" menu is a `popover`, folded sections are `<details>`, the notes are a `<dialog>`, filters are radio buttons and tabs are links. None has a script for opening, closing, scrolling or positioning. Where a browser lacks a newer CSS feature, the page still works with plainer placement.
+- **No A–Z index on the club list.** The apps have one. On the web it is a custom control beside a search that stays on the screen and does the same job.
 
-The two component packages take the same props (ADR 020). The rows, letters and tabs are the HTML package's styling; the MUI package keeps its tables, under its host's theme.
+The two component packages take the same props (ADR 020). The rows and tabs are the HTML package's styling; the MUI package keeps its tables, under its host's theme.

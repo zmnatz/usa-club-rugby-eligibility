@@ -91,23 +91,6 @@ describe('the directory filter', () => {
   });
 });
 
-describe('the letter index', () => {
-  const many = Array.from({ length: 60 }, (_, index) => ({
-    key: `club-${index}`,
-    name: `${index < 30 ? 'Akron' : 'Boise'} ${index}`,
-    sides: [],
-  }));
-
-  it('jumps to the first club under each letter, on a long list with nothing typed', () => {
-    renderDirectory({ clubs: many });
-    const letters = within(screen.getByRole('navigation', { name: 'Jump to a letter' })).getAllByRole('link');
-    expect(letters.map((letter) => letter.textContent)).toEqual(['A', 'B']);
-    expect(document.getElementById(letters[1].getAttribute('href')?.slice(1) ?? '')?.textContent).toContain('Boise 30');
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'boise' } });
-    expect(screen.queryByRole('navigation')).toBeNull();
-  });
-});
-
 describe('searching for players', () => {
   const file: PublishedPlayersFile = {
     season: '2026/2027',

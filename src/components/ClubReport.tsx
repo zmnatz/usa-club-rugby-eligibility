@@ -1,5 +1,4 @@
 import { useRouter } from 'next/router';
-import { useEffect, useRef } from 'react';
 import type { ClubCompetitionEntry, FeedFixture, ParticipationSnapshot, PublishedClub, StatusFilters } from '@zmnatz/usa-club-rugby-data';
 import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
@@ -63,15 +62,6 @@ export function ClubReport({
     return `${pageHref(path)}${params.size > 0 ? `?${params}` : ''}`;
   };
 
-  // A tab opened from far down another starts at its top, not partway through.
-  const top = useRef<HTMLDivElement>(null);
-  const opened = useRef(tab);
-  useEffect(() => {
-    if (opened.current === tab) return;
-    opened.current = tab;
-    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
-  }, [tab]);
-
   const tabs: [string | null, string][] = [
     ...labels.map((label): [string, string] => [label, labels.length === 1 ? 'Players' : label]),
     ...(competitions.length > 0 ? [[null, 'Results'] as [null, string]] : []),
@@ -91,51 +81,48 @@ export function ClubReport({
           <a href={pageHref(detailedPath)}>See every player round by round</a>
         </p>
       )}
-      <div ref={top}>
-        <nav className="club-tabs" aria-label={club.name}>
-          {tabs.map(([key, label]) => (
-            <PageLink
-              key={label}
-              href={href(key, statusFilters)}
-              shallow
-              scroll={false}
-              className="ec-tab"
-              aria-current={key === tab ? 'true' : undefined}
-            >
-              {label}
-            </PageLink>
-          ))}
-          {detailedPath && (
-            <a className="ec-tab" href={pageHref(detailedPath)}>
-              By round
-            </a>
-          )}
-        </nav>
-        <div className={tab === null ? 'club-results' : 'club-results phone-hidden'}>
-          <ClubCompetitionSummary
-            entries={competitions}
-            competitionHref={(id) => competitionPaths[id] ?? '#'}
-            clubHref={clubHref}
-            matchHref={(fixtureId) => {
-              const entry = competitions.find((item) =>
-                [...item.recentResults, ...item.upcomingFixtures].some((fixture) => fixture.id === fixtureId),
-              );
-              const competition = entry && competitionPaths[entry.competitionId];
-              return competition ? matchPath(competition, fixtureId) : '#';
-            }}
-          />
-        </div>
-        <div className={tab === null ? 'club-verdicts phone-hidden' : 'club-verdicts'}>
-          <ClubEligibilityReport
-            club={club}
-            saved={saved}
-            fixtures={fixtures}
-            playerHref={playerHref}
-            statusFilters={statusFilters}
-            onStatusFiltersChange={(next) => router.push(href(tab, next), undefined, { shallow: true, scroll: false })}
-            phoneSide={tab ?? labels[0]}
-          />
-        </div>
+      <nav className="club-tabs" aria-label={club.name}>
+        {tabs.map(([key, label]) => (
+          <PageLink
+            key={label}
+            href={href(key, statusFilters)}
+            shallow
+            className="ec-tab"
+            aria-current={key === tab ? 'true' : undefined}
+          >
+            {label}
+          </PageLink>
+        ))}
+        {detailedPath && (
+          <a className="ec-tab" href={pageHref(detailedPath)}>
+            By round
+          </a>
+        )}
+      </nav>
+      <div className={tab === null ? 'club-results' : 'club-results phone-hidden'}>
+        <ClubCompetitionSummary
+          entries={competitions}
+          competitionHref={(id) => competitionPaths[id] ?? '#'}
+          clubHref={clubHref}
+          matchHref={(fixtureId) => {
+            const entry = competitions.find((item) =>
+              [...item.recentResults, ...item.upcomingFixtures].some((fixture) => fixture.id === fixtureId),
+            );
+            const competition = entry && competitionPaths[entry.competitionId];
+            return competition ? matchPath(competition, fixtureId) : '#';
+          }}
+        />
+      </div>
+      <div className={tab === null ? 'club-verdicts phone-hidden' : 'club-verdicts'}>
+        <ClubEligibilityReport
+          club={club}
+          saved={saved}
+          fixtures={fixtures}
+          playerHref={playerHref}
+          statusFilters={statusFilters}
+          onStatusFiltersChange={(next) => router.push(href(tab, next), undefined, { shallow: true, scroll: false })}
+          phoneSide={tab ?? labels[0]}
+        />
       </div>
     </>
   );

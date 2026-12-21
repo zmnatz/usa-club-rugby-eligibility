@@ -58,16 +58,17 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
             </PageLink>
           ))}
           <div className="site-actions">
-            {subscribe && <SubscribeMenu key={`subscribe ${router.asPath}`} group="header-menu" {...subscribe} />}
-            {/* A <details>, so it opens with no script. Keyed on the URL, so it closes after a
+            {subscribe && <SubscribeMenu key={`subscribe ${router.asPath}`} {...subscribe} />}
+            {/* A popover, so the browser opens it with no script, and closes it on a tap outside,
+                on Escape and when the notes' dialog opens. Keyed on the URL, so it closes after a
                 link in it moves the page on. Siblings' keys must differ, or React leaves old
                 menus behind. */}
-            <details key={`menu ${router.asPath}`} name="header-menu" className="site-menu">
-              <summary>
+            <div key={`menu ${router.asPath}`} className="site-menu">
+              <button type="button" className="site-menu-button" popoverTarget="site-menu">
                 {icon(<path d="M5 12h.01M12 12h.01M19 12h.01" />)}
                 More
-              </summary>
-              <ul>
+              </button>
+              <ul id="site-menu" popover="auto">
                 {/* On a phone there is this one menu, with the page's feeds in it. */}
                 {subscribe && (
                   <li className="site-menu-subscribe">
@@ -93,13 +94,7 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
                   <PageLink href="/methodology">Methodology</PageLink>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.currentTarget.closest('details')?.removeAttribute('open');
-                      onShowNotes();
-                    }}
-                  >
+                  <button type="button" onClick={onShowNotes}>
                     What’s new
                   </button>
                 </li>
@@ -114,7 +109,7 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
                   </a>
                 </li>
               </ul>
-            </details>
+            </div>
           </div>
         </div>
       </nav>

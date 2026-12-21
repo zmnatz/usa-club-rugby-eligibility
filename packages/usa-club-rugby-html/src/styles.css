@@ -139,8 +139,6 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-search { flex: 1 1 260px; max-width: 420px; }
 .ec-directory-search { margin-bottom: 16px; }
 .ec-directory-title { margin: 24px 0 4px; font-size: 1rem; font-weight: 600; }
-/* A long directory's A–Z index, on a phone only (see below). */
-.ec-letters { display: none; }
 /* A heading's short form, and what only a phone needs said. */
 .ec-narrow { display: none; }
 
@@ -599,12 +597,11 @@ details[open] > .ec-club-comps-summary::before { content: '▾'; }
     white-space: nowrap;
   }
   .ec-sidenav a, .ec-day-chips .ec-chip { flex: none; display: inline-flex; align-items: center; min-height: 36px; }
-  .ec-tabs { position: relative; }
-  .ec-tab { flex: 1 0 auto; padding: 11px 9px; font-size: 0.9375rem; text-align: center; white-space: nowrap; }
+  .ec-tab { flex: 1 0 auto; padding: 11px 8px; font-size: 0.9375rem; text-align: center; white-space: nowrap; }
   .ec-updated { font-size: 0.875rem; }
   .ec-alert { padding: 8px 12px; font-size: 0.875rem; }
 
-  /* The directory: the search stays at the top, the letters down the side. */
+  /* The directory: the search stays at the top. */
   .ec-directory { padding: 0 var(--ec-gap) var(--ec-gap); }
   .ec-directory-search {
     position: sticky;
@@ -617,35 +614,12 @@ details[open] > .ec-club-comps-summary::before { content: '▾'; }
     background: var(--ec-surface);
   }
   .ec-search { max-width: none; }
-  .ec-directory-list { display: flex; align-items: flex-start; }
-  .ec-directory-list > .ec-clubs { flex: 1; min-width: 0; }
-  .ec-clubs > li { scroll-margin-top: 112px; }
   .ec-clubs a { min-height: 48px; padding: 6px 0; color: var(--ec-fg); }
   .ec-clubs .ec-crest { width: 28px; height: 28px; }
   .ec-clubs-name { flex: 1; min-width: 0; }
   .ec-clubs-note { font-size: 0.8125rem; text-align: right; }
   .ec-clubs--players a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
   .ec-clubs--players .ec-clubs-name { flex: none; }
-  .ec-letters {
-    display: flex;
-    flex-direction: column;
-    position: sticky;
-    top: 112px;
-    flex: none;
-    margin: 0 calc(-1 * var(--ec-gap)) 0 2px;
-  }
-  /* As tall as 26 of them allow, between the search and the foot of the screen. */
-  .ec-letters a {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: clamp(16px, calc((100svh - 220px) / 26), 24px);
-    color: var(--ec-primary);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
   /* A list made from a table: a row per record. */
   .ec-table-list { font-size: 0.875rem; }
   .ec-table-list tr {
@@ -794,7 +768,7 @@ details[open] > .ec-club-comps-summary::before { content: '▾'; }
     --ec-info-bg: #fff;
   }
 
-  .ec-status-bar, .ec-letters, .ec-directory-search, .ec-skip, .ec-controls, .ec-tabs, .ec-btn, .ec-subscribe, .ec-day-chips, .ec-sidenav { display: none !important; }
+  .ec-status-bar, .ec-directory-search, .ec-skip, .ec-controls, .ec-tabs, .ec-btn, .ec-subscribe, .ec-day-chips, .ec-sidenav { display: none !important; }
 
   .ec-card { border-color: #666; }
   .ec-table-wrap { overflow: visible; }

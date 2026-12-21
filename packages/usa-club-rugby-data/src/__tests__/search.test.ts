@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indexLetter, nameScore, searchPlayers } from '../search.ts';
+import { nameScore, searchPlayers } from '../search.ts';
 
 const players = {
   a: { name: 'Christian McPhetridge', clubs: ['bayside'] },
@@ -37,11 +37,5 @@ describe('nameScore', () => {
     expect(nameScore('Chris Stone', 'chris stone')).toBe(0);
     expect(nameScore('Chris Stone', 'tone')).toBe(3);
     expect(nameScore('Chris Stone', 'smith')).toBeNull();
-  });
-});
-
-describe('indexLetter', () => {
-  it('files a name under its first letter, or # for a number', () => {
-    expect([indexLetter('albany'), indexLetter('Élan'), indexLetter('1823')]).toEqual(['A', 'E', '#']);
   });
 });

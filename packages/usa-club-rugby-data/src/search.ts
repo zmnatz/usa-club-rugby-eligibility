@@ -52,9 +52,3 @@ export function searchPlayers(
   matches.sort((a, b) => a.score - b.score || a.player.name.localeCompare(b.player.name));
   return { found: matches.slice(0, limit).map(({ player }) => player), total: matches.length };
 }
-
-/** The letter a name is filed under in an A–Z index: A to Z, or # for anything else. */
-export function indexLetter(name: string): string {
-  const letter = normalize(name).charAt(0).toUpperCase();
-  return letter >= 'A' && letter <= 'Z' ? letter : '#';
-}
