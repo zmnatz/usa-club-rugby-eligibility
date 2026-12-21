@@ -47,12 +47,16 @@ import {
   sharedNames,
   sortPlayers,
   type StatusFilter,
+  type StatusFilters,
   type TransferRecords,
 } from '@zmnatz/usa-club-rugby-data';
 import { EligibilityStatusChip, WaiverChip } from './EligibilityStatusChip.tsx';
 import { spreadRow, wrapRow } from './layout.ts';
 import { useEligibilityLinks } from './links.tsx';
 import { FIRST_PLAYER_ID } from './SkipToFirstPlayer.tsx';
+
+/** A phone's width, on a screen: print always shows every side. */
+const PHONE = '@media screen and (max-width: 599.98px)';
 
 /** The columns a visitor can show or hide; the rest are always shown. */
 const OPTIONAL_COLUMNS: SortKey[] = ['lastRegistered', 'played', 'sub'];
@@ -137,17 +141,33 @@ interface SideTableProps {
   locked: boolean;
   playerHref?: (playerId: string) => string;
   transfers: TransferRecords;
+  status: StatusFilter;
+  onStatusChange: (status: StatusFilter) => void;
+  /** Out of sight on a phone, where another side's tab is open. */
+  phoneHidden: boolean;
 }
 
 /** One side's players: a status filter, a column chooser, and a table sorted by a
  *  column's header. */
-function SideTable({ index, breakdown, source, locked, playerHref, transfers }: SideTableProps) {
+function SideTable({
+  index,
+  breakdown,
+  source,
+  locked,
+  playerHref,
+  transfers,
+  status: chosen,
+  onStatusChange,
+  phoneHidden,
+}: SideTableProps) {
   const side = breakdown.sides[index];
   const { summary } = side;
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({ key: 'name', direction: 'asc' });
-  const [status, setStatus] = useState<StatusFilter>('all');
+  // A Locked Season has no warnings to filter by.
+  const status = locked && chosen === 'warning' ? 'all' : chosen;
   const [hiddenColumns, setHiddenColumns] = useState<SortKey[]>(OPTIONAL_COLUMNS);
   const players = filterPlayers(sortPlayers(side.players, sort.key, sort.direction), status);
+  const count = (filter: StatusFilter) => filterPlayers(side.players, filter).length;
   const sortBy = (key: SortKey) =>
     setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
   const otherLabels = breakdown.sides.filter((entry) => entry.teamName !== side.teamName).map((entry) => entry.label);
@@ -159,7 +179,12 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
   const titleId = `side-${index}-title`;
 
   return (
-    <Card component="section" id={`side-${index}`} aria-labelledby={titleId}>
+    <Card
+      component="section"
+      id={`side-${index}`}
+      aria-labelledby={titleId}
+      sx={phoneHidden ? { [PHONE]: { display: 'none' } } : undefined}
+    >
       <CardContent>
         <Stack direction="row" spacing={2} useFlexGap sx={{ ...spreadRow, mb: 2 }}>
           <Typography variant="h6" component="h2" id={titleId}>
@@ -171,14 +196,22 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
               size="small"
               value={status}
               onChange={(_, next) => {
-                if (next) setStatus(next as StatusFilter);
+                if (next) onStatusChange(next as StatusFilter);
               }}
               aria-label="Eligibility status"
             >
-              <ToggleButton value="all">All</ToggleButton>
-              <ToggleButton value="eligible">Eligible</ToggleButton>
-              {!locked && <ToggleButton value="warning">Warning</ToggleButton>}
-              <ToggleButton value="ineligible">Ineligible</ToggleButton>
+              <ToggleButton value="all">
+                All {count('all')}
+              </ToggleButton>
+              <ToggleButton value="eligible">
+                Eligible {count('eligible')}
+              </ToggleButton>
+              {!locked && (
+                <ToggleButton value="warning">Warning {count('warning')}</ToggleButton>
+              )}
+              <ToggleButton value="ineligible">
+                Ineligible {count('ineligible')}
+              </ToggleButton>
             </ToggleButtonGroup>
             <Chip
               size="small"
@@ -208,6 +241,19 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
             </FormControl>
           </Stack>
         </Stack>
+        {side.players.length > 0 && (
+          <Box aria-hidden="true" sx={{ display: 'flex', gap: '2px', height: 6, mb: 2, borderRadius: 3, overflow: 'hidden' }}>
+            {(
+              [
+                ['eligible', 'success.main'],
+                ['warning', 'warning.main'],
+                ['ineligible', 'error.main'],
+              ] as const
+            ).map(([group, color]) => (
+              <Box key={group} sx={{ flexGrow: count(group), bgcolor: color }} />
+            ))}
+          </Box>
+        )}
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -287,6 +333,14 @@ export interface EligibilityReportViewProps {
   locked?: boolean;
   /** Players who also played for another club that season, marked Waiver Required. */
   transfers?: TransferRecords;
+  /** The status each side's table is filtered to, by side label, for a host that keeps
+   *  them, e.g. in the URL. A side left out shows everyone. Without them each table keeps
+   *  its own. */
+  statusFilters?: StatusFilters;
+  onStatusFiltersChange?: (filters: StatusFilters) => void;
+  /** On a phone's width, show only the side with this label, for a host with a tab per
+   *  side. Every side still shows on a wider screen and in print. */
+  phoneSide?: string;
   /** Extra controls beside Export Report. */
   actions?: ReactNode;
 }
@@ -304,8 +358,13 @@ export function EligibilityReportView({
   playerHref,
   locked = false,
   transfers = {},
+  statusFilters,
+  onStatusFiltersChange,
+  phoneSide,
   actions,
 }: EligibilityReportViewProps) {
+  const [ownFilters, setOwnFilters] = useState<StatusFilters>({});
+  const filters = statusFilters ?? ownFilters;
   const oneSide = club.sides.length === 1;
   const sameNames = source === 'record' ? sameNamePlayers(breakdown.sides) : [];
   const meta: ReportMeta = { title: club.name, source, season, gaps, recordsUpdated };
@@ -334,27 +393,33 @@ export function EligibilityReportView({
 
       {gaps.length > 0 && (
         <Alert severity="warning">
-          These matches have gaps in the record, so some counts may be low. Check them
-          before relying on a verdict:
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-            {gaps.map((gap) => (
-              <li key={`${gap.fixtureId}-${gap.teamName}`}>{gapText(gap)}</li>
-            ))}
+          <Box component="details">
+            <summary>
+              {gaps.length === 1 ? '1 match has a gap' : `${gaps.length} matches have gaps`} in the record: some counts may be
+              low. Check before relying on a verdict.
+            </summary>
+            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              {gaps.map((gap) => (
+                <li key={`${gap.fixtureId}-${gap.teamName}`}>{gapText(gap)}</li>
+              ))}
+            </Box>
           </Box>
         </Alert>
       )}
 
       {sameNames.length > 0 && (
         <Alert severity="info">
-          These players share a name, so they are kept separate. If one person has two Rugby
-          Xplorer profiles, their matches stay split until the profiles are merged, and each count
-          may be low:
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-            {sameNames.map(({ name, ids }) => (
-              <li key={name}>
-                {name}: CMS IDs {ids.join(', ')}
-              </li>
-            ))}
+          <Box component="details">
+            <summary>Some players share a name, so they are kept separate.</summary>
+            If one person has two Rugby Xplorer profiles, their matches stay split until the profiles
+            are merged, and each count may be low:
+            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              {sameNames.map(({ name, ids }) => (
+                <li key={name}>
+                  {name}: CMS IDs {ids.join(', ')}
+                </li>
+              ))}
+            </Box>
           </Box>
         </Alert>
       )}
@@ -368,8 +433,10 @@ export function EligibilityReportView({
 
       {breakdown.sides.some((entry) => entry.summary.caution > 0) && (
         <Alert severity="warning">
-          Caution marks players one upper-side match from losing a side for the rest of the
-          season. {CAUTION_ADVICE}
+          <Box component="details">
+            <summary>Caution marks players one upper-side match from losing a side for the rest of the season.</summary>
+            {CAUTION_ADVICE}
+          </Box>
         </Alert>
       )}
 
@@ -377,7 +444,7 @@ export function EligibilityReportView({
         {oneSide ? (
           <div />
         ) : (
-          <Stack component="nav" direction="row" spacing={1} useFlexGap sx={wrapRow} aria-label="Eligibility by division">
+          <Stack component="nav" direction="row" spacing={1} useFlexGap sx={phoneSide === undefined ? wrapRow : { ...wrapRow, [PHONE]: { display: 'none' } }} aria-label="Eligibility by division">
             {breakdown.sides.map((entry, index) => (
               <Button key={entry.teamName} size="small" href={`#side-${index}`}>
                 {entry.label} side
@@ -402,6 +469,9 @@ export function EligibilityReportView({
           locked={locked}
           playerHref={playerHref}
           transfers={transfers}
+          status={filters[entry.label] ?? 'all'}
+          onStatusChange={(status) => (onStatusFiltersChange ?? setOwnFilters)({ ...filters, [entry.label]: status })}
+          phoneHidden={phoneSide !== undefined && phoneSide !== entry.label}
         />
       ))}
     </Stack>

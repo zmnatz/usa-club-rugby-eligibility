@@ -29,4 +29,16 @@ describe('the site header', () => {
     expect(names.map((name) => name.textContent)).toEqual(['D1']);
     expect(container.querySelectorAll('.site-menu')).toHaveLength(1);
   });
+
+  it('marks the section the page is in', () => {
+    const { container, rerender } = render(page('/club/albany/', 'Albany'));
+    const current = () => [...container.querySelectorAll('.site-tab[aria-current]')].map((tab) => tab.textContent);
+    expect(current()).toEqual(['Clubs']);
+    rerender(page('/competition/2026-27/d1/', 'D1'));
+    expect(current()).toEqual(['Competitions']);
+    rerender(page('/stats/', 'Stats'));
+    expect(current()).toEqual(['Seasons']);
+    rerender(page('/methodology/', 'Methodology'));
+    expect(current()).toEqual([]);
+  });
 });

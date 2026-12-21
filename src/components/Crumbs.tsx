@@ -13,10 +13,12 @@ export interface Crumb {
   href?: string;
 }
 
-/** Where a page sits, as a breadcrumb trail; the last crumb is the current page. */
-export function Crumbs({ trail }: { trail: Crumb[] }) {
+/** Where a page sits, as a breadcrumb trail; the last crumb is the current page.
+ *  On a phone it is one link back to the page above, and none on a section's first page
+ *  (`root`), which the tab bar already leads to. */
+export function Crumbs({ trail, root = false }: { trail: Crumb[]; root?: boolean }) {
   return (
-    <nav className="crumbs" aria-label="breadcrumb">
+    <nav className={root ? 'crumbs crumbs--root' : 'crumbs'} aria-label="breadcrumb">
       <ol>
         {trail.map(({ label, href }) => (
           <li key={label} aria-current={href ? undefined : 'page'}>

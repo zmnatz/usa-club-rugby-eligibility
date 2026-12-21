@@ -11,10 +11,13 @@ import {
   playerPath,
   playerSeasonPath,
   matchReportUrl,
+  readClubTab,
+  readStatusFilters,
   reportProblemUrl,
   seasonClubPath,
   seasonPath,
   seasonsPath,
+  writeStatusFilters,
 } from './paths';
 
 describe('reportProblemUrl', () => {
@@ -157,5 +160,27 @@ describe('competition paths', () => {
     const path = '/competition/2026-27/mac-men-d1';
     expect(competitionTabHref(path, 'standings', 'standings')).toBe(`${path}/`);
     expect(competitionTabHref(path, 'results', 'standings')).toBe(`${path}/?tab=results`);
+  });
+});
+
+describe("a club page's address", () => {
+  const sides = ['D1', 'D3 2nd XV'];
+
+  it('opens the first side unless it names another or the results', () => {
+    expect(readClubTab(undefined, sides)).toBe('D1');
+    expect(readClubTab('d3 2nd xv', sides)).toBe('D3 2nd XV');
+    expect(readClubTab('results', sides)).toBeNull();
+    expect(readClubTab('d9', sides)).toBe('D1');
+  });
+
+  it('keeps each filter by side, leaving out the defaults', () => {
+    const filters = { D1: 'eligible', 'D3 2nd XV': 'ineligible' } as const;
+    expect(writeStatusFilters(filters)).toBe('d1.eligible_d3 2nd xv.ineligible');
+    expect(readStatusFilters(writeStatusFilters(filters), sides)).toEqual(filters);
+    expect(writeStatusFilters({ D1: 'all' })).toBeUndefined();
+  });
+
+  it('ignores a side or a status it doesn’t know', () => {
+    expect(readStatusFilters('d9.eligible_d1.nonsense', sides)).toEqual({});
   });
 });

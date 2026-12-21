@@ -72,6 +72,7 @@ export function PlayerPage({ id, name, tabs, shown, crest }: PlayerPageProps) {
         ]}
       />
       <h1>{name}</h1>
+      <p className="small player-season">{season} season</p>
       <Tabs
         label="Season"
         selected={tabKey(shown)}

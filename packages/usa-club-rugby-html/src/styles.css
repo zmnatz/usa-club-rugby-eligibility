@@ -133,10 +133,16 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 @media (min-width: 600px) { .ec-clubs { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 900px) { .ec-clubs { grid-template-columns: 1fr 1fr 1fr; } }
 .ec-clubs > li { border-bottom: 1px solid var(--ec-border); }
-.ec-clubs a { display: block; padding: 8px 0; color: var(--ec-primary); text-decoration: none; }
-.ec-clubs a:hover { text-decoration: underline; }
-.ec-clubs a > span { margin-left: 8px; font-size: 0.75rem; color: var(--ec-muted); }
+.ec-clubs a { display: flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--ec-primary); text-decoration: none; }
+.ec-clubs a:hover .ec-clubs-name { text-decoration: underline; }
+.ec-clubs-note { font-size: 0.75rem; color: var(--ec-muted); }
 .ec-search { flex: 1 1 260px; max-width: 420px; }
+.ec-directory-search { margin-bottom: 16px; }
+.ec-directory-title { margin: 24px 0 4px; font-size: 1rem; font-weight: 600; }
+/* A long directory's A–Z index, on a phone only (see below). */
+.ec-letters { display: none; }
+/* A heading's short form, and what only a phone needs said. */
+.ec-narrow { display: none; }
 
 /* Takes a keyboard user past the controls; off screen until focused. */
 .ec-skip {
@@ -183,6 +189,7 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 }
 .ec-segmented label:first-of-type { margin-left: 0; border-radius: var(--ec-radius) 0 0 var(--ec-radius); }
 .ec-segmented label:last-of-type { border-radius: 0 var(--ec-radius) var(--ec-radius) 0; }
+.ec-segmented label { position: relative; }
 .ec-segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .ec-segmented label:has(:checked) { background: var(--ec-primary); border-color: var(--ec-primary); color: var(--ec-on-primary); }
 
@@ -202,12 +209,27 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 }
 .ec-columns label { display: block; padding: 2px 0; font-size: 0.875rem; white-space: nowrap; }
 
+.ec-count { margin-left: 2px; font-variant-numeric: tabular-nums; opacity: 0.75; }
+/* How a side's players split between the filters, in the chips' colors. */
+.ec-status-bar { display: flex; gap: 2px; height: 6px; margin-bottom: 12px; border-radius: 3px; overflow: hidden; }
+.ec-status-bar > span { flex-basis: 0; }
+.ec-status-bar--eligible { background: var(--ec-success); }
+.ec-status-bar--warning { background: var(--ec-warning); }
+.ec-status-bar--ineligible { background: var(--ec-error); }
+/* A phone's sort control, where the rows have no headers. */
+.ec-sort { display: none; }
+.ec-alert > summary { cursor: pointer; }
+.ec-alert[open] > summary { margin-bottom: 8px; }
+.ec-about { margin-top: 16px; }
+.ec-updated { margin: 0; }
+
 /* Hiding optional columns, from the column chooser's own state. */
 .ec-side:not(:has(input[data-col="lastRegistered"]:checked)) .col-lastRegistered,
 .ec-side:not(:has(input[data-col="played"]:checked)) .col-played,
 .ec-side:not(:has(input[data-col="sub"]:checked)) .col-sub { display: none; }
 
-.ec-table-wrap { overflow-x: auto; }
+/* Positioned, so text kept for screen readers scrolls with its cell and can't widen the page. */
+.ec-table-wrap { position: relative; overflow-x: auto; }
 .ec-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .ec-table th, .ec-table td { padding: 8px 12px; border-bottom: 1px solid var(--ec-border); text-align: left; vertical-align: top; }
 .ec-table th { font-weight: 600; white-space: nowrap; }
@@ -369,9 +391,6 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
     font-weight: 600;
   }
   .ec-table-stack td:empty { display: none; }
-  /* The filters wrap rather than run off the card. */
-  .ec-segmented { flex-wrap: wrap; row-gap: 4px; }
-  .ec-segmented label { white-space: nowrap; }
 }
 
 /* A match's page: the score, both team sheets and the events. */
@@ -400,7 +419,7 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-roster a { color: inherit; }
 .ec-roster--unused { color: var(--ec-muted); opacity: 0.7; }
 .ec-withheld { color: var(--ec-error); }
-.ec-events .ec-segmented { margin-bottom: 8px; flex-wrap: wrap; row-gap: 4px; }
+.ec-events .ec-segmented { display: flex; margin-bottom: 8px; flex-wrap: wrap; row-gap: 4px; }
 .ec-event-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
 .ec-event {
   display: grid;
@@ -424,7 +443,6 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-event--card .ec-event-type { color: var(--ec-warning); }
 .ec-event-crest { display: inline-flex; }
 @media (max-width: 719.98px) {
-  .ec-match-grid { grid-template-columns: 1fr; }
   .ec-crest--hero { width: 40px; height: 40px; }
   .ec-hero-score { font-size: 1.75rem; }
 }
@@ -540,6 +558,218 @@ details[open] > .ec-club-comps-summary::before { content: '▾'; }
 .ec-subscribe-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .ec-subscribe-note { margin: 12px 0 0; }
 
+/* A phone. The layout follows the native apps': lists of rows that open what they name,
+ * with the name first, its status at the end and the detail under it; filters in one row
+ * that scrolls sideways; and targets at least 44px tall where they stand alone. It is for
+ * screens only, so print keeps the tables. */
+@media screen and (max-width: 599.98px) {
+  :root { --ec-radius: 10px; --ec-gap: 14px; }
+  /* 16px, or iOS zooms the page in when the field takes focus. */
+  .ec-input, .ec-inline .ec-input { font-size: 1rem; min-height: 44px; }
+  .ec-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+  .ec-narrow { display: inline; }
+  .ec-wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ec-minor { display: none; }
+  .ec-details > summary, .ec-alert > summary { padding: 4px 0; }
+
+  /* A row's link covers the row, so the whole of it can be tapped. */
+  .ec-row-link::after { content: ""; position: absolute; inset: 0; }
+  .ec-row-link:focus-visible { outline: none; }
+  .ec-row-link:focus-visible::after { outline: 2px solid var(--ec-primary); outline-offset: -2px; border-radius: 6px; }
+
+  /* One line of choices that scrolls sideways, rather than several. */
+  .ec-segmented, .ec-events .ec-segmented, .ec-sidenav, .ec-day-chips, .ec-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .ec-segmented { gap: 6px; }
+  .ec-segmented label, .ec-segmented label:first-of-type, .ec-segmented label:last-of-type {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    margin-left: 0;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .ec-sidenav a, .ec-day-chips .ec-chip { flex: none; display: inline-flex; align-items: center; min-height: 36px; }
+  .ec-tabs { position: relative; }
+  .ec-tab { flex: 1 0 auto; padding: 11px 9px; font-size: 0.9375rem; text-align: center; white-space: nowrap; }
+  .ec-updated { font-size: 0.875rem; }
+  .ec-alert { padding: 8px 12px; font-size: 0.875rem; }
+
+  /* The directory: the search stays at the top, the letters down the side. */
+  .ec-directory { padding: 0 var(--ec-gap) var(--ec-gap); }
+  .ec-directory-search {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    gap: 4px;
+    margin: 0 calc(-1 * var(--ec-gap)) 4px;
+    padding: 12px var(--ec-gap) 8px;
+    border-radius: var(--ec-radius) var(--ec-radius) 0 0;
+    background: var(--ec-surface);
+  }
+  .ec-search { max-width: none; }
+  .ec-directory-list { display: flex; align-items: flex-start; }
+  .ec-directory-list > .ec-clubs { flex: 1; min-width: 0; }
+  .ec-clubs > li { scroll-margin-top: 112px; }
+  .ec-clubs a { min-height: 48px; padding: 6px 0; color: var(--ec-fg); }
+  .ec-clubs .ec-crest { width: 28px; height: 28px; }
+  .ec-clubs-name { flex: 1; min-width: 0; }
+  .ec-clubs-note { font-size: 0.8125rem; text-align: right; }
+  .ec-clubs--players a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .ec-clubs--players .ec-clubs-name { flex: none; }
+  .ec-letters {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 112px;
+    flex: none;
+    margin: 0 calc(-1 * var(--ec-gap)) 0 2px;
+  }
+  /* As tall as 26 of them allow, between the search and the foot of the screen. */
+  .ec-letters a {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: clamp(16px, calc((100svh - 220px) / 26), 24px);
+    color: var(--ec-primary);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  /* A list made from a table: a row per record. */
+  .ec-table-list { font-size: 0.875rem; }
+  .ec-table-list tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr) auto;
+    align-items: baseline;
+    align-content: center;
+    min-height: 48px;
+    gap: 2px 12px;
+    padding: 10px 0;
+  }
+  .ec-table.ec-table-list td { display: block; min-height: 0; padding: 0; position: static; color: var(--ec-muted); }
+  .ec-table-list td::before { position: static; width: auto; margin-right: 4px; font-weight: 400; }
+  .ec-table.ec-table-list td.ec-list-title { grid-column: 1 / 5; grid-row: 1; color: var(--ec-fg); font-size: 1rem; }
+  .ec-table.ec-table-list td.ec-list-end { grid-column: 5; grid-row: 1; }
+  .ec-table.ec-table-list td.ec-list-title:last-child, .ec-table.ec-table-list td[colspan] { grid-column: 1 / -1; }
+  .ec-table.ec-table-list td.ec-list-note {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.8125rem;
+  }
+  .ec-list-title::before, .ec-list-end::before, .ec-list-note::before { display: none; }
+  .ec-table.ec-table-list td.ec-list-extra { display: none; }
+  .ec-table-list a { color: inherit; text-decoration: none; }
+  .ec-table-list tbody tr:hover { background: none; }
+  .ec-table-list tbody tr:active { background: var(--ec-hover); }
+
+  /* A side's players. */
+  .ec-side--phone-hidden, .ec-report-tools--tabbed > :first-child { display: none; }
+  .ec-report-tools--tabbed { order: 1; }
+  .ec-side .ec-toolbar { gap: 10px; margin-bottom: 12px; }
+  .ec-side .ec-toolbar h2 { font-size: 1.0625rem; font-weight: 600; }
+  /* The filters carry the counts. */
+  .ec-side .ec-controls > .ec-chip { display: none; }
+  .ec-side .ec-controls, .ec-unreported .ec-controls { width: 100%; }
+  .ec-unreported .ec-controls > .ec-field { width: 100%; justify-content: space-between; }
+  .ec-unreported .ec-field .ec-input { width: 62%; }
+  .ec-group-controls > label { width: 100%; }
+  .ec-group-controls > .ec-btn { flex: 1; }
+  .ec-side .ec-columns { display: none; }
+  .ec-sort { display: flex; flex: 1; justify-content: flex-end; }
+  .ec-table.ec-table-roster :is(.col-lastRegistered, .col-played, .col-sub) { display: none; }
+  .ec-table-roster td strong { font-weight: inherit; }
+  .ec-table-roster .ec-list-title strong { font-weight: 600; }
+  .ec-table-roster .ec-list-end .ec-row { flex-direction: column; align-items: flex-end; }
+
+  /* A player's rounds: the opponent and the score, then when and how they took part. */
+  .ec-table-rounds { font-size: 0.875rem; }
+  .ec-table-rounds tr { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 0 10px; padding: 10px 12px; }
+  .ec-table.ec-table-rounds td { padding: 0; min-height: 0; color: var(--ec-muted); }
+  .ec-table-rounds td::before { display: none; }
+  .ec-table.ec-table-rounds td[data-label="Opponent"] { grid-column: 1 / 3; grid-row: 1; color: var(--ec-fg); font-size: 1rem; font-weight: 600; }
+  .ec-table.ec-table-rounds td[data-label="Score"] { grid-column: 3; grid-row: 1; justify-self: end; color: var(--ec-fg); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ec-table.ec-table-rounds td[data-label="Date"] { grid-column: 1; grid-row: 2; }
+  .ec-table.ec-table-rounds td[data-label="Round"] { grid-column: 2; grid-row: 2; }
+  .ec-table.ec-table-rounds td[data-label="Report"] { grid-column: 3; grid-row: 2 / 4; align-self: center; justify-self: end; }
+  .ec-table-rounds td[data-label="Report"] a { display: inline-block; padding: 8px 0; }
+  .ec-table.ec-table-rounds td[data-label="This player"] { grid-column: 1 / 3; grid-row: 3; }
+  .ec-table.ec-table-rounds td[data-label="Counted"] { grid-column: 1 / 3; grid-row: 4; }
+  .ec-table-rounds td[data-label="Counted"]::before { display: inline; position: static; font-weight: 400; content: "Counted: "; }
+  .ec-table.ec-table-rounds td.ec-counted { display: none; }
+  /* A verdict's totals, side by side. The chip above already names the side. */
+  .ec-facts { grid-template: auto auto / none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0 8px; max-width: none; padding: 8px 0; border-radius: 8px; background: var(--ec-hover); text-align: center; }
+  .ec-facts dt { font-size: 0.75rem; }
+  .ec-facts dd { font-size: 1.125rem; text-align: center; }
+  .ec-facts--verdict > :is(dt, dd):nth-child(-n + 2) { display: none; }
+
+  /* Tables that stay tables: a tighter grid, so a ladder's points need no scrolling. */
+  .ec-table-sticky :is(th, td) { padding: 8px 6px; vertical-align: middle; }
+  .ec-table-sticky .ec-ladder-team { gap: 6px; }
+  .ec-table-sticky .ec-ladder-team a { display: block; padding: 4px 0; color: inherit; text-decoration: none; }
+  .ec-stack > .ec-stack > .ec-table-outlined, .ec-stack > .ec-table-outlined { border: 0; border-radius: 0; margin: 0 calc(-1 * var(--ec-gap)); }
+
+  /* Games: a day's in one card, each opening its match. A team's name isn't a link of its
+     own here, so a tap can't land on the wrong one. */
+  .ec-scoreboard { gap: 0; border: 1px solid var(--ec-border); border-radius: var(--ec-radius); overflow: hidden; }
+  .ec-score-card { position: relative; gap: 4px; padding: 10px 14px; border: 0; border-radius: 0; }
+  .ec-score-card + .ec-score-card { border-top: 1px solid var(--ec-border); }
+  .ec-score-card .ec-crest--large { width: 24px; height: 24px; font-size: 0.6rem; }
+  .ec-score { font-size: 1.125rem; }
+  .ec-score-card:has(.ec-row-link) .ec-score-team a, .ec-compact-result:has(.ec-row-link) .ec-compact-opp a { color: inherit; text-decoration: none; pointer-events: none; }
+  .ec-score-foot { padding: 0; border: 0; }
+  .ec-score-foot .ec-row-link { width: 1px; height: 1px; overflow: hidden; white-space: nowrap; font-size: 0; }
+  .ec-score-foot:has(.ec-row-link) > span:empty { display: none; }
+  .ec-score-foot:has(> span:empty) { height: 0; margin-top: -4px; }
+  .ec-score-card:active, .ec-compact-result:active { background: var(--ec-hover); }
+  .ec-day-title { font-size: 1rem; }
+
+  /* A club's results: the opponent in full, the round under it. */
+  .ec-compact-result {
+    position: relative;
+    display: grid;
+    grid-template: "mark opp score" auto ". when score" auto / 1.25em minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 8px 0;
+    font-size: 0.9375rem;
+  }
+  .ec-compact-result .ec-result-mark { grid-area: mark; }
+  .ec-compact-result .ec-compact-opp { grid-area: opp; white-space: normal; }
+  .ec-compact-result .ec-compact-score { grid-area: score; min-width: 0; }
+  .ec-compact-result .ec-compact-score:not(.ec-muted) { font-weight: 600; }
+  .ec-compact-result > .ec-small.ec-muted { grid-area: when; }
+  .ec-compact-result .ec-compact-link { position: static; width: 1px; height: 1px; margin: 0; overflow: hidden; font-size: 0; grid-area: score; }
+
+  /* A match: both team sheets side by side, as a program prints them, then the events. */
+  .ec-match-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .ec-hero-teams { gap: 8px; }
+  .ec-hero-name a { text-decoration: none; }
+  .ec-team-sheet { padding: 12px 10px; }
+  .ec-team-sheet h3 { font-size: 0.9375rem; font-weight: 600; }
+  .ec-roster { font-size: 0.8125rem; }
+  .ec-roster li { gap: 6px; padding: 5px 0; line-height: 1.3; }
+  .ec-roster a { display: block; margin: -5px 0; padding: 5px 0; text-decoration: none; }
+  .ec-roster-name { min-width: 0; overflow-wrap: anywhere; }
+  .ec-event-list { gap: 0; }
+  .ec-event { padding: 8px 0 8px 8px; border-width: 0 0 1px 3px; border-radius: 0; }
+}
+
 /* Print: a report a coach can take to the sideline. Black on white whatever the screen's
  * scheme; nothing to click (filters, tabs, buttons, the skip link, subscribe links) is
  * printed; tables stay tables, with their header repeated on each page and no row split
@@ -564,7 +794,7 @@ details[open] > .ec-club-comps-summary::before { content: '▾'; }
     --ec-info-bg: #fff;
   }
 
-  .ec-skip, .ec-controls, .ec-tabs, .ec-btn, .ec-subscribe, .ec-day-chips, .ec-sidenav { display: none !important; }
+  .ec-status-bar, .ec-letters, .ec-directory-search, .ec-skip, .ec-controls, .ec-tabs, .ec-btn, .ec-subscribe, .ec-day-chips, .ec-sidenav { display: none !important; }
 
   .ec-card { border-color: #666; }
   .ec-table-wrap { overflow: visible; }

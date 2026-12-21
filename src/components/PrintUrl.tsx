@@ -6,5 +6,7 @@ import { useOrigin } from './useOrigin';
 export function PrintUrl() {
   const { asPath } = useRouter();
   const origin = useOrigin();
-  return <p className="print-url">{`${origin}${asPath.split('#')[0]}`}</p>;
+  // Nor has the static HTML a query, so it waits too, or a page opened at a tab wouldn't
+  // match what the server sent.
+  return <p className="print-url">{`${origin}${asPath.split(origin ? '#' : /[?#]/)[0]}`}</p>;
 }

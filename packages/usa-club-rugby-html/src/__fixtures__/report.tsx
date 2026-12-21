@@ -7,7 +7,7 @@ import type {
   PublishedClub,
   TransferRecords,
 } from '@zmnatz/usa-club-rugby-data';
-import { ClubEligibilityReport } from '../ClubEligibilityReport.tsx';
+import { ClubEligibilityReport, type ClubEligibilityReportProps } from '../ClubEligibilityReport.tsx';
 import { EligibilityLinksProvider, type EligibilityRoutes } from '../links.tsx';
 
 // One fictional two-side club, with a player in each verdict on its D3 side.
@@ -132,6 +132,7 @@ export const renderClubReport = ({
   notes = undefined as string[] | undefined,
   transfers = undefined as TransferRecords | undefined,
   reportProblem = undefined as EligibilityRoutes['reportProblem'],
+  props = {} as Partial<ClubEligibilityReportProps>,
 } = {}) =>
   renderInHost(
     <ClubEligibilityReport
@@ -139,6 +140,7 @@ export const renderClubReport = ({
       saved={{ ...saved, ...(locked ? { locked } : {}), ...(transfers ? { transfers } : {}) }}
       fixtures={[...fixtures, ...extraFixtures]}
       playerHref={playerHref}
+      {...props}
     />,
     reportProblem ? { ...routes, reportProblem } : routes,
   );

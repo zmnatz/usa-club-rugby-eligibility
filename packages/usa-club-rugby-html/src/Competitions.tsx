@@ -19,9 +19,9 @@ import {
   matchUrl,
   poolTitle,
   showLeaders,
-  teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
 import { useState } from 'react';
+import { Crest } from './Crest.tsx';
 import { useEligibilityLinks } from './links.tsx';
 
 // A season's competitions, and one competition's standings, results and fixtures. What they
@@ -72,7 +72,7 @@ export function CompetitionDirectory({ competitions, filter, onFilterChange, com
         <p className="ec-muted">No competition matches that search.</p>
       ) : (
         <div className="ec-table-wrap">
-          <table className="ec-table ec-table-stack">
+          <table className="ec-table ec-table-stack ec-table-list">
             <thead>
               <tr>
                 <th>Competition</th>
@@ -84,8 +84,8 @@ export function CompetitionDirectory({ competitions, filter, onFilterChange, com
             <tbody>
               {shown.map((item) => (
                 <tr key={item.id}>
-                  <td data-label="Competition">
-                    {href ? <a href={href(item.id)}>{competitionLabel(item.name)}</a> : competitionLabel(item.name)}
+                  <td data-label="Competition" className="ec-list-title">
+                    {href ? <a className="ec-row-link" href={href(item.id)}>{competitionLabel(item.name)}</a> : competitionLabel(item.name)}
                   </td>
                   <td data-label="Teams" className="ec-num">
                     {item.teams}
@@ -93,7 +93,7 @@ export function CompetitionDirectory({ competitions, filter, onFilterChange, com
                   <td data-label="Played" className="ec-num">
                     {item.results} of {item.fixtures}
                   </td>
-                  <td data-label="Standings">{item.hasLadder ? 'Table' : <span className="ec-muted">None</span>}</td>
+                  <td data-label="Standings" className="ec-list-extra">{item.hasLadder ? 'Table' : <span className="ec-muted">None</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -119,21 +119,6 @@ function TeamName({ name, clubs, clubHref }: Pick<TeamLinks, 'clubs' | 'clubHref
   const { Link, routes } = useEligibilityLinks();
   const key = clubs[name];
   return key ? <Link href={(clubHref ?? routes.club)(key)}>{name}</Link> : name;
-}
-
-/** A team's crest, or its initials when it has none or the image won't load. Decorative:
- *  the team's name is always beside it. */
-function TeamCrest({ name, crests, size = 'small' }: { name: string; crests?: Record<string, string>; size?: 'small' | 'large' }) {
-  const [failed, setFailed] = useState(false);
-  const src = crests?.[name];
-  const className = `ec-crest ec-crest--${size}`;
-  return src && !failed ? (
-    <img className={className} src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
-  ) : (
-    <span className={`${className} ec-crest--initials`} aria-hidden="true">
-      {teamInitials(name)}
-    </span>
-  );
 }
 
 export interface CompetitionStandingsProps extends TeamLinks {
@@ -166,7 +151,7 @@ export function CompetitionStandings({ ladder, clubs, clubHref, crests }: Compet
                   <tr>
                     <th>Team</th>
                     {columns.map((column) => (
-                      <th key={column.field} className="ec-num">
+                      <th key={column.field} className={column.minor ? 'ec-num ec-minor' : 'ec-num'}>
                         <abbr title={column.title}>{column.label}</abbr>
                       </th>
                     ))}
@@ -178,12 +163,12 @@ export function CompetitionStandings({ ladder, clubs, clubHref, crests }: Compet
                       <th scope="row">
                         <span className="ec-ladder-team">
                           <span className="ec-muted ec-ladder-position">{team.position}</span>
-                          <TeamCrest name={team.name} crests={crests} />
+                          <Crest name={team.name} src={crests?.[team.name]} />
                           <TeamName name={team.name} clubs={clubs} clubHref={clubHref} />
                         </span>
                       </th>
                       {columns.map((column) => (
-                        <td key={column.field} className={column.field === 'totalMatchPoints' ? 'ec-num ec-strong' : 'ec-num'}>
+                        <td key={column.field} className={column.field === 'totalMatchPoints' ? 'ec-num ec-strong' : column.minor ? 'ec-num ec-minor' : 'ec-num'}>
                           {team[column.field]}
                         </td>
                       ))}
@@ -198,10 +183,14 @@ export function CompetitionStandings({ ladder, clubs, clubHref, crests }: Compet
       <span className="ec-caption ec-muted">
         Rugby Xplorer&apos;s table, under the competition&apos;s own points system. P/W/D/L = played/won/drawn/lost, PF/PA/PD =
         points for/against/difference, BP = bonus points, Pts = competition points.
+        <span className="ec-narrow"> Turn the phone sideways for every column.</span>
       </span>
     </section>
   );
 }
+
+/** Each tally's heading on a phone, where the whole words don't fit. */
+const SHORT_TALLIES: Record<LeaderFilters['sort'], string> = { points: 'Pts', tries: 'T', conversions: 'C', penaltyGoals: 'P' };
 
 export interface CompetitionLeadersProps extends TeamLinks {
   /** The competition's scoring leaders, from its published file. */
@@ -271,11 +260,19 @@ export function CompetitionLeaders({
                   aria-sort={current.sort === key ? 'descending' : undefined}
                 >
                   <button type="button" onClick={() => change({ sort: key })}>
-                    {title}
+                    <span className="ec-wide">{title}</span>
+                    <span className="ec-narrow" aria-hidden="true">
+                      {SHORT_TALLIES[key]}
+                    </span>
                   </button>
                 </th>
               ))}
-              <th className="ec-num">Drop goals</th>
+              <th className="ec-num">
+                <span className="ec-wide">Drop goals</span>
+                <span className="ec-narrow" aria-hidden="true">
+                  DG
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -295,7 +292,7 @@ export function CompetitionLeaders({
                   </th>
                   <td className="ec-leader-team-col">
                     <span className="ec-ladder-team">
-                      <TeamCrest name={player.team} crests={links.crests} />
+                      <Crest name={player.team} src={links.crests?.[player.team]} />
                       <TeamName name={player.team} clubs={links.clubs} clubHref={links.clubHref} />
                     </span>
                   </td>
@@ -339,7 +336,8 @@ export interface CompetitionFixturesProps extends TeamLinks {
 }
 
 /** One game on the scoreboard: each side on its own row, crest, name and score, with the
- *  winner's row strong and the loser's muted. */
+ *  winner's row strong and the loser's muted. On a phone the whole card opens the match
+ *  (`ec-row-link`). */
 function ScoreCard({
   fixture,
   results,
@@ -354,7 +352,7 @@ function ScoreCard({
     const outcome = winner === null ? '' : winner === which ? ' ec-score-row--won' : ' ec-score-row--lost';
     return (
       <div className={`ec-score-row${outcome}`}>
-        <TeamCrest name={team.name} crests={links.crests} size="large" />
+        <Crest name={team.name} src={links.crests?.[team.name]} size="large" />
         <span className="ec-score-team">
           <TeamName name={team.name} clubs={links.clubs} clubHref={links.clubHref} />
         </span>
@@ -370,7 +368,7 @@ function ScoreCard({
         <div className="ec-score-foot ec-small">
           <span className="ec-muted">{note ?? ''}</span>
           {matchHref ? (
-            <Link href={matchHref(fixture.id)}>Match center</Link>
+            <Link href={matchHref(fixture.id)} className="ec-row-link">Match center</Link>
           ) : (
             results && (
               <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer">
@@ -477,7 +475,7 @@ function CompactFixture({
       {results && when ? <span className="ec-muted ec-small ec-compact-when">{when}</span> : null}
       {note ? <span className="ec-muted ec-small">{note}</span> : null}
       {matchHref ? (
-        <Link href={matchHref(fixture.id)} className="ec-small ec-compact-link">Match</Link>
+        <Link href={matchHref(fixture.id)} className="ec-small ec-compact-link ec-row-link">Match</Link>
       ) : results ? (
         <a href={matchUrl(fixture.id)} target="_blank" rel="noopener noreferrer" className="ec-small ec-compact-link">Match</a>
       ) : null}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useEligibilityLinks } from './links.tsx';
 
 export interface TabItem {
@@ -24,9 +24,17 @@ export interface TabsProps {
 export function Tabs({ label, tabs, selected, children }: TabsProps) {
   const { Link } = useEligibilityLinks();
   const id = (key: string) => `ec-tab-${key}`;
+  // Where the row is too narrow for every tab it scrolls sideways, so the open one is
+  // brought into view. Only the row moves, not the page.
+  const row = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run again when another tab opens
+  useEffect(() => {
+    const open = row.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (row.current && open) row.current.scrollLeft = open.offsetLeft - (row.current.clientWidth - open.offsetWidth) / 2;
+  }, [selected]);
   return (
     <>
-      <div className="ec-tabs" role="tablist" aria-label={label}>
+      <div ref={row} className="ec-tabs" role="tablist" aria-label={label}>
         {tabs.map((tab) => (
           <Link
             key={tab.key}

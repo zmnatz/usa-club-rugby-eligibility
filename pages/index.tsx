@@ -1,8 +1,10 @@
 import type { GetStaticProps } from 'next';
+import { createPublishedClient, formatDateTime } from '@zmnatz/usa-club-rugby-data';
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { PageLink } from '@/components/Crumbs';
-import { clubPath, competitionsPath, pageHref, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
+import { useQueryText } from '@/components/useQueryText';
+import { clubPath, pageHref, SEARCH_PARAM, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
 import { published, type PublishedClub, type PublishedSeason } from '@/utils/published';
 
 interface HomeProps {
@@ -19,11 +21,11 @@ export const getStaticProps: GetStaticProps<HomeProps> = async () => {
   };
 };
 
-// A fixed locale and time zone, so the static HTML reads the same after hydration.
-const formatDateTime = (dateTime: string) =>
-  `${new Date(dateTime).toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' })} UTC`;
+// The player index is big, so it is read in the browser, and only once someone searches.
+const { playerIndex } = createPublishedClient({ baseUrl: '/data' });
 
 export default function HomePage({ clubs, season, generatedAt, pastSeasons }: HomeProps) {
+  const [query, setQuery] = useQueryText(SEARCH_PARAM);
   return (
     <>
       <PageMeta
@@ -31,50 +33,57 @@ export default function HomePage({ clubs, season, generatedAt, pastSeasons }: Ho
         description="NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record."
       />
       <h1>NCS Eligibility</h1>
-      <p className="lead">
-        Pick a club to see which players are eligible for the National Championship Series,
-        counted from the lineups and substitutions entered in Rugby Xplorer for every senior club
-        league and local playoff match. Super Regionals, National Championships, 7s, friendlies,
-        crossovers, Men&apos;s Division IV and Women&apos;s Division III don&apos;t count. Fixtures
-        still to play before Super Regionals count towards the two-match minimums, shown as on
-        track (experimental). <PageLink href="/methodology">How this report is worked out</PageLink>.
-      </p>
       <p className="small">
-        {season} season · {clubs.length} clubs · data as of {formatDateTime(generatedAt)}
+        {season} season · updated {formatDateTime(generatedAt)} · <a href="#about">About this list</a>
       </p>
-      <p className="small">
-        A club is listed once it has a fixture entered in Rugby Xplorer this season in a competition that counts,
-        whether or not it has been played yet. A club whose season starts later appears once its first fixture is
-        entered
-        {pastSeasons[0] && (
-          <>
-            ; until then, find it in <PageLink href={seasonPath(pastSeasons[0].slug)}>last season&apos;s clubs</PageLink>
-          </>
-        )}
-        .
-      </p>
-      {pastSeasons.length > 0 && (
-        <p className="small">
-          <PageLink href={seasonsPath}>Past seasons</PageLink>:{' '}
-          {pastSeasons.map(({ season: past, slug }, index) => (
-            <span key={slug}>
-              {index > 0 && ' · '}
-              <PageLink href={seasonPath(slug)}>{past}</PageLink> (<PageLink href={statsPath(slug)}>stats</PageLink>)
-            </span>
-          ))}
-          {' · '}
-          <PageLink href={statsPath('')}>Stats across all past seasons</PageLink>
+      <ClubDirectory
+        clubs={clubs}
+        autoFocus
+        clubHref={(key) => pageHref(clubPath(key))}
+        query={query}
+        onQueryChange={setQuery}
+        loadPlayers={playerIndex}
+      />
+      <section id="about" className="section-gap">
+        <h2>About this list</h2>
+        <p className="lead">
+          Pick a club to see which players are eligible for the National Championship Series,
+          counted from the lineups and substitutions entered in Rugby Xplorer for every senior club
+          league and local playoff match. Super Regionals, National Championships, 7s, friendlies,
+          crossovers, Men&apos;s Division IV and Women&apos;s Division III don&apos;t count. Fixtures
+          still to play before Super Regionals count towards the two-match minimums, shown as on
+          track (experimental). <PageLink href="/methodology">How this report is worked out</PageLink>.
         </p>
-      )}
-      <p className="ec-row" style={{ gap: 8 }}>
-        <PageLink href="/csv" className="ec-btn">
-          Check a Match Participation Report (CSV)
-        </PageLink>
-        <PageLink href={competitionsPath()} className="ec-btn">
-          Standings and results
-        </PageLink>
-      </p>
-      <ClubDirectory clubs={clubs} autoFocus clubHref={(key) => pageHref(clubPath(key))} />
+        <p className="small">
+          A club is listed once it has a fixture entered in Rugby Xplorer this season in a competition that counts,
+          whether or not it has been played yet. A club whose season starts later appears once its first fixture is
+          entered
+          {pastSeasons[0] && (
+            <>
+              ; until then, find it in <PageLink href={seasonPath(pastSeasons[0].slug)}>last season&apos;s clubs</PageLink>
+            </>
+          )}
+          .
+        </p>
+        {pastSeasons.length > 0 && (
+          <p className="small">
+            <PageLink href={seasonsPath}>Past seasons</PageLink>:{' '}
+            {pastSeasons.map(({ season: past, slug }, index) => (
+              <span key={slug}>
+                {index > 0 && ' · '}
+                <PageLink href={seasonPath(slug)}>{past}</PageLink> (<PageLink href={statsPath(slug)}>stats</PageLink>)
+              </span>
+            ))}
+            {' · '}
+            <PageLink href={statsPath('')}>Stats across all past seasons</PageLink>
+          </p>
+        )}
+        <p>
+          <PageLink href="/csv" className="ec-btn">
+            Check a Match Participation Report (CSV)
+          </PageLink>
+        </p>
+      </section>
     </>
   );
 }

@@ -1,6 +1,5 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
-import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
   clubCompetitionEntries,
   clubFixtures,
@@ -8,6 +7,7 @@ import {
   type FeedFixture,
   type ParticipationSnapshot,
 } from '@zmnatz/usa-club-rugby-data';
+import { ClubReport } from '@/components/ClubReport';
 import { Crumbs } from '@/components/Crumbs';
 import { PageMeta } from '@/components/PageMeta';
 import { teamCrest } from '@/utils/crest';
@@ -17,7 +17,7 @@ import {
   clubCalendarPath,
   clubDetailedPath,
   clubFeedPath,
-  matchPath,
+  clubPath,
   pageHref,
   playerPath,
   sideFeedHref,
@@ -106,27 +106,17 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
           ))}
       </Head>
       <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: club.name }]} />
-      <h1>{club.name}</h1>
-      <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
-      <p>
-        <a href={pageHref(clubDetailedPath(club.key))}>See every player round by round</a>
-      </p>
-      <ClubCompetitionSummary
-        entries={competitions}
-        competitionHref={(id) => competitionPaths[id] ?? '#'}
-        matchHref={(fixtureId) => {
-          const entry = competitions.find((item) =>
-            [...item.recentResults, ...item.upcomingFixtures].some((f) => f.id === fixtureId),
-          );
-          const path = entry && competitionPaths[entry.competitionId];
-          return path ? matchPath(path, fixtureId) : '#';
-        }}
-      />
-      <ClubEligibilityReport
+      <ClubReport
+        key={club.key}
         club={club}
         saved={saved}
         fixtures={fixtures}
+        competitions={competitions}
+        competitionPaths={competitionPaths}
+        crest={crest}
+        path={clubPath(club.key)}
         playerHref={playerPath}
+        detailedPath={clubDetailedPath(club.key)}
       />
     </>
   );

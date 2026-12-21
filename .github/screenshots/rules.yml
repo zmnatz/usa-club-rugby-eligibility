@@ -23,8 +23,11 @@ rules:
       - packages/usa-club-rugby-html/src/ClubEligibilityReport.tsx
       - packages/usa-club-rugby-html/src/EligibilityReportView.tsx
       - packages/usa-club-rugby-html/src/EligibilityStatusChip.tsx
+      - src/components/ClubReport.tsx
     routes:
       - path: /club/pittsburgh-forge/
+      # Its results tab, on a phone.
+      - path: /club/pittsburgh-forge/?tab=results
   - files:
       - pages/club/**/detailed/**
       - packages/usa-club-rugby-html/src/DetailedParticipation.tsx

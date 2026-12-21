@@ -263,6 +263,8 @@ export interface LadderColumn {
   field: keyof LadderTeam;
   label: string;
   title: string;
+  /** Left out where there's no room for every column, so the points stay in view. */
+  minor?: boolean;
 }
 
 /** The columns a ladder shows after the team, in order. Byes and adjustments show only
@@ -270,15 +272,15 @@ export interface LadderColumn {
 export function ladderColumns(pool: LadderPool): LadderColumn[] {
   const any = (field: keyof LadderTeam) => pool.teams.some((team) => team[field] !== 0);
   const columns: (LadderColumn | false)[] = [
-    { field: 'matchesPlayed', label: 'P', title: 'Played' },
+    { field: 'matchesPlayed', label: 'P', title: 'Played', minor: true },
     { field: 'matchesWon', label: 'W', title: 'Won' },
     { field: 'matchesDrawn', label: 'D', title: 'Drawn' },
     { field: 'matchesLost', label: 'L', title: 'Lost' },
     any('byes') && { field: 'byes', label: 'Bye', title: 'Byes' },
-    { field: 'pointsFor', label: 'PF', title: 'Points for' },
-    { field: 'pointsAgainst', label: 'PA', title: 'Points against' },
+    { field: 'pointsFor', label: 'PF', title: 'Points for', minor: true },
+    { field: 'pointsAgainst', label: 'PA', title: 'Points against', minor: true },
     { field: 'pointsDifference', label: 'PD', title: 'Points difference' },
-    { field: 'totalBonusPoints', label: 'BP', title: 'Bonus points' },
+    { field: 'totalBonusPoints', label: 'BP', title: 'Bonus points', minor: true },
     any('pointsADJ') && { field: 'pointsADJ', label: 'Adj', title: 'Points adjustment' },
     { field: 'totalMatchPoints', label: 'Pts', title: 'Competition points' },
   ];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { fireEvent, render, screen } from '@testing-library/react';
-import type { PublishedClub } from '@zmnatz/usa-club-rugby-data';
-import { ClubDirectory } from './ClubDirectory.tsx';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { PublishedClub, PublishedPlayersFile } from '@zmnatz/usa-club-rugby-data';
+import { ClubDirectory, type ClubDirectoryProps } from './ClubDirectory.tsx';
 import { EligibilityLinksProvider, type EligibilityRoutes, useEligibilityLinks } from './links.tsx';
 
 const clubs: PublishedClub[] = [
@@ -15,7 +15,7 @@ const routes: EligibilityRoutes = {
   methodology: () => '/about',
 };
 
-const renderDirectory = (props: { autoFocus?: boolean; clubHref?: (key: string) => string } = {}) =>
+const renderDirectory = (props: Partial<ClubDirectoryProps> = {}) =>
   render(
     <EligibilityLinksProvider Link="a" routes={routes}>
       <ClubDirectory clubs={clubs} {...props} />
@@ -88,6 +88,55 @@ describe('the directory filter', () => {
     type('');
     expect(shown()).toHaveLength(2);
     expect(screen.getByText('2 of 2 clubs')).toBeTruthy();
+  });
+});
+
+describe('searching for players', () => {
+  const file: PublishedPlayersFile = {
+    season: '2026/2027',
+    players: { p1: { name: 'Chris Stone', clubs: ['bayside', 'harbor-city'] }, p2: { name: 'Ana Bay', clubs: ['harbor-city'] } },
+  };
+  const type = (value: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+
+  it('lists the players whose names match under the clubs, with their clubs', async () => {
+    renderDirectory({ loadPlayers: async () => file });
+    type('bay');
+    const players = within(await screen.findByRole('list', { name: 'Players' }));
+    const [ana] = players.getAllByRole('link');
+    expect(ana.getAttribute('href')).toBe('/player?id=p2');
+    expect(ana.textContent).toContain('Harbor City');
+    expect(screen.getByRole('link', { name: /Bayside/ })).toBeTruthy();
+  });
+
+  it('loads the players once, and not until there are letters enough to search', async () => {
+    let loads = 0;
+    renderDirectory({
+      loadPlayers: async () => {
+        loads += 1;
+        return file;
+      },
+    });
+    type('c');
+    expect(loads).toBe(0);
+    type('ch');
+    await screen.findByRole('link', { name: /Chris Stone/ });
+    type('chr');
+    expect(loads).toBe(1);
+  });
+
+  it('still searches the clubs when the players won’t load', async () => {
+    renderDirectory({ loadPlayers: () => Promise.reject(new Error('offline')) });
+    type('bay');
+    expect(await screen.findByText(/Players couldn't be loaded/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Bayside/ })).toBeTruthy();
+  });
+
+  it('shows the text its host keeps, and asks the host to change it', () => {
+    const changes: string[] = [];
+    renderDirectory({ query: 'harbor', onQueryChange: (next) => changes.push(next) });
+    expect(screen.queryByRole('link', { name: /Bayside/ })).toBeNull();
+    type('bay');
+    expect(changes).toEqual(['bay']);
   });
 });
 

@@ -168,7 +168,7 @@ export default function MatchPage({ competition, fixture, detail, refreshedAt, c
           </>
         }
       />
-      <p className="small" style={{ textAlign: 'center' }}>
+      <p className="small wide-only" style={{ textAlign: 'center' }}>
         <PageLink href={path}>Back to {label}</PageLink>
       </p>
     </>
