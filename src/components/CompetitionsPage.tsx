@@ -31,7 +31,6 @@ export function CompetitionsPage({ shown, seasons, competitionPaths }: Competiti
         description={`Standings, results and fixtures for every USA Club Rugby senior club competition in the ${shown.season} season, from Rugby Xplorer.`}
       />
       <Crumbs
-        root={shown.current}
         trail={[
           { label: 'All clubs', href: '/' },
           ...(shown.current ? [] : [{ label: 'Standings and results', href: competitionsPath() }]),

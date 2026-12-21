@@ -30,9 +30,18 @@ describe('the site header', () => {
     expect(container.querySelectorAll('.site-menu')).toHaveLength(1);
   });
 
+  it('searches for a club or player on the home page, which has its own box', () => {
+    const { container, rerender } = render(page('/club/albany/', 'Albany'));
+    const form = container.querySelector<HTMLFormElement>('.site-search');
+    expect(form?.getAttribute('action')).toBe('/');
+    expect(form?.querySelector('input')?.name).toBe('q');
+    rerender(page('/', 'Home'));
+    expect(container.querySelector('.site-search')).toBeNull();
+  });
+
   it('marks the section the page is in', () => {
     const { container, rerender } = render(page('/club/albany/', 'Albany'));
-    const current = () => [...container.querySelectorAll('.site-tab[aria-current]')].map((tab) => tab.textContent);
+    const current = () => [...container.querySelectorAll('.site-section[aria-current]')].map((tab) => tab.textContent);
     expect(current()).toEqual(['Clubs']);
     rerender(page('/competition/2026-27/d1/', 'D1'));
     expect(current()).toEqual(['Competitions']);

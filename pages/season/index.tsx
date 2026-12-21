@@ -18,7 +18,7 @@ export default function SeasonsPage({ seasons }: { seasons: PublishedSeason[] })
         title="Past seasons · USA Club Rugby Eligibility"
         description="Final NCS eligibility reports for every USA Club Rugby senior club in each past season."
       />
-      <Crumbs root trail={[{ label: 'All clubs', href: '/' }, { label: 'Past seasons' }]} />
+      <Crumbs trail={[{ label: 'All clubs', href: '/' }, { label: 'Past seasons' }]} />
       <h1>Past seasons</h1>
       {seasons.length === 0 && <p className="lead">No past seasons are published yet.</p>}
       <ul className="ec-card ec-clubs season-list">

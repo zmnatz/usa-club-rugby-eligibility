@@ -1,42 +1,18 @@
+import Form from 'next/form';
 import { useRouter } from 'next/router';
-import type { ReactNode } from 'react';
-import { assistantsPath, competitionsPath, ISSUES_URL, seasonsPath, statsPath, SUGGEST_FEATURE_URL } from '@/utils/paths';
+import { assistantsPath, competitionsPath, ISSUES_URL, SEARCH_PARAM, seasonsPath, statsPath, SUGGEST_FEATURE_URL } from '@/utils/paths';
 import { PageLink } from './Crumbs';
 import { SubscribeMenu, type Subscription } from './SubscribeMenu';
 
-/** An outline icon for a tab, shown on a phone only. */
-const icon = (paths: ReactNode) => (
-  <svg className="site-tab-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-    {paths}
-  </svg>
-);
-
 /** The site's sections, and the routes each one covers. */
 const SECTIONS = [
-  {
-    label: 'Clubs',
-    href: '/',
-    covers: /^\/($|club|player)/,
-    icon: icon(<path d="M12 3 5 5.5v5.5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V5.5z" />),
-  },
-  {
-    label: 'Competitions',
-    href: competitionsPath(),
-    covers: /^\/competition/,
-    icon: icon(<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 5.5H4.5c0 3 1.5 4.5 3.700 4.700M16 5.5h3.5c0 3-1.5 4.5-3.700 4.700M12 14v3M8.5 20h7M10 20l.5-3h3l.5 3" />),
-  },
-  {
-    label: 'Seasons',
-    href: seasonsPath,
-    covers: /^\/(season|stats)/,
-    icon: icon(<path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7" />),
-  },
+  { label: 'Clubs', href: '/', covers: /^\/($|club|player)/ },
+  { label: 'Competitions', href: competitionsPath(), covers: /^\/competition/ },
+  { label: 'Seasons', href: seasonsPath, covers: /^\/(season|stats)/ },
 ];
 
-/** The header: the site's name, its sections, the page's Subscribe menu and a menu of
- *  everything else. On a phone the sections and the menu are a tab bar at the foot of the
- *  screen, in reach of a thumb, as in the native apps (ADR 028). It is one set of links
- *  either way, moved by the stylesheet. */
+/** The header: the site's name, a search for a club or player, its sections, the page's Subscribe menu and a menu of
+ *  everything else. */
 export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscription; onShowNotes: () => void }) {
   const router = useRouter();
   return (
@@ -45,15 +21,30 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
         <PageLink href="/" className="brand">
           USA Club Rugby Eligibility
         </PageLink>
+        {/* A plain form that opens the home page's search, which is why that page has none here. */}
+        {router.pathname !== '/' && (
+          <Form action="/" role="search" className="site-search">
+            <input
+              className="ec-input"
+              type="search"
+              name={SEARCH_PARAM}
+              aria-label="Find a club or player"
+              placeholder="Find a club or player"
+              autoComplete="off"
+              autoCorrect="off"
+              enterKeyHint="search"
+              required
+            />
+          </Form>
+        )}
         <div className="site-bar">
           {SECTIONS.map((section) => (
             <PageLink
               key={section.href}
               href={section.href}
-              className="site-tab"
+              className="site-section"
               aria-current={section.covers.test(router.pathname) ? 'true' : undefined}
             >
-              {section.icon}
               {section.label}
             </PageLink>
           ))}
@@ -65,7 +56,6 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
                 menus behind. */}
             <div key={`menu ${router.asPath}`} className="site-menu">
               <button type="button" className="site-menu-button" popoverTarget="site-menu">
-                {icon(<path d="M5 12h.01M12 12h.01M19 12h.01" />)}
                 More
               </button>
               <ul id="site-menu" popover="auto">

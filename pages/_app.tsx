@@ -30,7 +30,7 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <EligibilityLinksProvider Link={PageLink} routes={routes}>
       <Head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         {/* The browser's own bars match the header, in each color scheme. */}
         <meta name="theme-color" content="#1f4e8c" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#1a1f26" media="(prefers-color-scheme: dark)" />
