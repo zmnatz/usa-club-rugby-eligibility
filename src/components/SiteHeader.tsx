@@ -1,24 +1,23 @@
 import Form from 'next/form';
 import { useRouter } from 'next/router';
 import type { InputHTMLAttributes } from 'react';
-import { assistantsPath, competitionsPath, ISSUES_URL, SEARCH_PARAM, seasonsPath, statsPath, SUGGEST_FEATURE_URL } from '@/utils/paths';
+import { assistantsPath, competitionsPath, ISSUES_URL, SEARCH_PARAM, seasonsPath, SUGGEST_FEATURE_URL } from '@/utils/paths';
 import { PageLink } from './Crumbs';
 import { SubscribeMenu, type Subscription } from './SubscribeMenu';
 import { useQueryText } from './useQueryText';
 
-/** The site's sections, and the routes each one covers. */
+/** The site's sections, and the routes each one covers. Past seasons, and their stats, are in the menu. */
 const SECTIONS = [
   { label: 'Clubs', href: '/', covers: /^\/($|club|player)/ },
   { label: 'Competitions', href: competitionsPath(), covers: /^\/competition/ },
-  { label: 'Seasons', href: seasonsPath, covers: /^\/(season|stats)/ },
 ];
 
 const searchInput: InputHTMLAttributes<HTMLInputElement> = {
   className: 'ec-input',
   type: 'search',
   name: SEARCH_PARAM,
-  'aria-label': 'Find a club or player',
-  placeholder: 'Find a club or player',
+  'aria-label': 'Find a club, competition or player',
+  placeholder: 'Find a club, competition or player',
   autoComplete: 'off',
   autoCorrect: 'off',
   enterKeyHint: 'search',
@@ -56,7 +55,7 @@ function SearchHere() {
   );
 }
 
-/** The header: the site's name, a search for a club or player, its sections, the page's Subscribe menu and a menu of
+/** The header: the site's name, a search for a club, competition or player, its sections, the page's Subscribe menu and a menu of
  *  everything else. */
 export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscription; onShowNotes: () => void }) {
   const router = useRouter();
@@ -103,7 +102,7 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
                   <PageLink href="/unreported">Unreported games</PageLink>
                 </li>
                 <li>
-                  <PageLink href={statsPath('')}>Past season stats</PageLink>
+                  <PageLink href={seasonsPath}>Past seasons</PageLink>
                 </li>
                 <li>
                   <PageLink href="/changes">Data changes</PageLink>

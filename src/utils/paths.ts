@@ -109,9 +109,7 @@ export const matchPath = (competition: string, fixtureId: string): string =>
 export const MATCH_EVENTS_PARAM = 'events';
 export const MATCH_SIDE_PARAM = 'side';
 
-/** The query parameters of the competition pages: the competition directory's filter text,
- *  and a competition's open tab. Left out at their defaults. */
-export const COMPETITION_FILTER_PARAM = 'q';
+/** The query parameter of a competition's open tab. Left out at its default. */
 export const COMPETITION_TAB_PARAM = 'tab';
 
 /** The query parameters of a competition's Leaders tab: the tally it's ranked by, one

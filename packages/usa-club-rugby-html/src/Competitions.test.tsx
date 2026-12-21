@@ -49,6 +49,12 @@ describe('CompetitionDirectory', () => {
     expect(changes).toEqual(['capital']);
   });
 
+  it('leaves out its box for a host whose search is elsewhere', () => {
+    withLinks(<CompetitionDirectory competitions={competitions} searchBox={false} />);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
+
   it("doesn't link a competition when the host has no page for one", () => {
     const { competition: _, ...withoutCompetitions } = routes;
     withLinks(<CompetitionDirectory competitions={competitions} />, withoutCompetitions);

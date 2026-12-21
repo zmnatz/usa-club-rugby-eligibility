@@ -2,8 +2,7 @@ import type { CompetitionSeason } from '@zmnatz/usa-club-rugby-data';
 import { CompetitionDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
-import { useQueryText } from './useQueryText';
-import { COMPETITION_FILTER_PARAM, competitionsPath, pageHref } from '@/utils/paths';
+import { competitionsPath, pageHref } from '@/utils/paths';
 
 export interface CompetitionsPageProps {
   /** The season shown, with its competitions. */
@@ -20,10 +19,6 @@ const seasonHref = ({ slug, current }: Pick<CompetitionSeason, 'slug' | 'current
 
 /** A season's competitions, each linking to its standings, results and fixtures. */
 export function CompetitionsPage({ shown, seasons, competitionPaths }: CompetitionsPageProps) {
-  // The filter lives in the URL, so a refresh or a shared link keeps it. The static HTML has
-  // no query, so it shows every competition until the router reads it.
-  const [filter, setFilter] = useQueryText(COMPETITION_FILTER_PARAM);
-
   return (
     <>
       <PageMeta
@@ -49,8 +44,8 @@ export function CompetitionsPage({ shown, seasons, competitionPaths }: Competiti
       )}
       <CompetitionDirectory
         competitions={shown.competitions}
-        filter={filter}
-        onFilterChange={setFilter}
+        // The header's search finds competitions, so the list has no box of its own.
+        searchBox={false}
         // An anchor in the directory, so with the trailing slash (see pageHref).
         competitionHref={(id) => pageHref(competitionPaths[id] ?? '/competitions')}
       />

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import {
+  type CompetitionSummary,
+  competitionLabel,
+  filterCompetitions,
   PLAYER_SEARCH_MINIMUM,
   type PublishedClub,
   type PublishedPlayersFile,
@@ -28,6 +31,11 @@ export interface ClubDirectoryProps {
   /** Loads the season's player index, so the search finds players as well as clubs. Called
    *  once, when a search first has enough letters. Without it only clubs are searched. */
   loadPlayers?: () => Promise<PublishedPlayersFile>;
+  /** The season's competitions, so a search also lists the ones whose names match. Without
+   *  them only clubs (and players) are searched. */
+  competitions?: CompetitionSummary[];
+  /** Where each competition links, when not the host's `competition` route. */
+  competitionHref?: (id: string) => string;
 }
 
 /** The player index, loaded the first time it is wanted. */
@@ -49,6 +57,12 @@ function usePlayerIndex(loadPlayers: ClubDirectoryProps['loadPlayers'], wanted: 
 /** Everything the filter matches. */
 const searchText = (club: PublishedClub) =>
   [club.name, ...club.sides.map((side) => side.teamName)].join('\n').toLowerCase();
+
+/** What the search finds, for its label: "a club", "a club or player", "a club, competition or player". */
+function findsLabel(competitions: boolean, players: boolean): string {
+  const things = ['club', ...(competitions ? ['competition'] : []), ...(players ? ['player'] : [])];
+  return things.length === 1 ? 'a club' : `a ${things.slice(0, -1).join(', ')} or ${things.at(-1)}`;
+}
 
 /** Players whose names match, each with their clubs' names. */
 function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePlayerIndex>; query: string; clubs: PublishedClub[] }) {
@@ -81,7 +95,8 @@ function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePl
   );
 }
 
-/** Every club, as links, with a search by club or team name, and by player when the host
+/** Every club, as links, with a search by club or team name, by competition when given the
+ *  season's, and by player when the host
  *  can load the player index. The links are plain anchors,
  *  not the host's Link: a directory can list hundreds of clubs, and each Link adds to the
  *  work of hydrating the page, where an anchor adds almost none. */
@@ -93,6 +108,8 @@ export function ClubDirectory({
   query,
   onQueryChange,
   loadPlayers,
+  competitions,
+  competitionHref,
 }: ClubDirectoryProps) {
   const { routes } = useEligibilityLinks();
   const [own, setOwn] = useState('');
@@ -106,6 +123,13 @@ export function ClubDirectory({
   }, [sorted, term]);
   const searchesPlayers = loadPlayers !== undefined && term.length >= PLAYER_SEARCH_MINIMUM;
   const players = usePlayerIndex(loadPlayers, searchesPlayers);
+  const competitionLink = competitionHref ?? routes.competition;
+  const foundCompetitions = useMemo(
+    () => (term && competitions ? filterCompetitions(competitions, term) : []),
+    [competitions, term],
+  );
+  // Headings, once more than clubs can be listed.
+  const sections = searchesPlayers || foundCompetitions.length > 0;
 
   return (
     <Card component="section">
@@ -113,21 +137,29 @@ export function ClubDirectory({
         <Stack direction="row" spacing={2} useFlexGap sx={{ ...spreadRow, mb: 2 }}>
           {searchBox && (
             <TextField
-            size="small"
-            type="search"
-            label={loadPlayers ? 'Find a club or player' : 'Find a club'}
-            sx={{ flex: '1 1 260px', maxWidth: 420 }}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { autoComplete: 'off' } }}
-            placeholder={loadPlayers ? 'Club, team or player name' : 'Club or team name'}
-            autoFocus={autoFocus}
-            value={text}
-            onChange={(event) => (onQueryChange ?? setOwn)(event.target.value)}
-          />
+              size="small"
+              type="search"
+              label={`Find ${findsLabel(competitions !== undefined, loadPlayers !== undefined)}`}
+              sx={{ flex: '1 1 260px', maxWidth: 420 }}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { autoComplete: 'off' } }}
+              placeholder={loadPlayers ? 'Club, team or player name' : 'Club or team name'}
+              autoFocus={autoFocus}
+              value={text}
+              onChange={(event) => (onQueryChange ?? setOwn)(event.target.value)}
+            />
           )}
-          <Typography variant="body2" color="text.secondary" aria-live="polite">
-            {shown.length} of {sorted.length} clubs
-          </Typography>
+          {/* Left out when only competitions or players match, which have headings of their own. */}
+          {!(sections && shown.length === 0) && (
+            <Typography variant="body2" color="text.secondary" aria-live="polite">
+              {shown.length} of {sorted.length} clubs
+            </Typography>
+          )}
         </Stack>
+        {sections && shown.length > 0 && (
+          <Typography variant="h6" component="h2">
+            Clubs
+          </Typography>
+        )}
         <ClubList>
           {shown.map((club) => (
             <li key={club.key}>
@@ -138,7 +170,28 @@ export function ClubDirectory({
             </li>
           ))}
         </ClubList>
-        {shown.length === 0 && !searchesPlayers && <Typography color="text.secondary">No club matches that search.</Typography>}
+        {shown.length === 0 && !sections && <Typography color="text.secondary">No club matches that search.</Typography>}
+        {foundCompetitions.length > 0 && (
+          <>
+            <Typography variant="h6" component="h2" sx={{ mt: 3 }}>
+              Competitions
+            </Typography>
+            <ClubList aria-label="Competitions">
+              {foundCompetitions.map((item) => (
+                <li key={item.id}>
+                  {competitionLink ? (
+                    <a href={competitionLink(item.id)}>
+                      {competitionLabel(item.name)}
+                      <span>{item.teams} teams</span>
+                    </a>
+                  ) : (
+                    competitionLabel(item.name)
+                  )}
+                </li>
+              ))}
+            </ClubList>
+          </>
+        )}
         {searchesPlayers && (
           <>
             <Typography variant="h6" component="h2" sx={{ mt: 3 }}>

@@ -64,6 +64,26 @@ describe('ClubDirectory', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('lists the competitions a search matches, once something is typed', () => {
+    const competitions = [
+      { id: 'c1', name: '2027 Harbor League', teams: 6, results: 1, fixtures: 2, hasLadder: true },
+      { id: 'c2', name: '2027 Valley Cup', teams: 4, results: 0, fixtures: 2, hasLadder: false },
+    ];
+    const competitionHref = (id: string) => `/competition/${id}/`;
+    const { rerender } = renderDirectory({ competitions, competitionHref, query: '' });
+    expect(screen.getByRole('searchbox', { name: 'Find a club or competition' })).toBeDefined();
+    expect(screen.queryByRole('list', { name: 'Competitions' })).toBeNull();
+    rerender(
+      <EligibilityLinksProvider Link="a" routes={routes}>
+        <ClubDirectory clubs={clubs} competitions={competitions} competitionHref={competitionHref} query="harbor" />
+      </EligibilityLinksProvider>,
+    );
+    const found = within(screen.getByRole('list', { name: 'Competitions' })).getAllByRole('link');
+    expect(found.map((link) => link.getAttribute('href'))).toEqual(['/competition/c1/']);
+    expect(found[0]?.textContent).toContain('Harbor League');
+    expect(screen.getByRole('heading', { name: 'Clubs' })).toBeDefined();
+  });
+
   it('leaves out its box for a host whose search is elsewhere, and filters by its query', () => {
     renderDirectory({ searchBox: false, query: 'harbor' });
     expect(screen.queryByRole('searchbox')).toBeNull();

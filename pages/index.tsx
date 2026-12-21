@@ -1,9 +1,10 @@
 import type { GetStaticProps } from 'next';
-import { createPublishedClient, formatDateTime } from '@zmnatz/usa-club-rugby-data';
+import { type CompetitionSummary, createPublishedClient, formatDateTime } from '@zmnatz/usa-club-rugby-data';
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { PageLink } from '@/components/Crumbs';
 import { useQueryParam } from '@/components/useQueryText';
+import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { clubPath, pageHref, SEARCH_PARAM, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
 import { published, type PublishedClub, type PublishedSeason } from '@/utils/published';
 
@@ -12,19 +13,35 @@ interface HomeProps {
   season: string;
   generatedAt: string;
   pastSeasons: PublishedSeason[];
+  /** This season's competitions, which the search also finds, and each one's path. */
+  competitions: CompetitionSummary[];
+  competitionPaths: Record<string, string>;
 }
 
 export const getStaticProps: GetStaticProps<HomeProps> = async () => {
-  const [index, pastSeasons] = await Promise.all([published.index(), published.seasons()]);
+  const [index, pastSeasons, competitionSeasons] = await Promise.all([
+    published.index(),
+    published.seasons(),
+    published.competitions(),
+  ]);
+  const competitions = competitionSeasons.find((item) => item.current)?.competitions ?? [];
+  const competitionPaths = await competitionPathsOf(competitions.map(({ id }) => id));
   return {
-    props: { clubs: index.clubs, season: index.season, generatedAt: index.generatedAt, pastSeasons },
+    props: {
+      clubs: index.clubs,
+      season: index.season,
+      generatedAt: index.generatedAt,
+      pastSeasons,
+      competitions,
+      competitionPaths,
+    },
   };
 };
 
 // The player index is big, so it is read in the browser, and only once someone searches.
 const { playerIndex } = createPublishedClient({ baseUrl: '/data' });
 
-export default function HomePage({ clubs, season, generatedAt, pastSeasons }: HomeProps) {
+export default function HomePage({ clubs, season, generatedAt, pastSeasons, competitions, competitionPaths }: HomeProps) {
   // Typed in the header's search, which on this page lists what it finds here.
   const query = useQueryParam(SEARCH_PARAM);
   return (
@@ -42,6 +59,9 @@ export default function HomePage({ clubs, season, generatedAt, pastSeasons }: Ho
         clubHref={(key) => pageHref(clubPath(key))}
         searchBox={false}
         query={query}
+        competitions={competitions}
+        // An anchor in the directory, so with the trailing slash (see pageHref).
+        competitionHref={(id) => pageHref(competitionPaths[id] ?? '/competitions')}
         loadPlayers={playerIndex}
       />
       <section id="about" className="section-gap">

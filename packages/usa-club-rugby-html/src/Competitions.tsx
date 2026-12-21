@@ -30,6 +30,9 @@ import { useEligibilityLinks } from './links.tsx';
 
 export interface CompetitionDirectoryProps {
   competitions: CompetitionSummary[];
+  /** Show the directory's own filter box. Off for a host whose search is elsewhere. On by
+   *  default. */
+  searchBox?: boolean;
   /** Text a competition's name must contain, for a host that keeps it, e.g. in the URL.
    *  Without it the directory keeps its own, starting empty. */
   filter?: string;
@@ -43,7 +46,13 @@ const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(
 
 /** A season's competitions, filterable by name. The links are plain anchors, not the host's
  *  Link, as in the club directory: a season has a hundred or more. */
-export function CompetitionDirectory({ competitions, filter, onFilterChange, competitionHref }: CompetitionDirectoryProps) {
+export function CompetitionDirectory({
+  competitions,
+  searchBox = true,
+  filter,
+  onFilterChange,
+  competitionHref,
+}: CompetitionDirectoryProps) {
   const { routes } = useEligibilityLinks();
   const [own, setOwn] = useState('');
   const text = filter ?? own;
@@ -53,17 +62,19 @@ export function CompetitionDirectory({ competitions, filter, onFilterChange, com
   return (
     <section className="ec-card">
       <div className="ec-row ec-spread" style={{ marginBottom: 16 }}>
-        <label className="ec-field ec-search">
-          Find a competition
-          <input
-            className="ec-input"
-            type="search"
-            placeholder="Union, division or name"
-            autoComplete="off"
-            value={text}
-            onChange={(event) => (onFilterChange ?? setOwn)(event.target.value)}
-          />
-        </label>
+        {searchBox && (
+          <label className="ec-field ec-search">
+            Find a competition
+            <input
+              className="ec-input"
+              type="search"
+              placeholder="Union, division or name"
+              autoComplete="off"
+              value={text}
+              onChange={(event) => (onFilterChange ?? setOwn)(event.target.value)}
+            />
+          </label>
+        )}
         <span className="ec-muted ec-small" aria-live="polite">
           {shown.length} of {count(competitions.length, 'competition')}
         </span>

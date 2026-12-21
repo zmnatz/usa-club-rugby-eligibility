@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  type CompetitionSummary,
+  competitionLabel,
+  filterCompetitions,
   PLAYER_SEARCH_MINIMUM,
   type PublishedClub,
   type PublishedPlayersFile,
@@ -26,6 +29,11 @@ export interface ClubDirectoryProps {
   /** Loads the season's player index, so the search finds players as well as clubs. Called
    *  once, when a search first has enough letters. Without it only clubs are searched. */
   loadPlayers?: () => Promise<PublishedPlayersFile>;
+  /** The season's competitions, so a search also lists the ones whose names match. Without
+   *  them only clubs (and players) are searched. */
+  competitions?: CompetitionSummary[];
+  /** Where each competition links, when not the host's `competition` route. */
+  competitionHref?: (id: string) => string;
 }
 
 /** The player index, loaded the first time it is wanted. */
@@ -47,6 +55,12 @@ function usePlayerIndex(loadPlayers: ClubDirectoryProps['loadPlayers'], wanted: 
 /** Everything the filter matches. */
 const searchText = (club: PublishedClub) =>
   [club.name, ...club.sides.map((side) => side.teamName)].join('\n').toLowerCase();
+
+/** What the search finds, for its label: "a club", "a club or player", "a club, competition or player". */
+function findsLabel(competitions: boolean, players: boolean): string {
+  const things = ['club', ...(competitions ? ['competition'] : []), ...(players ? ['player'] : [])];
+  return things.length === 1 ? 'a club' : `a ${things.slice(0, -1).join(', ')} or ${things.at(-1)}`;
+}
 
 /** Players whose names match, each with their clubs' names. */
 function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePlayerIndex>; query: string; clubs: PublishedClub[] }) {
@@ -77,7 +91,8 @@ function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePl
   );
 }
 
-/** Every club, as links, with a search by club or team name, and by player when the host
+/** Every club, as links, with a search by club or team name, by competition when given the
+ *  season's, and by player when the host
  *  can load the player index. The links are plain anchors, not the host's Link: a directory
  *  can list hundreds of clubs, and each Link adds to the work of hydrating the page, where
  *  an anchor adds almost none. */
@@ -89,6 +104,8 @@ export function ClubDirectory({
   query,
   onQueryChange,
   loadPlayers,
+  competitions,
+  competitionHref,
 }: ClubDirectoryProps) {
   const { routes } = useEligibilityLinks();
   const [own, setOwn] = useState('');
@@ -98,13 +115,17 @@ export function ClubDirectory({
   const shown = sorted.filter((club) => searchText(club).includes(term));
   const searchesPlayers = loadPlayers !== undefined && term.length >= PLAYER_SEARCH_MINIMUM;
   const players = usePlayerIndex(loadPlayers, searchesPlayers);
+  const competitionLink = competitionHref ?? routes.competition;
+  const foundCompetitions = term && competitions ? filterCompetitions(competitions, term) : [];
+  // Headings, once more than clubs can be listed.
+  const sections = searchesPlayers || foundCompetitions.length > 0;
 
   return (
     <section className="ec-card ec-directory">
       {searchBox ? (
         <search className="ec-row ec-spread ec-directory-search">
           <label className="ec-field ec-search">
-            {loadPlayers ? 'Find a club or player' : 'Find a club'}
+            Find {findsLabel(competitions !== undefined, loadPlayers !== undefined)}
             <input
               className="ec-input"
               type="search"
@@ -123,11 +144,14 @@ export function ClubDirectory({
           </span>
         </search>
       ) : (
-        <p className="ec-muted ec-small ec-directory-count" aria-live="polite">
-          {shown.length} of {sorted.length} clubs
-        </p>
+        // Left out when only competitions or players match, which have headings of their own.
+        !(sections && shown.length === 0) && (
+          <p className="ec-muted ec-small ec-directory-count" aria-live="polite">
+            {shown.length} of {sorted.length} clubs
+          </p>
+        )
       )}
-      {searchesPlayers && shown.length > 0 && <h2 className="ec-directory-title">Clubs</h2>}
+      {sections && shown.length > 0 && <h2 className="ec-directory-title">Clubs</h2>}
       <ul className="ec-clubs">
         {shown.map((club) => (
           <li key={club.key}>
@@ -139,7 +163,26 @@ export function ClubDirectory({
           </li>
         ))}
       </ul>
-      {shown.length === 0 && !searchesPlayers && <p className="ec-muted">No club matches that search.</p>}
+      {shown.length === 0 && !sections && <p className="ec-muted">No club matches that search.</p>}
+      {foundCompetitions.length > 0 && (
+        <>
+          <h2 className="ec-directory-title">Competitions</h2>
+          <ul className="ec-clubs" aria-label="Competitions">
+            {foundCompetitions.map((item) => (
+              <li key={item.id}>
+                {competitionLink ? (
+                  <a href={competitionLink(item.id)}>
+                    <span className="ec-clubs-name">{competitionLabel(item.name)}</span>
+                    <span className="ec-clubs-note">{item.teams} teams</span>
+                  </a>
+                ) : (
+                  <span className="ec-clubs-name">{competitionLabel(item.name)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {searchesPlayers && (
         <>
           <h2 className="ec-directory-title">Players</h2>
