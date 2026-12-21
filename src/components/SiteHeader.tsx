@@ -1,8 +1,10 @@
 import Form from 'next/form';
 import { useRouter } from 'next/router';
+import type { InputHTMLAttributes } from 'react';
 import { assistantsPath, competitionsPath, ISSUES_URL, SEARCH_PARAM, seasonsPath, statsPath, SUGGEST_FEATURE_URL } from '@/utils/paths';
 import { PageLink } from './Crumbs';
 import { SubscribeMenu, type Subscription } from './SubscribeMenu';
+import { useQueryText } from './useQueryText';
 
 /** The site's sections, and the routes each one covers. */
 const SECTIONS = [
@@ -10,6 +12,49 @@ const SECTIONS = [
   { label: 'Competitions', href: competitionsPath(), covers: /^\/competition/ },
   { label: 'Seasons', href: seasonsPath, covers: /^\/(season|stats)/ },
 ];
+
+const searchInput: InputHTMLAttributes<HTMLInputElement> = {
+  className: 'ec-input',
+  type: 'search',
+  name: SEARCH_PARAM,
+  'aria-label': 'Find a club or player',
+  placeholder: 'Find a club or player',
+  autoComplete: 'off',
+  autoCorrect: 'off',
+  enterKeyHint: 'search',
+};
+
+/** The search on every page but the home page: a plain form that opens the home page's
+ *  results (`/?q=`), so it works before the page's script has loaded. */
+function SearchHome() {
+  return (
+    <search className="site-search">
+      <Form action="/">
+        <input {...searchInput} required />
+      </Form>
+    </search>
+  );
+}
+
+/** The search on the home page, which lists what it finds as it is typed, with the text in
+ *  the URL. Search (Enter) only puts the keyboard away. */
+function SearchHere() {
+  const [text, setText] = useQueryText(SEARCH_PARAM);
+  return (
+    <search className="site-search">
+      <form
+        action="/"
+        onSubmit={(event) => {
+        event.preventDefault();
+        event.currentTarget.querySelector('input')?.blur();
+      }}
+    >
+        {/* biome-ignore lint/a11y/noAutofocus: the home page is mainly this search */}
+        <input {...searchInput} autoFocus value={text} onChange={(event) => setText(event.target.value)} />
+      </form>
+    </search>
+  );
+}
 
 /** The header: the site's name, a search for a club or player, its sections, the page's Subscribe menu and a menu of
  *  everything else. */
@@ -21,22 +66,8 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
         <PageLink href="/" className="brand">
           USA Club Rugby Eligibility
         </PageLink>
-        {/* A plain form that opens the home page's search, which is why that page has none here. */}
-        {router.pathname !== '/' && (
-          <Form action="/" role="search" className="site-search">
-            <input
-              className="ec-input"
-              type="search"
-              name={SEARCH_PARAM}
-              aria-label="Find a club or player"
-              placeholder="Find a club or player"
-              autoComplete="off"
-              autoCorrect="off"
-              enterKeyHint="search"
-              required
-            />
-          </Form>
-        )}
+        {/* Keyed, so it starts afresh as it moves on to or off the home page. */}
+        {router.pathname === '/' ? <SearchHere key="here" /> : <SearchHome key="home" />}
         <div className="site-bar">
           {SECTIONS.map((section) => (
             <PageLink

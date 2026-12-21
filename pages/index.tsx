@@ -3,7 +3,7 @@ import { createPublishedClient, formatDateTime } from '@zmnatz/usa-club-rugby-da
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { PageLink } from '@/components/Crumbs';
-import { useQueryText } from '@/components/useQueryText';
+import { useQueryParam } from '@/components/useQueryText';
 import { clubPath, pageHref, SEARCH_PARAM, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
 import { published, type PublishedClub, type PublishedSeason } from '@/utils/published';
 
@@ -25,7 +25,8 @@ export const getStaticProps: GetStaticProps<HomeProps> = async () => {
 const { playerIndex } = createPublishedClient({ baseUrl: '/data' });
 
 export default function HomePage({ clubs, season, generatedAt, pastSeasons }: HomeProps) {
-  const [query, setQuery] = useQueryText(SEARCH_PARAM);
+  // Typed in the header's search, which on this page lists what it finds here.
+  const query = useQueryParam(SEARCH_PARAM);
   return (
     <>
       <PageMeta
@@ -38,10 +39,9 @@ export default function HomePage({ clubs, season, generatedAt, pastSeasons }: Ho
       </p>
       <ClubDirectory
         clubs={clubs}
-        autoFocus
         clubHref={(key) => pageHref(clubPath(key))}
+        searchBox={false}
         query={query}
-        onQueryChange={setQuery}
         loadPlayers={playerIndex}
       />
       <section id="about" className="section-gap">

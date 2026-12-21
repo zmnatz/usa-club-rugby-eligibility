@@ -63,6 +63,13 @@ describe('ClubDirectory', () => {
     renderDirectory();
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('leaves out its box for a host whose search is elsewhere, and filters by its query', () => {
+    renderDirectory({ searchBox: false, query: 'harbor' });
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/teams/harbor-city.html']);
+    expect(screen.getByText('1 of 2 clubs')).toBeDefined();
+  });
 });
 
 describe('the directory filter', () => {

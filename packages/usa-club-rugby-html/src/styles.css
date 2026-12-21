@@ -138,6 +138,8 @@ textarea.ec-input { font-family: ui-monospace, monospace; font-size: 0.8125rem; 
 .ec-clubs-note { font-size: 0.75rem; color: var(--ec-muted); }
 .ec-search { flex: 1 1 260px; max-width: 420px; }
 .ec-directory-search { margin-bottom: 16px; }
+/* The count, when the host's search is elsewhere. */
+.ec-directory-count { margin: 0 0 12px; }
 .ec-directory-title { margin: 24px 0 4px; font-size: 1rem; font-weight: 600; }
 /* A heading's short form, and what only a phone needs said. */
 .ec-narrow { display: none; }
@@ -613,6 +615,7 @@ details[open] > .ec-club-comps-summary::before { content: '▾'; }
     border-radius: var(--ec-radius) var(--ec-radius) 0 0;
     background: var(--ec-surface);
   }
+  .ec-directory-count { margin: 0; padding-block: 12px 4px; }
   .ec-search { max-width: none; }
   .ec-clubs a { min-height: 48px; padding: 6px 0; color: var(--ec-fg); }
   .ec-clubs .ec-crest { width: 28px; height: 28px; }

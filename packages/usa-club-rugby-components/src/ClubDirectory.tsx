@@ -18,6 +18,9 @@ export interface ClubDirectoryProps {
   /** Where each club links, when not the host's club route: a past season's pages. Used
    *  as given, in a plain anchor (see below), so give the URL the host serves. */
   clubHref?: (clubKey: string) => string;
+  /** Show the directory's own search box. Off for a host that has its search elsewhere,
+   *  e.g. in its header, and passes what is typed as `query`. On by default. */
+  searchBox?: boolean;
   /** What is typed in the search, for a host that keeps it, e.g. in the URL. Without it
    *  the directory keeps its own, starting empty. */
   query?: string;
@@ -82,7 +85,15 @@ function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePl
  *  can load the player index. The links are plain anchors,
  *  not the host's Link: a directory can list hundreds of clubs, and each Link adds to the
  *  work of hydrating the page, where an anchor adds almost none. */
-export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQueryChange, loadPlayers }: ClubDirectoryProps) {
+export function ClubDirectory({
+  clubs,
+  autoFocus = false,
+  clubHref,
+  searchBox = true,
+  query,
+  onQueryChange,
+  loadPlayers,
+}: ClubDirectoryProps) {
   const { routes } = useEligibilityLinks();
   const [own, setOwn] = useState('');
   const text = query ?? own;
@@ -100,7 +111,8 @@ export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQue
     <Card component="section">
       <CardContent>
         <Stack direction="row" spacing={2} useFlexGap sx={{ ...spreadRow, mb: 2 }}>
-          <TextField
+          {searchBox && (
+            <TextField
             size="small"
             type="search"
             label={loadPlayers ? 'Find a club or player' : 'Find a club'}
@@ -111,7 +123,8 @@ export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQue
             value={text}
             onChange={(event) => (onQueryChange ?? setOwn)(event.target.value)}
           />
-          <Typography variant="body2" color="text.secondary">
+          )}
+          <Typography variant="body2" color="text.secondary" aria-live="polite">
             {shown.length} of {sorted.length} clubs
           </Typography>
         </Stack>

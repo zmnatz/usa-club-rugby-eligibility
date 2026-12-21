@@ -30,13 +30,16 @@ describe('the site header', () => {
     expect(container.querySelectorAll('.site-menu')).toHaveLength(1);
   });
 
-  it('searches for a club or player on the home page, which has its own box', () => {
+  it('has a search for a club or player on every page, which lists its results on the home page', () => {
     const { container, rerender } = render(page('/club/albany/', 'Albany'));
-    const form = container.querySelector<HTMLFormElement>('.site-search');
-    expect(form?.getAttribute('action')).toBe('/');
-    expect(form?.querySelector('input')?.name).toBe('q');
+    const form = () => container.querySelector<HTMLFormElement>('.site-search form');
+    expect(form()?.getAttribute('action')).toBe('/');
+    expect(form()?.querySelector('input')?.name).toBe('q');
+    expect(form()?.querySelector('input')?.required).toBe(true);
     rerender(page('/', 'Home'));
-    expect(container.querySelector('.site-search')).toBeNull();
+    expect(container.querySelectorAll('.site-search')).toHaveLength(1);
+    expect(form()?.querySelector('input')?.name).toBe('q');
+    expect(document.activeElement).toBe(form()?.querySelector('input') ?? null);
   });
 
   it('marks the section the page is in', () => {

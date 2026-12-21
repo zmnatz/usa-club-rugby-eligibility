@@ -16,6 +16,9 @@ export interface ClubDirectoryProps {
   /** Where each club links, when not the host's club route: a past season's pages. Used
    *  as given, in a plain anchor (see below), so give the URL the host serves. */
   clubHref?: (clubKey: string) => string;
+  /** Show the directory's own search box. Off for a host that has its search elsewhere,
+   *  e.g. in its header, and passes what is typed as `query`. On by default. */
+  searchBox?: boolean;
   /** What is typed in the search, for a host that keeps it, e.g. in the URL. Without it
    *  the directory keeps its own, starting empty. */
   query?: string;
@@ -78,7 +81,15 @@ function PlayerResults({ index, query, clubs }: { index: ReturnType<typeof usePl
  *  can load the player index. The links are plain anchors, not the host's Link: a directory
  *  can list hundreds of clubs, and each Link adds to the work of hydrating the page, where
  *  an anchor adds almost none. */
-export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQueryChange, loadPlayers }: ClubDirectoryProps) {
+export function ClubDirectory({
+  clubs,
+  autoFocus = false,
+  clubHref,
+  searchBox = true,
+  query,
+  onQueryChange,
+  loadPlayers,
+}: ClubDirectoryProps) {
   const { routes } = useEligibilityLinks();
   const [own, setOwn] = useState('');
   const text = query ?? own;
@@ -90,26 +101,32 @@ export function ClubDirectory({ clubs, autoFocus = false, clubHref, query, onQue
 
   return (
     <section className="ec-card ec-directory">
-      <search className="ec-row ec-spread ec-directory-search">
-        <label className="ec-field ec-search">
-          {loadPlayers ? 'Find a club or player' : 'Find a club'}
-          <input
-            className="ec-input"
-            type="search"
-            placeholder={loadPlayers ? 'Club, team or player name' : 'Club or team name'}
-            autoComplete="off"
-            autoCorrect="off"
-            enterKeyHint="search"
-            // biome-ignore lint/a11y/noAutofocus: asked for by the page, which is mainly this list
-            autoFocus={autoFocus}
-            value={text}
-            onChange={(event) => (onQueryChange ?? setOwn)(event.target.value)}
-          />
-        </label>
-        <span className="ec-muted ec-small" aria-live="polite">
+      {searchBox ? (
+        <search className="ec-row ec-spread ec-directory-search">
+          <label className="ec-field ec-search">
+            {loadPlayers ? 'Find a club or player' : 'Find a club'}
+            <input
+              className="ec-input"
+              type="search"
+              placeholder={loadPlayers ? 'Club, team or player name' : 'Club or team name'}
+              autoComplete="off"
+              autoCorrect="off"
+              enterKeyHint="search"
+              // biome-ignore lint/a11y/noAutofocus: asked for by the page, which is mainly this list
+              autoFocus={autoFocus}
+              value={text}
+              onChange={(event) => (onQueryChange ?? setOwn)(event.target.value)}
+            />
+          </label>
+          <span className="ec-muted ec-small" aria-live="polite">
+            {shown.length} of {sorted.length} clubs
+          </span>
+        </search>
+      ) : (
+        <p className="ec-muted ec-small ec-directory-count" aria-live="polite">
           {shown.length} of {sorted.length} clubs
-        </span>
-      </search>
+        </p>
+      )}
       {searchesPlayers && shown.length > 0 && <h2 className="ec-directory-title">Clubs</h2>}
       <ul className="ec-clubs">
         {shown.map((club) => (
