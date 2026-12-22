@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { render, screen, within } from '@testing-library/react';
+import type { StatusFilters } from '@zmnatz/usa-club-rugby-data';
 import userEvent from '@testing-library/user-event';
 import { NAMES, renderClubReport, transfers } from './__fixtures__/report.tsx';
 import type { ProblemReport } from './links.tsx';
@@ -25,6 +26,14 @@ describe('the sides', () => {
     const nav = screen.getByRole('navigation', { name: 'Eligibility by division' });
     expect(within(nav).getByRole('link', { name: 'D3 side' }).getAttribute('href')).toBe('#side-1');
     expect(document.getElementById('side-1')).toBe(side('D3'));
+  });
+});
+
+describe('on a phone', () => {
+  it('keeps every side in the page, whichever one its host has open', async () => {
+    await renderClubReport({ props: { phoneSide: 'D3' } });
+    expect(side('D1')).toBeTruthy();
+    expect(side('D3')).toBeTruthy();
   });
 });
 
@@ -68,28 +77,44 @@ describe('filtering by status', () => {
     await renderClubReport();
     const filters = statusFilter('D3');
     expect(filters.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'All',
-      'Eligible',
-      'Warning',
-      'Ineligible',
+      'All 4',
+      'Eligible 1',
+      'Warning 2',
+      'Ineligible 1',
     ]);
-    expect(pressed(filters.getByRole('button', { name: 'All' }))).toBe(true);
+    expect(pressed(filters.getByRole('button', { name: /^All \d+$/ }))).toBe(true);
   });
 
   it('shows only the players a filter picks, with warning for on-track and cautioned players', async () => {
     await renderClubReport();
-    await user.click(statusFilter('D3').getByRole('button', { name: 'Ineligible' }));
+    await user.click(statusFilter('D3').getByRole('button', { name: /^Ineligible \d+$/ }));
     expect(shownInD3()).toEqual([NAMES.ineligible]);
-    await user.click(statusFilter('D3').getByRole('button', { name: 'Warning' }));
+    await user.click(statusFilter('D3').getByRole('button', { name: /^Warning \d+$/ }));
     expect(shownInD3().sort()).toEqual([NAMES.caution, NAMES.onTrack].sort());
-    await user.click(statusFilter('D3').getByRole('button', { name: 'Eligible' }));
+    await user.click(statusFilter('D3').getByRole('button', { name: /^Eligible \d+$/ }));
     expect(shownInD3()).toEqual([NAMES.eligible]);
+  });
+
+  it('counts the players each filter shows', async () => {
+    await renderClubReport();
+    const filters = statusFilter('D3');
+    for (const name of ['All 4', 'Eligible 1', 'Warning 2', 'Ineligible 1']) {
+      expect(filters.getByRole('button', { name })).toBeTruthy();
+    }
+  });
+
+  it('shows the filters its host keeps, and asks the host to change them', async () => {
+    const changes: StatusFilters[] = [];
+    await renderClubReport({ props: { statusFilters: { D3: 'ineligible' }, onStatusFiltersChange: (next) => changes.push(next) } });
+    expect(shownInD3()).toEqual([NAMES.ineligible]);
+    await user.click(statusFilter('D1').getByRole('button', { name: /^Eligible/ }));
+    expect(changes).toEqual([{ D3: 'ineligible', D1: 'eligible' }]);
   });
 
   it('keeps each side’s filter separate', async () => {
     await renderClubReport();
-    await user.click(statusFilter('D3').getByRole('button', { name: 'Ineligible' }));
-    expect(pressed(statusFilter('D1').getByRole('button', { name: 'All' }))).toBe(true);
+    await user.click(statusFilter('D3').getByRole('button', { name: /^Ineligible \d+$/ }));
+    expect(pressed(statusFilter('D1').getByRole('button', { name: /^All \d+$/ }))).toBe(true);
   });
 
   it('shows the side’s totals', async () => {

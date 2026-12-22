@@ -1,0 +1,170 @@
+// The site's service worker (ADR 029): pages and data come from the network when it answers,
+// and from the last copy kept on the device when it doesn't, so an installed site opens
+// offline. The night's data is fetched ahead: when the site is opened, and in the
+// background where the browser allows it (Periodic Background Sync, in Chromium), but only
+// for someone who has opened the site in the last two weeks.
+//
+// Plain JavaScript with no build step, served as it is from /sw.js. Netlify serves public
+// files with `max-age=0, must-revalidate`, and the page registers it with
+// `updateViaCache: 'none'`, so a change here reaches visitors on their next visit.
+
+const VERSION = 1;
+const PAGES = `pages-v${VERSION}`;
+const ASSETS = `assets-v${VERSION}`;
+/** When the site was last opened, kept apart from the pages so trimming them can't drop it. */
+const STATE = 'state';
+
+/** What is fetched ahead each night: the pages a visit starts from, and the files the
+ *  search and the lists read. About 400 KB compressed. */
+const NIGHTLY = [
+  '/',
+  '/competitions/',
+  '/season/',
+  '/data/index.json',
+  '/data/players.json',
+  '/data/competitions.json',
+];
+
+/** How many pages and files are kept; the oldest go first. */
+const MAX_PAGES = 300;
+const MAX_ASSETS = 400;
+
+/** How long the network has before a kept copy is shown instead. */
+const NETWORK_TIMEOUT_MS = 4000;
+
+const TAG = 'nightly-data';
+
+/** After this long without the site being opened, the background refresh stops, and stays
+ *  stopped until the site is opened again (the page registers it on each visit). */
+const IDLE_MS = 14 * 24 * 60 * 60 * 1000;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(refresh().catch(() => {}).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keep = new Set([PAGES, ASSETS, STATE]);
+      for (const name of await caches.keys()) if (!keep.has(name)) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === TAG) event.waitUntil(backgroundRefresh());
+});
+
+// The page sends this each time it is opened: a visit, and a refresh for browsers without
+// Periodic Background Sync.
+self.addEventListener('message', (event) => {
+  if (event.data === TAG) event.waitUntil(noteVisit().then(refresh));
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  // Other sites (crests, analytics) and the MCP server are left to the browser.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/mcp')) return;
+  // Next's built files have the build in their names and never change.
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+  event.respondWith(networkFirst(request));
+});
+
+/** The kept copy, or the network's, kept for next time. */
+async function cacheFirst(request) {
+  const cache = await caches.open(ASSETS);
+  const kept = await cache.match(request);
+  if (kept) return kept;
+  const response = await fetch(request);
+  if (response.ok) {
+    await cache.put(request, response.clone());
+    trim(ASSETS, MAX_ASSETS);
+  }
+  return response;
+}
+
+/** The network's answer, kept for when there is none; the kept copy when the network fails
+ *  or is slow. */
+async function networkFirst(request) {
+  const cache = await caches.open(PAGES);
+  const network = fetch(request).then(async (response) => {
+    // Not a redirect's answer: Safari won't take one back from a service worker.
+    if (response.ok && response.type === 'basic' && !response.redirected) {
+      await cache.put(request, response.clone());
+      trim(PAGES, MAX_PAGES);
+    }
+    return response;
+  });
+  // A page's query (a search, a tab) is read in the browser, so offline the page without it
+  // will do.
+  const kept =
+    (await cache.match(request, { ignoreVary: true })) ??
+    (request.mode === 'navigate' ? await cache.match(request, { ignoreVary: true, ignoreSearch: true }) : undefined);
+  if (!kept) return request.mode === 'navigate' ? network.catch(offlinePage) : network;
+  const slow = new Promise((resolve) => setTimeout(() => resolve(kept), NETWORK_TIMEOUT_MS));
+  return Promise.race([network.catch(() => kept), slow]);
+}
+
+/** A page that was never opened on this device, asked for offline. */
+function offlinePage() {
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline · USA Club Rugby Eligibility</title><meta name="color-scheme" content="light dark">
+<body style="font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 36rem; padding: 24px 16px">
+<h1 style="font-size: 1.5rem">You're offline</h1>
+<p>This page hasn't been opened on this device yet, so there's no copy of it here. The pages you have opened, and the club list and search, work offline.</p>
+<p><a href="/">All clubs</a></p></body></html>`;
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+/** A refresh the browser started on its own: none with Data Saver on, and none for someone
+ *  who hasn't opened the site lately, whose background refresh is switched off instead. */
+async function backgroundRefresh() {
+  if (self.navigator.connection?.saveData) return;
+  if (Date.now() - (await lastVisit()) > IDLE_MS) {
+    await self.registration.periodicSync?.unregister(TAG).catch(() => {});
+    return;
+  }
+  await refresh();
+}
+
+async function noteVisit() {
+  const cache = await caches.open(STATE);
+  await cache.put('/last-visit', new Response(String(Date.now())));
+}
+
+/** When the site was last opened, or 0 if never recorded. */
+async function lastVisit() {
+  const kept = await (await caches.open(STATE)).match('/last-visit');
+  return kept ? Number(await kept.text()) || 0 : 0;
+}
+
+/** Fetches the night's files when the published data has changed since they were kept. */
+async function refresh() {
+  const cache = await caches.open(PAGES);
+  const fresh = await fetch('/data/index.json', { cache: 'no-cache' });
+  if (!fresh.ok) return;
+  const kept = await cache.match('/data/index.json');
+  const generatedAt = async (response) => (await response.clone().json()).generatedAt;
+  if (kept && (await generatedAt(kept)) === (await generatedAt(fresh))) return;
+  await Promise.all(
+    NIGHTLY.filter((path) => path !== '/data/index.json').map(async (path) => {
+      const response = await fetch(path, { cache: 'no-cache' });
+      if (response.ok) await cache.put(path, response);
+    }),
+  );
+  // Last, so a refresh cut short is tried again next time.
+  await cache.put('/data/index.json', fresh);
+}
+
+/** Drops the oldest entries over the limit. A cache lists them in the order they were put. */
+async function trim(name, limit) {
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  for (const key of keys.slice(0, Math.max(0, keys.length - limit))) await cache.delete(key);
+}

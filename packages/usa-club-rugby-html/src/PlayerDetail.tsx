@@ -84,7 +84,7 @@ function TeamRounds({
         {unused > 0 && `, ${unused} didn't come on`}
       </h3>
       <div className="ec-table-wrap ec-table-outlined">
-        <table className="ec-table ec-table-stack">
+        <table className="ec-table ec-table-stack ec-table-rounds">
           <thead>
             <tr>
               <th>Round</th>
@@ -113,7 +113,7 @@ function TeamRounds({
                     </div>
                   )}
                 </td>
-                <td data-label="Counted" className="ec-center">{round.counted ? 'Yes' : 'No'}</td>
+                <td data-label="Counted" className={round.counted ? 'ec-center ec-counted' : 'ec-center'}>{round.counted ? 'Yes' : 'No'}</td>
                 <td data-label="Report">{reportLink(round.fixtureId, clubSlug)}</td>
               </tr>
             ))}
@@ -241,7 +241,7 @@ function SideVerdicts({ verdicts }: { verdicts: PlayerSideVerdict[] }) {
             </p>
           )}
           {verdict.pending.length > 0 && <p className="ec-muted ec-small" style={{ margin: 0 }}>{verdict.pending.join(' · ')}</p>}
-          <dl className="ec-facts">
+          <dl className="ec-facts ec-facts--verdict">
             <Fact label="Side" value={`${sideLabel} side`} />
             <Fact label="Played" value={verdict.played} />
             <Fact label="Substitute" value={verdict.substitute} />

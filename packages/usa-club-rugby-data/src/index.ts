@@ -38,6 +38,7 @@ export * from './rugbyXplorer.ts';
 export * from './rules.ts';
 export { type PossibleFixture, possibleFixtures, remainingMatches, scheduledMatches } from './schedule.ts';
 export * from './scoring.ts';
+export * from './search.ts';
 export * from './seasonSummary.ts';
 export * from './snapshot.ts';
 export * from './sort.ts';
