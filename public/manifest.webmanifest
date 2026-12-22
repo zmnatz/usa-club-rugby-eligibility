@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "USA Club Rugby Eligibility",
+  "short_name": "Eligibility",
+  "description": "NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafbfc",
+  "theme_color": "#1f4e8c",
+  "categories": ["sports"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Standings and results", "url": "/competitions/" },
+    { "name": "Past seasons", "url": "/season/" }
+  ]
+}

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Alert, Link as MuiLink, Stack, Typography } from '@mui/material';
+import { Alert, Card, CardContent, Link as MuiLink, Stack, Typography } from '@mui/material';
 import {
   clubSeason,
   formatDateTime,
@@ -7,6 +7,7 @@ import {
   type FeedFixture,
   type ParticipationSnapshot,
   type PublishedClub,
+  type StatusFilters,
 } from '@zmnatz/usa-club-rugby-data';
 import { EligibilityReportView } from './EligibilityReportView.tsx';
 import { ReportProblemNote } from './ReportProblemNote.tsx';
@@ -21,10 +22,23 @@ export interface ClubEligibilityReportProps {
   fixtures: FeedFixture[];
   /** The host's page for a player in this report's season, which each name links to. */
   playerHref?: (playerId: string) => string;
+  /** See `EligibilityReportViewProps`, which these are passed on to. */
+  statusFilters?: StatusFilters;
+  onStatusFiltersChange?: (filters: StatusFilters) => void;
+  phoneSide?: string;
 }
 
-/** One club's eligibility report from its saved Match Record. */
-export function ClubEligibilityReport({ club, saved, fixtures, playerHref }: ClubEligibilityReportProps) {
+/** One club's eligibility report from its saved Match Record: the verdicts, then how they
+ *  were worked out and where to report a problem, closed until asked for. */
+export function ClubEligibilityReport({
+  club,
+  saved,
+  fixtures,
+  playerHref,
+  statusFilters,
+  onStatusFiltersChange,
+  phoneSide,
+}: ClubEligibilityReportProps) {
   const { Link, routes } = useEligibilityLinks();
 
   const locked = saved.locked === true;
@@ -34,26 +48,6 @@ export function ClubEligibilityReport({ club, saved, fixtures, playerHref }: Clu
 
   return (
     <>
-      <Typography color="textSecondary" gutterBottom>
-        {locked
-          ? `Counted from the lineups and substitutions entered in Rugby Xplorer for every
-             senior club league and local playoff match, under the regulations of the
-             ${saved.season} season. The season is over, so each verdict is final: a player was
-             eligible or not. This is a guide: the Rugby Xplorer Match Participation Report is
-             the official count, and registration isn't checked.`
-          : `Counted from the lineups and substitutions entered in Rugby Xplorer for every
-             senior club league and local playoff match. Fixtures still to play before Super
-             Regionals count towards the two-match minimums, shown as on track (experimental).
-             A player one upper-side match from losing a side for the season is shown as caution
-             (experimental). Open a player's page to check their count round by round against the
-             Rugby Xplorer match reports. This is a guide: the Rugby Xplorer Match Participation
-             Report is the official count, and registration isn't checked.`}{' '}
-        <MuiLink component={Link} href={routes.methodology()}>
-          How this report is worked out
-        </MuiLink>
-      </Typography>
-      <ReportProblemNote season={saved.season} club={{ key: club.key, name: club.name }} locked={locked} />
-
       <Stack spacing={2} useFlexGap>
         <div>
           {saved.generatedAt && (
@@ -62,11 +56,10 @@ export function ClubEligibilityReport({ club, saved, fixtures, playerHref }: Clu
             </Typography>
           )}
           <Typography variant="body2" color="text.secondary">
-            {saved.season} season · {locked ? 'Locked Season' : 'Nightly data'}
+            {saved.season} season · {locked ? 'Locked Season' : 'Nightly data'}. A guide: the official count is Rugby
+            Xplorer&apos;s, and registration isn&apos;t checked.
           </Typography>
         </div>
-
-        {locked && <SeasonRules season={saved.season} />}
 
         {notes && notes.length > 0 && (
           <Alert severity="info">
@@ -101,8 +94,38 @@ export function ClubEligibilityReport({ club, saved, fixtures, playerHref }: Clu
           playerHref={playerHref}
           locked={locked}
           transfers={saved.transfers}
+          statusFilters={statusFilters}
+          onStatusFiltersChange={onStatusFiltersChange}
+          phoneSide={phoneSide}
         />
       </Stack>
+      <Card component="details" sx={{ mt: 2 }}>
+        <CardContent component="summary" sx={{ cursor: 'pointer' }}>
+          How this report is counted, and what to do if it looks wrong
+        </CardContent>
+        <CardContent>
+        <Typography color="textSecondary" gutterBottom>
+          {locked
+            ? `Counted from the lineups and substitutions entered in Rugby Xplorer for every
+               senior club league and local playoff match, under the regulations of the
+               ${saved.season} season. The season is over, so each verdict is final: a player was
+               eligible or not. This is a guide: the Rugby Xplorer Match Participation Report is
+               the official count, and registration isn't checked.`
+            : `Counted from the lineups and substitutions entered in Rugby Xplorer for every
+               senior club league and local playoff match. Fixtures still to play before Super
+               Regionals count towards the two-match minimums, shown as on track (experimental).
+               A player one upper-side match from losing a side for the season is shown as caution
+               (experimental). Open a player's page to check their count round by round against the
+               Rugby Xplorer match reports. This is a guide: the Rugby Xplorer Match Participation
+               Report is the official count, and registration isn't checked.`}{' '}
+          <MuiLink component={Link} href={routes.methodology()}>
+            How this report is worked out
+          </MuiLink>
+        </Typography>
+        <ReportProblemNote season={saved.season} club={{ key: club.key, name: club.name }} locked={locked} />
+          {locked && <SeasonRules season={saved.season} />}
+        </CardContent>
+      </Card>
     </>
   );
 }

@@ -8,9 +8,11 @@ import { PageLink } from "@/components/Crumbs";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { PrintUrl } from "@/components/PrintUrl";
 import { ReleaseNotesDialog, useReleaseNotes } from "@/components/ReleaseNotes";
-import { SubscribeMenu, type Subscription } from "@/components/SubscribeMenu";
+import { ServiceWorker } from "@/components/ServiceWorker";
+import { SiteHeader } from "@/components/SiteHeader";
+import type { Subscription } from "@/components/SubscribeMenu";
 import type { Release } from "@/utils/releaseNotes";
-import { ISSUES_URL, SUGGEST_FEATURE_URL, routes } from "@/utils/paths";
+import { routes } from "@/utils/paths";
 
 const DESCRIPTION =
   "NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record.";
@@ -30,7 +32,14 @@ export default function App({ Component, pageProps }: AppProps) {
     <EligibilityLinksProvider Link={PageLink} routes={routes}>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* The browser's own bars match the header, in each color scheme. */}
+        <meta name="theme-color" content="#1f4e8c" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1a1f26" media="(prefers-color-scheme: dark)" />
         <meta name="description" content={DESCRIPTION} />
+        {/* Installable on a phone's home screen (ADR 029). */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-title" content="Eligibility" />
+        <link key="apple-touch-icon" rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <title>USA Club Rugby Eligibility</title>
         {/* A club's or player's page replaces this with the crest, by the same key. */}
         <link
@@ -40,6 +49,7 @@ export default function App({ Component, pageProps }: AppProps) {
         />
       </Head>
       <GoogleAnalytics />
+      <ServiceWorker />
       <ReleaseNotesDialog
         release={notes.release}
         open={notes.open}
@@ -49,66 +59,7 @@ export default function App({ Component, pageProps }: AppProps) {
       />
       <div className="site">
         {clubReport && <SkipToFirstPlayer />}
-        <header className="site-header">
-          <nav aria-label="Site">
-            <PageLink href="/" className="brand">
-              USA Club Rugby Eligibility
-            </PageLink>
-            <div className="site-actions">
-              {subscribe && <SubscribeMenu key={`subscribe ${router.asPath}`} group="header-menu" {...subscribe} />}
-              {/* A <details>, so it opens with no script. Keyed on the URL, so it closes
-                  after a link in it moves the page on. Siblings' keys must differ, or React
-                  leaves old menus behind. */}
-              <details key={`menu ${router.asPath}`} name="header-menu" className="site-menu">
-                <summary>Menu</summary>
-                <ul>
-                  {/* On a phone there is this one menu, with the page's feeds in it. */}
-                  {subscribe && (
-                    <li className="site-menu-subscribe">
-                      <SubscribeMenu {...subscribe} />
-                    </li>
-                  )}
-                  <li>
-                    <PageLink href="/competitions">Standings and results</PageLink>
-                  </li>
-                  <li>
-                    <PageLink href="/unreported">Unreported games</PageLink>
-                  </li>
-                  <li>
-                    <PageLink href="/changes">Data changes</PageLink>
-                  </li>
-                  <li>
-                    <PageLink href="/assistants">Ask an AI assistant</PageLink>
-                  </li>
-                  <li>
-                    <PageLink href="/methodology">Methodology</PageLink>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.currentTarget.closest("details")?.removeAttribute("open");
-                        notes.show();
-                      }}
-                    >
-                      What’s new
-                    </button>
-                  </li>
-                  <li>
-                    <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
-                      Report a problem
-                    </a>
-                  </li>
-                  <li>
-                    <a href={SUGGEST_FEATURE_URL} target="_blank" rel="noopener noreferrer">
-                      Suggest a feature
-                    </a>
-                  </li>
-                </ul>
-              </details>
-            </div>
-          </nav>
-        </header>
+        <SiteHeader subscribe={subscribe} onShowNotes={notes.show} />
         <main className={narrow ? "narrow" : undefined}>
           <Component {...pageProps} />
         </main>

@@ -32,20 +32,26 @@ main p.small { color: var(--ec-muted); font-size: 0.875rem; margin-bottom: 16px;
 }
 .site-header a { color: inherit; }
 .site-header .brand { flex-grow: 1; font-size: 1.25rem; font-weight: 500; text-decoration: none; }
+.site-search { flex: 0 1 240px; }
+.site-search .ec-input { padding-block: 5px; }
+/* The sections, then the menus. */
+.site-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.site-section { text-decoration: none; opacity: 0.85; }
+.site-section:hover { text-decoration: underline; }
+.site-section[aria-current] { opacity: 1; font-weight: 600; }
 .site-header a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-/* The site's pages, in a menu at the header's end that opens over the page below it. */
-.site-menu { position: relative; }
-.site-menu > summary {
-  cursor: pointer;
+/* The site's pages, in a popover that opens over the page below the button. */
+.site-menu-button {
   padding: 4px 12px;
   border: 1px solid currentColor;
   border-radius: var(--ec-radius);
-  list-style: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
-.site-menu > summary::-webkit-details-marker { display: none; }
-.site-menu > summary::after { content: " ▾"; }
-.site-menu[open] > summary::after { content: " ▴"; }
-.site-menu > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.site-menu-button::after { content: " ▾"; }
+.site-menu-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* A page's feeds, in a second menu beside it: the package's Subscribe section, its panel
    opening from the header's end so it stays on the screen at phone width. */
 .site-header nav { position: relative; }
@@ -78,20 +84,25 @@ main p.small { color: var(--ec-muted); font-size: 0.875rem; margin-bottom: 16px;
   border-radius: var(--ec-radius);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
 }
+/* The two menus share a corner, so the feeds step aside while the site menu is open. */
+.site-actions:has(> .site-menu > :popover-open) > .subscribe-menu .ec-subscribe-panel { display: none; }
 .site-actions > .subscribe-menu .ec-subscribe-list { margin-top: 0; }
 .site-actions > .subscribe-menu .ec-subscribe a { color: var(--ec-primary); }
 .site-menu > ul {
   position: absolute;
-  right: 0;
-  z-index: 10;
+  inset: 52px max(16px, calc((100vw - 1200px) / 2 + 16px)) auto auto;
   min-width: 200px;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 8px 0;
   list-style: none;
   background: var(--ec-surface);
   border: 1px solid var(--ec-border);
   border-radius: var(--ec-radius);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+/* Placed by the button it belongs to, where the browser can (Safari 26, Chrome 129). */
+@supports (position-area: block-end) {
+  .site-menu > ul { inset: auto; margin-top: 8px; position-area: block-end span-inline-start; }
 }
 .site-menu a { display: block; padding: 8px 16px; color: var(--ec-fg); text-decoration: none; }
 .site-menu a:hover { background: var(--ec-hover); }
@@ -110,12 +121,26 @@ main.narrow { max-width: 900px; }
 .prose li { margin-bottom: 4px; }
 .prose table { border-collapse: collapse; margin-bottom: 16px; }
 .prose th, .prose td { padding: 6px 12px; border-bottom: 1px solid var(--ec-border); text-align: left; }
-.prose code { font-size: 0.9em; }
+.prose code { font-size: 0.9em; overflow-wrap: anywhere; }
+.prose pre { max-width: 100%; overflow-x: auto; }
 .prose details { margin: 0 0 12px; }
 .prose summary { cursor: pointer; font-weight: 500; }
 .prose details[open] > summary { margin-bottom: 8px; }
 .prose summary a { text-decoration: none; }
 .prose summary a:hover { text-decoration: underline; }
+
+.season-list { grid-template-columns: 1fr; max-width: 480px; padding: 4px 14px; }
+.season-list > li:last-child { border-bottom: 0; }
+.season-links { margin-bottom: 16px; }
+.ec-sidenav a[aria-current] { background: var(--ec-primary); border-color: var(--ec-primary); color: var(--ec-on-primary); }
+
+/* A club's page: its crest beside its name. Its tabs are a phone's (below); a wider screen
+   shows them all at once. */
+.club-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.club-head img { flex: none; object-fit: contain; }
+.club-head p.small { margin: 0; }
+.club-tabs, .player-season { display: none; }
+.club-results { margin-bottom: 16px; }
 
 .section-gap { margin-top: 32px; }
 .loading { display: inline-block; padding: 4px 0; color: var(--ec-muted); }
@@ -142,14 +167,8 @@ main.narrow { max-width: 900px; }
 .site-menu-subscribe summary strong { font-weight: inherit; }
 .site-menu-subscribe .ec-subscribe-panel { padding: 0 16px 12px; }
 .site-menu-subscribe .ec-subscribe a { display: inline; padding: 0; color: var(--ec-primary); }
-@media (max-width: 599px) {
-  .site-actions > .subscribe-menu { display: none; }
-  .site-menu-subscribe { display: list-item; }
-  .site-menu > ul:has(.site-menu-subscribe) { width: min(320px, calc(100vw - 32px)); max-height: 75vh; overflow-y: auto; }
-}
-
 @media print {
-  .site-header, .crumbs, .site-footer a { display: none !important; }
+  .site-header, .crumbs, .club-tabs, .site-footer a { display: none !important; }
   .site { min-height: 0; }
   main, main.narrow { max-width: none; padding: 0; }
   .site-footer { padding: 12px 0 0; color: #333; text-align: left; }
@@ -157,7 +176,7 @@ main.narrow { max-width: 900px; }
 }
 
 /* What's new: the latest release's notes, in a native <dialog> (modal, Escape closes it). */
-.site-menu button {
+.site-menu li > button {
   display: block;
   width: 100%;
   padding: 8px 16px;
@@ -168,8 +187,8 @@ main.narrow { max-width: 900px; }
   text-align: left;
   cursor: pointer;
 }
-.site-menu button:hover { background: var(--ec-hover); }
-.site-menu button:focus-visible { outline: 2px solid var(--ec-primary); outline-offset: -2px; }
+.site-menu li > button:hover { background: var(--ec-hover); }
+.site-menu li > button:focus-visible { outline: 2px solid var(--ec-primary); outline-offset: -2px; }
 .release-notes {
   box-sizing: border-box;
   width: min(560px, calc(100% - 32px));
@@ -188,3 +207,49 @@ main.narrow { max-width: 900px; }
 .release-notes ul { padding-left: 1.5rem; margin: 0 0 12px; }
 .release-notes-optout { display: block; margin: 12px 0; font-size: 0.875rem; }
 .release-notes-close { padding: 6px 16px; font: inherit; cursor: pointer; }
+
+/* A phone (ADR 028): the header's sections on a row of their own, and a club's page in tabs.
+   For screens only: print is the block above. */
+@media screen and (max-width: 599.98px) {
+  html { scroll-padding-top: 56px; -webkit-text-size-adjust: 100%; }
+  main { padding-block: 12px 24px; }
+  main p.lead { font-size: 0.9375rem; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  h2 { margin-top: 24px; font-size: 1.25rem; }
+  main h1 + p.small { margin-bottom: 12px; }
+
+  .site-header nav { padding-block: 10px 4px; gap: 0; }
+  .site-header .brand { font-size: 1.125rem; }
+  .site-search { flex: 1 0 100%; margin-top: 8px; }
+  .site-search .ec-input { padding-block: 8px; }
+  .site-bar { width: 100%; font-size: 0.9375rem; justify-content: space-between; gap: 0 8px; }
+  .site-section { padding-block: 10px; }
+  .site-actions { margin-left: 0; }
+  @supports not (position-area: block-end) { .site-menu > ul { top: 140px; } }
+
+  /* The one menu there is has the page's feeds in it. */
+  .site-actions > .subscribe-menu { display: none; }
+  .site-menu-subscribe { display: list-item; }
+  .site-menu > ul a, .site-menu li > button, .site-menu-subscribe summary { padding-block: 11px; }
+
+  .crumbs { margin-bottom: 8px; }
+
+  .wide-only, .phone-hidden { display: none; }
+  .player-season { display: block; }
+  /* A player in one season's record has no season to choose. */
+  .ec-tabs:has(> .ec-tab:only-child) { display: none; }
+
+  .club-tabs, .ec-tabs { position: sticky; top: 0; z-index: 4; margin: 0 -16px 12px; padding: 0 16px; background: var(--ec-bg); border-bottom: 1px solid var(--ec-border); }
+  .ec-tabs { max-width: none; }
+  .club-tabs { display: flex; }
+  .club-tabs .ec-tab { flex: 1 0 auto; text-align: center; }
+  .club-tabs .ec-tab[aria-current] { border-bottom-color: var(--ec-primary); color: var(--ec-primary); font-weight: 600; }
+  .club-results { margin: 0; }
+  /* The tab is their heading. Closed, the summary stays, or there'd be no opening it. */
+  .club-results details[open] > .ec-club-comps-summary { display: none; }
+  .club-results details[open] > .ec-club-comps-grid { margin-top: 0; }
+}
+/* In the dark the header sits back with the rest of the page, in the browser's own color. */
+@media screen and (max-width: 599.98px) and (prefers-color-scheme: dark) {
+  .site-header { background: var(--ec-surface); color: var(--ec-fg); border-bottom: 1px solid var(--ec-border); }
+}

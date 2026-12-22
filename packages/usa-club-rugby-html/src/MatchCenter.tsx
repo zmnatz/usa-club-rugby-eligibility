@@ -13,9 +13,9 @@ import {
   type MatchSheet,
   type MatchSheetPlayer,
   type MatchSide,
-  teamInitials,
 } from '@zmnatz/usa-club-rugby-data';
 import { type ReactNode, useState } from 'react';
+import { Crest } from './Crest.tsx';
 import { useEligibilityLinks } from './links.tsx';
 
 // One played match: the score, each side's team sheet and the match's events, from its
@@ -48,19 +48,6 @@ export interface MatchCenterProps {
   refreshedAt?: string;
 }
 
-function Crest({ name, crests, size = 'hero' }: { name: string; crests?: Record<string, string>; size?: 'hero' | 'small' }) {
-  const [failed, setFailed] = useState(false);
-  const src = crests?.[name];
-  const className = size === 'hero' ? 'ec-crest ec-crest--hero' : 'ec-crest';
-  return src && !failed ? (
-    <img className={className} src={src} alt="" onError={() => setFailed(true)} />
-  ) : (
-    <span className={`${className} ec-crest--initials`} aria-hidden="true">
-      {teamInitials(name)}
-    </span>
-  );
-}
-
 function ClubLink({ name, clubs, clubHref }: Pick<MatchCenterProps, 'clubs' | 'clubHref'> & { name: string }) {
   const { Link, routes } = useEligibilityLinks();
   const key = clubs[name];
@@ -76,7 +63,7 @@ function Scoreline({ fixture, clubs, clubHref, crests }: Pick<MatchCenterProps, 
     const outcome = winner === null ? '' : winner === which ? ' ec-hero-team--won' : ' ec-hero-team--lost';
     return (
       <div className={`ec-hero-team ec-hero-team--${which}${outcome}`}>
-        <Crest name={side.name} crests={crests} />
+        <Crest name={side.name} src={crests?.[side.name]} size="hero" />
         <span className="ec-hero-name">
           <ClubLink name={side.name} clubs={clubs} clubHref={clubHref} />
         </span>
@@ -166,7 +153,7 @@ function EventRow({ event, fixture, crests }: { event: MatchEvent; fixture: Feed
     <li className={`ec-event ec-event--${event.kind}${event.side ? ` ec-event--${event.side}` : ''}`}>
       {/* The team leads each event as its crest, named for a screen reader; an event with no team keeps the space. */}
       <span className="ec-event-crest" {...(team ? { role: 'img', 'aria-label': team, title: team } : {})}>
-        {team && <Crest name={team} crests={crests} size="small" />}
+        {team && <Crest name={team} src={crests?.[team]} />}
       </span>
       <span className="ec-event-minute">{event.minute ? `${event.minute}'` : ''}</span>
       <span className="ec-event-body">

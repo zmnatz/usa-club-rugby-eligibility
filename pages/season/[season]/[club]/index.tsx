@@ -1,5 +1,4 @@
 import type { GetStaticPaths, GetStaticProps } from 'next';
-import { ClubCompetitionSummary, ClubEligibilityReport } from '@zmnatz/usa-club-rugby-html';
 import {
   clubCompetitionEntries,
   clubFixtures,
@@ -10,9 +9,10 @@ import {
 } from '@zmnatz/usa-club-rugby-data';
 import { PageMeta } from '@/components/PageMeta';
 import { teamCrest } from '@/utils/crest';
+import { ClubReport } from '@/components/ClubReport';
 import { Crumbs } from '@/components/Crumbs';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
-import { matchPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
+import { playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
 import { lockedSeason, published } from '@/utils/published';
 
 interface SeasonClubPageProps {
@@ -70,26 +70,17 @@ export default function SeasonClubPage({ season, slug, club, saved, fixtures, co
           { label: club.name },
         ]}
       />
-      <h1>{club.name}</h1>
-      <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
-      <ClubCompetitionSummary
-        entries={competitions}
-        competitionHref={(id) => competitionPaths[id] ?? '#'}
-        clubHref={(clubKey) => seasonClubPath(slug, clubKey)}
-        matchHref={(fixtureId) => {
-          const entry = competitions.find((item) =>
-            [...item.recentResults, ...item.upcomingFixtures].some((f) => f.id === fixtureId),
-          );
-          const path = entry && competitionPaths[entry.competitionId];
-          return path ? matchPath(path, fixtureId) : '#';
-        }}
-      />
-      <ClubEligibilityReport
+      <ClubReport
         key={`${slug}/${club.key}`}
         club={club}
         saved={saved}
         fixtures={fixtures}
+        competitions={competitions}
+        competitionPaths={competitionPaths}
+        crest={crest}
+        path={seasonClubPath(slug, club.key)}
         playerHref={(playerId) => playerSeasonPath(playerId, slug)}
+        clubHref={(clubKey) => seasonClubPath(slug, clubKey)}
       />
     </>
   );

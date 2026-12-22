@@ -18,6 +18,9 @@ export const CAUTION_ADVICE =
  *  on track) and ineligible is red (ineligible or doubtful). */
 export type StatusFilter = 'all' | 'eligible' | 'warning' | 'ineligible';
 
+/** The filter on each of a report's sides, by side label. A side left out shows everyone. */
+export type StatusFilters = Record<string, StatusFilter>;
+
 /** A fixed column, or `other:<label>` for another side's participation. */
 export type SortKey =
   | 'name'

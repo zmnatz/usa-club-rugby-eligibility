@@ -1,5 +1,6 @@
 // Routes, relative to the site's base path (Next adds that).
 
+import type { StatusFilter, StatusFilters } from '@zmnatz/usa-club-rugby-data';
 import type { EligibilityRoutes, ProblemReport } from '@zmnatz/usa-club-rugby-html';
 
 /** A page's path as a plain anchor's href. Next adds the trailing slash its pages are served
@@ -108,9 +109,7 @@ export const matchPath = (competition: string, fixtureId: string): string =>
 export const MATCH_EVENTS_PARAM = 'events';
 export const MATCH_SIDE_PARAM = 'side';
 
-/** The query parameters of the competition pages: the competition directory's filter text,
- *  and a competition's open tab. Left out at their defaults. */
-export const COMPETITION_FILTER_PARAM = 'q';
+/** The query parameter of a competition's open tab. Left out at its default. */
 export const COMPETITION_TAB_PARAM = 'tab';
 
 /** The query parameters of a competition's Leaders tab: the tally it's ranked by, one
@@ -125,6 +124,39 @@ export const competitionTabHref = (competition: string, tab: string, defaultTab:
   tab === defaultTab
     ? pageHref(competition)
     : `${pageHref(competition)}?${new URLSearchParams({ [COMPETITION_TAB_PARAM]: tab })}`;
+
+/** The query parameters of a club's page: the tab open on a phone (a side's label in lower
+ *  case, or `results`) and the status each side's table is filtered to. Left out at their
+ *  defaults (the first side, everyone). */
+export const CLUB_TAB_PARAM = 'tab';
+export const CLUB_STATUS_PARAM = 'status';
+export const CLUB_RESULTS_TAB = 'results';
+
+const STATUSES: readonly StatusFilter[] = ['eligible', 'warning', 'ineligible'];
+
+/** The open tab: a side's label, or null for the results. Anything unknown is the first side. */
+export const readClubTab = (value: string | string[] | undefined, sides: string[]): string | null =>
+  value === CLUB_RESULTS_TAB ? null : (sides.find((label) => label.toLowerCase() === value) ?? sides[0] ?? null);
+
+/** `d1.eligible_d3.ineligible`, which needs no escaping, or undefined when no side is filtered. */
+export const writeStatusFilters = (filters: StatusFilters): string | undefined =>
+  Object.entries(filters)
+    .filter(([, status]) => status !== 'all')
+    .map(([label, status]) => `${label.toLowerCase()}.${status}`)
+    .join('_') || undefined;
+
+export const readStatusFilters = (value: string | string[] | undefined, sides: string[]): StatusFilters =>
+  Object.fromEntries(
+    (typeof value === 'string' ? value : '').split('_').flatMap((part): [string, StatusFilter][] => {
+      const [side, wanted] = part.split('.');
+      const label = sides.find((candidate) => candidate.toLowerCase() === side);
+      const status = STATUSES.find((candidate) => candidate === wanted);
+      return label && status ? [[label, status]] : [];
+    }),
+  );
+
+/** The query parameter of the home page's search for clubs and players. */
+export const SEARCH_PARAM = 'q';
 
 /** The site's code, and where people report a problem with it. */
 export const REPO_URL = 'https://github.com/zmnatz/usa-club-rugby-eligibility';

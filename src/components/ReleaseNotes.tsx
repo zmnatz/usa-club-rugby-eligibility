@@ -58,17 +58,13 @@ export function ReleaseNotesDialog({
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    if (open && !el.open) {
-      if (typeof el.showModal === 'function') el.showModal();
-      else el.setAttribute('open', '');
-    } else if (!open && el.open) {
-      if (typeof el.close === 'function') el.close();
-      else el.removeAttribute('open');
-    }
+    if (open && !el.open) el.showModal();
+    else if (!open && el.open) el.close();
   }, [open, release]);
   if (!release) return null;
     return (
-    // Escape and the Close button both end in the dialog closing, which reports it.
+    // Escape and the Close button (a dialog form, which the browser closes it with) both end
+    // in the dialog's close event, which reports it.
     <dialog ref={dialog} className="release-notes" aria-labelledby="release-notes-title" onClose={onClose}>
       <h2 id="release-notes-title">What’s new in {release.name}</h2>
       {release.date && <p className="release-notes-date">Released {release.date}</p>}
@@ -84,9 +80,11 @@ export function ReleaseNotesDialog({
         <input type="checkbox" checked={disabled} onChange={(e) => onDisabledChange(e.target.checked)} /> Don’t show this
         when there’s a new release
       </label>
-      <button type="button" className="release-notes-close" onClick={onClose}>
-        Close
-      </button>
+      <form method="dialog">
+        <button type="submit" className="release-notes-close">
+          Close
+        </button>
+      </form>
     </dialog>
   );
 }

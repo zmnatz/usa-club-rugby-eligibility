@@ -54,6 +54,9 @@ import { useEligibilityLinks } from './links.tsx';
 
 export interface CompetitionDirectoryProps {
   competitions: CompetitionSummary[];
+  /** Show the directory's own filter box. Off for a host whose search is elsewhere. On by
+   *  default. */
+  searchBox?: boolean;
   /** Text a competition's name must contain, for a host that keeps it, e.g. in the URL.
    *  Without it the directory keeps its own, starting empty. */
   filter?: string;
@@ -67,7 +70,13 @@ const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString(
 
 /** A season's competitions, filterable by name. The links are plain anchors, not the host's
  *  Link, as in the club directory: a season has a hundred or more. */
-export function CompetitionDirectory({ competitions, filter, onFilterChange, competitionHref }: CompetitionDirectoryProps) {
+export function CompetitionDirectory({
+  competitions,
+  searchBox = true,
+  filter,
+  onFilterChange,
+  competitionHref,
+}: CompetitionDirectoryProps) {
   const { routes } = useEligibilityLinks();
   const [own, setOwn] = useState('');
   const text = filter ?? own;
@@ -78,16 +87,18 @@ export function CompetitionDirectory({ competitions, filter, onFilterChange, com
     <Card component="section">
       <CardContent>
         <Stack direction="row" spacing={2} useFlexGap sx={{ ...spreadRow, mb: 2 }}>
-          <TextField
-            size="small"
-            type="search"
-            label="Find a competition"
-            sx={{ flex: '1 1 260px', maxWidth: 420 }}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { autoComplete: 'off' } }}
-            placeholder="Union, division or name"
-            value={text}
-            onChange={(event) => (onFilterChange ?? setOwn)(event.target.value)}
-          />
+          {searchBox && (
+            <TextField
+              size="small"
+              type="search"
+              label="Find a competition"
+              sx={{ flex: '1 1 260px', maxWidth: 420 }}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { autoComplete: 'off' } }}
+              placeholder="Union, division or name"
+              value={text}
+              onChange={(event) => (onFilterChange ?? setOwn)(event.target.value)}
+            />
+          )}
           <Typography variant="body2" color="text.secondary" aria-live="polite">
             {shown.length} of {count(competitions.length, 'competition')}
           </Typography>

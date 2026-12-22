@@ -19,6 +19,7 @@ import {
   type SortDirection,
   type SortKey,
   type StatusFilter,
+  type StatusFilters,
   sameNamePlayers,
   sharedNames,
   sortPlayers,
@@ -38,6 +39,10 @@ interface SideTableProps {
   locked: boolean;
   playerHref?: (playerId: string) => string;
   transfers: TransferRecords;
+  status: StatusFilter;
+  onStatusChange: (status: StatusFilter) => void;
+  /** Out of sight on a phone, where another side's tab is open. */
+  phoneHidden: boolean;
 }
 
 function PlayerCell({
@@ -55,7 +60,7 @@ function PlayerCell({
   return (
     <>
       {playerHref && !isNameWithheld(player.name) ? (
-        <Link className="ec-player" href={playerHref(player.playerId)}>
+        <Link className="ec-player ec-row-link" href={playerHref(player.playerId)}>
           {player.name}
         </Link>
       ) : (
@@ -117,14 +122,45 @@ const columnClass = (column: ReportColumn) =>
     .filter(Boolean)
     .join(' ') || undefined;
 
+/** A cell's class: its column's, and its place in a phone's row. */
+const cellClass = (column: ReportColumn, player: PlayerEligibility) => {
+  const place =
+    column.key === 'name'
+      ? 'ec-list-title'
+      : column.key === 'status'
+        ? 'ec-list-end'
+        : column.key === 'reasons'
+          ? [player.reasons, player.cautions, player.pending].every((list) => list.length === 0)
+            ? 'ec-list-extra'
+            : 'ec-list-note'
+          : '';
+  return [columnClass(column), place].filter(Boolean).join(' ') || undefined;
+};
+
+/** What a phone's row calls a count: the side it is for. */
+const cellLabel = (column: ReportColumn, side: string) =>
+  column.key === 'participation' ? `Matches: ${side}` : column.key.startsWith('other:') ? column.key.slice('other:'.length) : column.title;
+
 /** One side's players: a status filter, a column chooser that works with CSS alone, and
  *  a table sorted by a column's header. */
-function SideTable({ index, breakdown, source, locked, playerHref, transfers }: SideTableProps) {
+function SideTable({
+  index,
+  breakdown,
+  source,
+  locked,
+  playerHref,
+  transfers,
+  status: chosen,
+  onStatusChange,
+  phoneHidden,
+}: SideTableProps) {
   const side = breakdown.sides[index];
   const { summary } = side;
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({ key: 'name', direction: 'asc' });
-  const [status, setStatus] = useState<StatusFilter>('all');
+  // A Locked Season has no warnings to filter by.
+  const status = locked && chosen === 'warning' ? 'all' : chosen;
   const players = filterPlayers(sortPlayers(side.players, sort.key, sort.direction), status);
+  const count = (filter: StatusFilter) => filterPlayers(side.players, filter).length;
   const sortBy = (key: SortKey) =>
     setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
   const otherLabels = breakdown.sides.filter((entry) => entry.teamName !== side.teamName).map((entry) => entry.label);
@@ -139,7 +175,7 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
   ];
 
   return (
-    <section className="ec-card ec-side" id={`side-${index}`} aria-labelledby={`side-${index}-title`}>
+    <section className={`ec-card ec-side${phoneHidden ? ' ec-side--phone-hidden' : ''}`} id={`side-${index}`} aria-labelledby={`side-${index}-title`}>
       <div className="ec-toolbar">
         <h2 id={`side-${index}-title`}>{divisionLabel(side.label, side.teamName, summary)}</h2>
         <div className="ec-controls">
@@ -152,9 +188,9 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
                   name={`status-${index}`}
                   value={value}
                   checked={status === value}
-                  onChange={() => setStatus(value)}
+                  onChange={() => onStatusChange(value)}
                 />
-                {label}
+                {label} <span className="ec-count">{count(value)}</span>
               </label>
             ))}
           </fieldset>
@@ -163,6 +199,23 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
           >
             {`${summary.eligible} of ${summary.total} eligible${summary.onTrack > 0 ? `, ${summary.onTrack} on track` : ''}${summary.caution > 0 ? `, ${summary.caution} caution` : ''}`}
           </span>
+          {/* On a phone the rows have no headers to sort by. */}
+          <label className="ec-field ec-inline ec-sort">
+            Sort by
+            <select
+              className="ec-input"
+              value={sort.key}
+              onChange={(event) => setSort({ key: event.target.value as SortKey, direction: 'asc' })}
+            >
+              {columns
+                .filter((column) => !OPTIONAL_COLUMNS.includes(column.key) && column.key !== 'reasons')
+                .map((column) => (
+                  <option key={column.key} value={column.key}>
+                    {column.title}
+                  </option>
+                ))}
+            </select>
+          </label>
           <details className="ec-columns">
             <summary>Columns</summary>
             <div>
@@ -177,10 +230,17 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
           </details>
         </div>
       </div>
+      {side.players.length > 0 && (
+        <div className="ec-status-bar" aria-hidden="true">
+          {(['eligible', 'warning', 'ineligible'] as const).map((group) => (
+            <span key={group} className={`ec-status-bar--${group}`} style={{ flexGrow: count(group) }} />
+          ))}
+        </div>
+      )}
       <div className="ec-table-wrap">
-        {/* Sorted by its headers, so it stays a table on a narrow screen, the player's name
-            held at the left as the rest scrolls. */}
-        <table className="ec-table ec-table-sticky">
+        {/* A table with sortable headers, and on a phone a list: a row per player, their
+            name and status first, which opens their page (`ec-table-roster`). */}
+        <table className="ec-table ec-table-stack ec-table-list ec-table-roster">
           <thead>
             <tr>
               {columns.map((column) => (
@@ -205,7 +265,7 @@ function SideTable({ index, breakdown, source, locked, playerHref, transfers }: 
                 tabIndex={index === 0 && row === 0 ? -1 : undefined}
               >
                 {columns.map((column) => (
-                  <td key={column.key} className={columnClass(column)}>
+                  <td key={column.key} className={cellClass(column, player)} data-label={cellLabel(column, side.label)}>
                     {cellContent(player, column.key, {
                       source,
                       showCmsId: hasSharedName(player, shared),
@@ -251,6 +311,14 @@ export interface EligibilityReportViewProps {
   locked?: boolean;
   /** Players who also played for another club that season, marked Waiver Required. */
   transfers?: TransferRecords;
+  /** The status each side's table is filtered to, by side label, for a host that keeps
+   *  them, e.g. in the URL. A side left out shows everyone. Without them each table keeps
+   *  its own. */
+  statusFilters?: StatusFilters;
+  onStatusFiltersChange?: (filters: StatusFilters) => void;
+  /** On a phone's width, show only the side with this label, for a host with a tab per
+   *  side. Every side still shows on a wider screen and in print. */
+  phoneSide?: string;
   /** Extra controls beside Export Report. */
   actions?: ReactNode;
 }
@@ -268,8 +336,13 @@ export function EligibilityReportView({
   playerHref,
   locked = false,
   transfers = {},
+  statusFilters,
+  onStatusFiltersChange,
+  phoneSide,
   actions,
 }: EligibilityReportViewProps) {
+  const [ownFilters, setOwnFilters] = useState<StatusFilters>({});
+  const filters = statusFilters ?? ownFilters;
   const oneSide = club.sides.length === 1;
   const sameNames = source === 'record' ? sameNamePlayers(breakdown.sides) : [];
   const meta: ReportMeta = { title: club.name, source, season, gaps, recordsUpdated };
@@ -297,22 +370,24 @@ export function EligibilityReportView({
       )}
 
       {gaps.length > 0 && (
-        <div className="ec-alert ec-alert--warning">
-          These matches have gaps in the record, so some counts may be low. Check them
-          before relying on a verdict:
+        <details className="ec-alert ec-alert--warning">
+          <summary>
+            {gaps.length === 1 ? '1 match has a gap' : `${gaps.length} matches have gaps`} in the record: some counts may be
+            low. Check before relying on a verdict.
+          </summary>
           <ul>
             {gaps.map((gap) => (
               <li key={`${gap.fixtureId}-${gap.teamName}`}>{gapText(gap)}</li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
 
       {sameNames.length > 0 && (
-        <div className="ec-alert ec-alert--info">
-          These players share a name, so they are kept separate. If one person has two Rugby
-          Xplorer profiles, their matches stay split until the profiles are merged, and each count
-          may be low:
+        <details className="ec-alert ec-alert--info">
+          <summary>Some players share a name, so they are kept separate.</summary>
+          If one person has two Rugby Xplorer profiles, their matches stay split until the profiles
+          are merged, and each count may be low:
           <ul>
             {sameNames.map(({ name, ids }) => (
               <li key={name}>
@@ -320,7 +395,7 @@ export function EligibilityReportView({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
 
       {breakdown.ignoredTeamNames.length > 0 && (
@@ -331,13 +406,13 @@ export function EligibilityReportView({
       )}
 
       {breakdown.sides.some((entry) => entry.summary.caution > 0) && (
-        <div className="ec-alert ec-alert--warning">
-          Caution marks players one upper-side match from losing a side for the rest of the
-          season. {CAUTION_ADVICE}
-        </div>
+        <details className="ec-alert ec-alert--warning">
+          <summary>Caution marks players one upper-side match from losing a side for the rest of the season.</summary>
+          {CAUTION_ADVICE}
+        </details>
       )}
 
-      <div className="ec-row ec-spread">
+      <div className={`ec-row ec-spread ec-report-tools${phoneSide === undefined ? '' : ' ec-report-tools--tabbed'}`}>
         {oneSide ? (
           <span />
         ) : (
@@ -366,6 +441,9 @@ export function EligibilityReportView({
           locked={locked}
           playerHref={playerHref}
           transfers={transfers}
+          status={filters[entry.label] ?? 'all'}
+          onStatusChange={(status) => (onStatusFiltersChange ?? setOwnFilters)({ ...filters, [entry.label]: status })}
+          phoneHidden={phoneSide !== undefined && phoneSide !== entry.label}
         />
       ))}
     </div>

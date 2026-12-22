@@ -51,7 +51,7 @@ export default function ClubDetailedPage({ club, saved, fixtures, matchPaths, cr
       <h1>{club.name}: round by round</h1>
       <p className="small">
         {saved.season} season. Each player has a row for every division they appear in, and a badge for each round they
-        started (Played) or came on in (Subbed). <a href={pageHref(clubPath(club.key))}>Back to eligibility</a>
+        started (Played) or came on in (Subbed). <a className="wide-only" href={pageHref(clubPath(club.key))}>Back to eligibility</a>
       </p>
       <DetailedParticipation
         club={club}
