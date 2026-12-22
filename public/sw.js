@@ -1,7 +1,8 @@
 // The site's service worker (ADR 029): pages and data come from the network when it answers,
 // and from the last copy kept on the device when it doesn't, so an installed site opens
 // offline. The night's data is fetched ahead: when the site is opened, and in the
-// background where the browser allows it (Periodic Background Sync, in Chromium).
+// background where the browser allows it (Periodic Background Sync, in Chromium), but only
+// for someone who has opened the site in the last two weeks.
 //
 // Plain JavaScript with no build step, served as it is from /sw.js. Netlify serves public
 // files with `max-age=0, must-revalidate`, and the page registers it with
@@ -10,6 +11,8 @@
 const VERSION = 1;
 const PAGES = `pages-v${VERSION}`;
 const ASSETS = `assets-v${VERSION}`;
+/** When the site was last opened, kept apart from the pages so trimming them can't drop it. */
+const STATE = 'state';
 
 /** What is fetched ahead each night: the pages a visit starts from, and the files the
  *  search and the lists read. About 400 KB compressed. */
@@ -31,6 +34,10 @@ const NETWORK_TIMEOUT_MS = 4000;
 
 const TAG = 'nightly-data';
 
+/** After this long without the site being opened, the background refresh stops, and stays
+ *  stopped until the site is opened again (the page registers it on each visit). */
+const IDLE_MS = 14 * 24 * 60 * 60 * 1000;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(refresh().catch(() => {}).then(() => self.skipWaiting()));
 });
@@ -38,7 +45,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      const keep = new Set([PAGES, ASSETS]);
+      const keep = new Set([PAGES, ASSETS, STATE]);
       for (const name of await caches.keys()) if (!keep.has(name)) await caches.delete(name);
       await self.clients.claim();
     })(),
@@ -46,12 +53,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === TAG) event.waitUntil(refresh());
+  if (event.tag === TAG) event.waitUntil(backgroundRefresh());
 });
 
-// The page asks for a refresh when it opens, for browsers without Periodic Background Sync.
+// The page sends this each time it is opened: a visit, and a refresh for browsers without
+// Periodic Background Sync.
 self.addEventListener('message', (event) => {
-  if (event.data === TAG) event.waitUntil(refresh());
+  if (event.data === TAG) event.waitUntil(noteVisit().then(refresh));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -112,6 +120,28 @@ function offlinePage() {
 <p>This page hasn't been opened on this device yet, so there's no copy of it here. The pages you have opened, and the club list and search, work offline.</p>
 <p><a href="/">All clubs</a></p></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+/** A refresh the browser started on its own: none with Data Saver on, and none for someone
+ *  who hasn't opened the site lately, whose background refresh is switched off instead. */
+async function backgroundRefresh() {
+  if (self.navigator.connection?.saveData) return;
+  if (Date.now() - (await lastVisit()) > IDLE_MS) {
+    await self.registration.periodicSync?.unregister(TAG).catch(() => {});
+    return;
+  }
+  await refresh();
+}
+
+async function noteVisit() {
+  const cache = await caches.open(STATE);
+  await cache.put('/last-visit', new Response(String(Date.now())));
+}
+
+/** When the site was last opened, or 0 if never recorded. */
+async function lastVisit() {
+  const kept = await (await caches.open(STATE)).match('/last-visit');
+  return kept ? Number(await kept.text()) || 0 : 0;
 }
 
 /** Fetches the night's files when the published data has changed since they were kept. */
