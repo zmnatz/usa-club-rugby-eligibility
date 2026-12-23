@@ -61,7 +61,7 @@ self.addEventListener('periodicsync', (event) => {
 
 // The page sends TAG each time it is opened: a visit, and a refresh for browsers without
 // Periodic Background Sync. It comes with the visitor's favorite clubs, and they are sent
-// again whenever they change (ADR 030).
+// again whenever they change (ADR 029).
 self.addEventListener('message', (event) => {
   const { data } = event;
   if (data === TAG) event.waitUntil(noteVisit().then(refresh));

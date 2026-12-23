@@ -3,7 +3,7 @@ import { favoriteClubs } from '@/utils/favorites';
 import { useFavorites } from './useFavorites';
 
 /** The visitor's favorite clubs, first on the home page, in the club list's own style
- *  (ADR 030). Nothing until the page has loaded and read them, and nothing without any. */
+ *  (ADR 029). Nothing until the page has loaded and read them, and nothing without any. */
 export function FavoriteClubs({ clubs, clubHref }: { clubs: PublishedClub[]; clubHref: (key: string) => string }) {
   const [favorites] = useFavorites();
   const shown = favoriteClubs(favorites, clubs);

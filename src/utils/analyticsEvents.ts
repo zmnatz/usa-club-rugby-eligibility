@@ -43,7 +43,7 @@ export function classifyLink(href: string, origin: string): LinkEvent | null {
   return null;
 }
 
-/** A favorite added or taken out, on a club's page (ADR 030). */
+/** A favorite added or taken out, on a club's page (ADR 029). */
 export type FavoriteEvent = { name: "add_favorite" | "remove_favorite"; params: { club_key: string } };
 
 /** Sends an event when the Google tag is loaded, and nothing otherwise (no measurement ID,

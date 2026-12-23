@@ -1,4 +1,4 @@
-// A visitor's favorite clubs (ADR 030): a list of club keys kept on their device, in
+// A visitor's favorite clubs (ADR 029): a list of club keys kept on their device, in
 // localStorage, not in the URL. They are a preference, like the "What's new" opt-out, not
 // part of what a page shows: a shared link shows the same page to everyone.
 

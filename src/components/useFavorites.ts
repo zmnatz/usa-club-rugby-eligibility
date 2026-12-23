@@ -6,7 +6,7 @@ import { readStored, writeStored } from '@/utils/releaseNotes';
 /** Sent on this tab when its own change is written; other tabs get the browser's `storage`. */
 const CHANGED = 'favorites-changed';
 
-/** Tells the service worker, which keeps the favorites' pages for offline (ADR 030). */
+/** Tells the service worker, which keeps the favorites' pages for offline (ADR 029). */
 export const FAVORITES_MESSAGE = 'favorites';
 
 function subscribe(onChange: () => void) {
