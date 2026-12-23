@@ -12,6 +12,13 @@ export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS ?? "";
 
 type Gtag = (command: "event", name: string, params: object) => void;
 
+// The installed site (ADR 029), in the tag's own script so they follow its `config`: each
+// time it is opened from the home screen, in its own window (Safari's `navigator.standalone`
+// on an iPhone), and when Chromium reports it installed. Safari reports no install, so on an
+// iPhone the first is the only sign of one.
+export const INSTALLED_APP_EVENTS = `if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) gtag('event', 'open_installed_app', {});
+addEventListener('appinstalled', function () { gtag('event', 'install_app', {}); });`;
+
 // One click listener for the whole page sends an event for a Subscribe link, a report-an-issue
 // link and a link to Rugby Xplorer, recognized by address (`classifyLink`), so the component
 // packages carry no analytics. It sits in the capture phase, so a link that navigates away is
@@ -52,7 +59,8 @@ export function GoogleAnalytics({ id = GA_MEASUREMENT_ID }: { id?: string }) {
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', ${JSON.stringify(id)});
-window.gtag = gtag;`}
+window.gtag = gtag;
+${INSTALLED_APP_EVENTS}`}
       </Script>
       <LinkTracking />
     </>

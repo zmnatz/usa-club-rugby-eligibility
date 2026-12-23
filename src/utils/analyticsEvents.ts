@@ -1,8 +1,10 @@
 import { ISSUES_URL } from "./paths";
 
-// The Google Analytics events the site sends for three kinds of link, from the clicked
-// anchor's address alone, so the component packages need no analytics code (ADR 021).
+// Every Google Analytics event the site sends (ADR 021): `AnalyticsEvent` below is the list.
+// A link's event is named from the clicked anchor's address alone, so the component packages
+// need no analytics code; anything else is sent with `sendEvent`.
 
+/** A link followed: a feed or calendar, Rugby Xplorer, or a report of a problem. */
 export type LinkEvent =
   | { name: "subscribe"; params: { method: "rss" | "calendar_file" | "add_to_calendar" } }
   | { name: "report_issue"; params: { kind: "rules-engine" | "archive-correction" | "match-record" | "general" } }
@@ -40,4 +42,24 @@ export function classifyLink(href: string, origin: string): LinkEvent | null {
     return { name: "report_issue", params: { kind } };
   }
   return null;
+}
+
+/** A favorite club or player added or taken out (ADR 029): its key, or a player's id. */
+export type FavoriteEvent = {
+  name: "add_favorite" | "remove_favorite";
+  params: { favorite_type: "club" | "player"; favorite_key: string };
+};
+
+/** Sent by the tag's own script in `GoogleAnalytics.tsx` (`INSTALLED_APP_EVENTS`): the site
+ *  opened from a home screen, in its own window, and Chromium reporting it installed (ADR 029). */
+export type InstalledAppEvent = { name: "open_installed_app" | "install_app"; params: Record<string, never> };
+
+/** Every event the site sends, with its parameters. Each also carries `page_path`. */
+export type AnalyticsEvent = LinkEvent | FavoriteEvent | InstalledAppEvent;
+
+/** Sends an event when the Google tag is loaded, and nothing otherwise (no measurement ID,
+ *  blocked, not loaded yet). */
+export function sendEvent({ name, params }: AnalyticsEvent): void {
+  const gtag = (window as unknown as { gtag?: (command: "event", name: string, params: object) => void }).gtag;
+  gtag?.("event", name, { ...params, page_path: window.location.pathname });
 }

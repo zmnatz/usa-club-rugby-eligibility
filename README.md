@@ -27,7 +27,7 @@ const players = await createPublishedClient().players('rocky-gorge');
 
 A native Android app over the same data, in [`packages/usa-club-rugby-android`](packages/usa-club-rugby-android/README.md), is in alpha testing. It isn't on Google Play yet, but you can install it directly:
 
-1. On your Android phone, download **[club-rugby-debug.apk](https://github.com/zmnatz/usa-club-rugby-eligibility/releases/download/android-latest/club-rugby-debug.apk)**. It's the latest build from `develop`, rebuilt on every Android change, and needs no GitHub login.
+1. On your Android phone, open the **[latest Android alpha release](https://github.com/zmnatz/usa-club-rugby-eligibility/releases?q=android&expanded=true)** and download `club-rugby-debug.apk` from it. It's the latest build from `develop`, rebuilt on every Android change, and needs no GitHub login.
 2. Open the downloaded file. When Android asks, allow "Install unknown apps" for your browser (or Files app).
 
 It's a debug build, signed with the debug key committed in `packages/usa-club-rugby-android/app/debug.keystore`, so a later build installs over it and keeps its data. A build of an unmerged pull request is an artifact on that pull request's **Android** workflow run in the Actions tab (GitHub login required).

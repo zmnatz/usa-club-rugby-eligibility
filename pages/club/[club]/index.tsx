@@ -117,6 +117,7 @@ export default function ClubPage({ club, saved, fixtures, competitions, competit
         path={clubPath(club.key)}
         playerHref={playerPath}
         detailedPath={clubDetailedPath(club.key)}
+        favorite
       />
     </>
   );

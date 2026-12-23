@@ -1,6 +1,7 @@
 import { PlayerDetailBody, Tabs, WaiverChip } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { Crumbs, PageLink } from '@/components/Crumbs';
+import { FavoriteButton } from '@/components/FavoriteButton';
 import { clubPath, playerPath, playerSeasonPath, seasonClubPath, seasonPath, seasonsPath } from '@/utils/paths';
 import type { PlayerPageProps, PlayerSeasonEntry, PlayerSeasonTab } from '@/utils/playerPage';
 
@@ -71,8 +72,13 @@ export function PlayerPage({ id, name, tabs, shown, crest }: PlayerPageProps) {
           { label: name },
         ]}
       />
-      <h1>{name}</h1>
-      <p className="small player-season">{season} season</p>
+      <div className="club-head">
+        <div>
+          <h1>{name}</h1>
+          <p className="small player-season">{season} season</p>
+        </div>
+        <FavoriteButton player={{ id, name, clubs: [...new Set(clubs.map((entry) => entry.clubKey))] }} />
+      </div>
       <Tabs
         label="Season"
         selected={tabKey(shown)}
