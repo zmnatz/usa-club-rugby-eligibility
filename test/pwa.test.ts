@@ -54,4 +54,11 @@ describe('the service worker', () => {
     expect(worker).toContain('url.origin !== self.location.origin');
     expect(worker).toContain("url.pathname.startsWith('/mcp')");
   });
+
+  it('keeps the pages of favorite clubs and players, checking each key', () => {
+    expect(worker).toContain('`/club/${key}/`');
+    expect(worker).toContain('`/player/${id}/`');
+    expect(worker).toContain('/^[a-z0-9-]+$/');
+    expect(worker).toContain('/^[A-Za-z0-9_-]+$/');
+  });
 });

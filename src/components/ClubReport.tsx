@@ -79,7 +79,7 @@ export function ClubReport({
           <h1>{club.name}</h1>
           <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
         </div>
-        {favorite && <FavoriteButton clubKey={club.key} />}
+        {favorite && <FavoriteButton club={club.key} />}
       </div>
       {detailedPath && (
         <p className="wide-only">

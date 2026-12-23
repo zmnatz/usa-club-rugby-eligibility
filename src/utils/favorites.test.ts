@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { favoriteClubs, MAX_FAVORITES, parseFavorites, toggleFavorite } from './favorites';
+import {
+  favoriteClubs,
+  MAX_FAVORITES,
+  parseFavoritePlayers,
+  parseFavorites,
+  toggleFavorite,
+  toggleFavoritePlayer,
+} from './favorites';
 
 describe('favorite clubs', () => {
   it('reads the stored list, and nothing from anything else', () => {
@@ -21,5 +28,16 @@ describe('favorite clubs', () => {
   it('lists the favorites that are clubs this season, in the order they were added', () => {
     const clubs = [{ key: 'albany' }, { key: 'boise' }, { key: 'cape-fear' }];
     expect(favoriteClubs(['cape-fear', 'gone', 'albany'], clubs).map((club) => club.key)).toEqual(['cape-fear', 'albany']);
+  });
+
+  it('keeps players with their names, and drops anything without an id and a name', () => {
+    expect(parseFavoritePlayers('[{"id":"p1","name":"Ann Lee"},{"id":"p1","name":"again"},{"id":"p2"},"x",null]')).toEqual([
+      { id: 'p1', name: 'Ann Lee' },
+    ]);
+    expect(parseFavoritePlayers('{"id":"p1"}')).toEqual([]);
+    const ann = { id: 'p1', name: 'Ann Lee' };
+    const bo = { id: 'p2', name: 'Bo Ray' };
+    expect(toggleFavoritePlayer([bo], ann)).toEqual([ann, bo]);
+    expect(toggleFavoritePlayer([ann, bo], ann)).toEqual([bo]);
   });
 });

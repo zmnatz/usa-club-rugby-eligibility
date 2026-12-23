@@ -3,10 +3,10 @@ import { type CompetitionSummary, createPublishedClient, formatDateTime } from '
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { PageLink } from '@/components/Crumbs';
-import { FavoriteClubs } from '@/components/FavoriteClubs';
+import { Favorites } from '@/components/Favorites';
 import { useQueryParam } from '@/components/useQueryText';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
-import { clubPath, pageHref, SEARCH_PARAM, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
+import { clubPath, pageHref, playerPath, SEARCH_PARAM, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
 import { published, type PublishedClub, type PublishedSeason } from '@/utils/published';
 
 interface HomeProps {
@@ -56,7 +56,13 @@ export default function HomePage({ clubs, season, generatedAt, pastSeasons, comp
         {season} season · updated {formatDateTime(generatedAt)} · <a href="#about">About this list</a>
       </p>
       {/* While a search is typed, its results come first instead. */}
-      {!query && <FavoriteClubs clubs={clubs} clubHref={(key) => pageHref(clubPath(key))} />}
+      {!query && (
+        <Favorites
+          clubs={clubs}
+          clubHref={(key) => pageHref(clubPath(key))}
+          playerHref={(id) => pageHref(playerPath(id))}
+        />
+      )}
       <ClubDirectory
         clubs={clubs}
         clubHref={(key) => pageHref(clubPath(key))}

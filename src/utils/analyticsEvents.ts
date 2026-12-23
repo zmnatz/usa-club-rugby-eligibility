@@ -44,8 +44,11 @@ export function classifyLink(href: string, origin: string): LinkEvent | null {
   return null;
 }
 
-/** A favorite added or taken out, on a club's page (ADR 029). */
-export type FavoriteEvent = { name: "add_favorite" | "remove_favorite"; params: { club_key: string } };
+/** A favorite club or player added or taken out (ADR 029): its key, or a player's id. */
+export type FavoriteEvent = {
+  name: "add_favorite" | "remove_favorite";
+  params: { favorite_type: "club" | "player"; favorite_key: string };
+};
 
 /** Sent by the tag's own script in `GoogleAnalytics.tsx` (`INSTALLED_APP_EVENTS`): the site
  *  opened from a home screen, in its own window, and Chromium reporting it installed (ADR 029). */
