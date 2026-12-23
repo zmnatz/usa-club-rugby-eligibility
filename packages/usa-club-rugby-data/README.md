@@ -42,6 +42,34 @@ A player record carries `participation` (Match Participation: matches started pl
 
 Everything the client does is also a pure function: `clubSeason(snapshot, fixtures, club, { rules, now })` (verdicts, gaps and the club's fixtures under one set of rules; `now` is the only non-deterministic input, and a Locked Season ignores it), `computeBreakdown`, `parseTeamSide`, `possibleFixtures` and so on. The same inputs always give the same verdicts. Pass your own `EligibilityRules` to apply a different season's thresholds; `DEFAULT_RULES` are the 2026-27 Senior Club Regulations (§3.4.2, §3.5).
 
+`playerHistory(id)` is every recorded game of a player in every competition and season, not only Qualifying Matches. It reads the published index of which competitions they're in, then only those.
+
+## Build a club's website
+
+`@zmnatz/usa-club-rugby-data/club` gives one club's own site what its pages need. `club` is the key in the club's path on the eligibility site.
+
+```ts
+import { createClubSite } from '@zmnatz/usa-club-rugby-data/club';
+
+const site = createClubSite({ club: 'nova' }); // once, in a module the pages share
+
+const { seasons, defaultSeason } = await site.standings(); // games, tables and crests of the competitions it plays in
+const leaders = await site.leaders(defaultSeason);         // their scoring leaders, by competition id
+const games = await site.fixtures();                       // the club's own games, every season
+const ids = await site.playerIds();                        // everyone on its team sheets, to build their pages
+const history = await site.player(ids[0]);                 // any player's games and scores, with any club
+```
+
+Call it on a server or in a build: the files are large, and the published site doesn't let another site's pages read them. What it reads is shared and kept for 10 minutes (`maxAgeMs`), and each file is given 15 seconds (`timeoutMs`). When a read fails the call rejects, so keep the last page you made. Games a person only coached aren't in their history, since team sheets are published without coaches' ids.
+
+The published data is a night old. To follow a game as it is played, read it from the CMS in the browser:
+
+```ts
+import { fetchLiveMatch } from '@zmnatz/usa-club-rugby-data/club';
+
+const match = await fetchLiveMatch(fixture); // { fixture, detail }, or null; fixture.isLive while it's on
+```
+
 ## Types for all of the data
 
 Every file the pipeline reads or writes has a named type, and `@zmnatz/usa-club-rugby-data/types` exports them with no runtime code:
@@ -61,6 +89,7 @@ import type { PublishedClubFile, PublishedFixturesFile, PublishedIndexFile } fro
 | `competitions.json` | `PublishedCompetitionsFile` (`CompetitionSeason[]`) |
 | `competitions/<id>.json` | `PublishedCompetitionFile` (`CompLadder`, `FeedFixture[]`, `CompetitionLeaders`) |
 | `competitions/<id>.matches.json` | `PublishedCompetitionMatchesFile` (`MatchDetail` by fixture id) |
+| `player-competitions/<shard>.json` | `PublishedPlayerCompetitionsFile` |
 | `archive/manifest.json` | `ArchiveManifest` |
 | `archive/fixtures/<season>.json` | `ArchiveFixturesFile` |
 | `archive/matches/<season>.json` | `ArchiveMatchesFile` (the raw CMS record, `MatchCentreData`) |
