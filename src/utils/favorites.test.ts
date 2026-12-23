@@ -30,13 +30,14 @@ describe('favorite clubs', () => {
     expect(favoriteClubs(['cape-fear', 'gone', 'albany'], clubs).map((club) => club.key)).toEqual(['cape-fear', 'albany']);
   });
 
-  it('keeps players with their names, and drops anything without an id and a name', () => {
-    expect(parseFavoritePlayers('[{"id":"p1","name":"Ann Lee"},{"id":"p1","name":"again"},{"id":"p2"},"x",null]')).toEqual([
-      { id: 'p1', name: 'Ann Lee' },
-    ]);
+  it('keeps players with their names and clubs, and drops anything without an id and a name', () => {
+    expect(
+      parseFavoritePlayers('[{"id":"p1","name":"Ann Lee","clubs":["albany",3]},{"id":"p1","name":"again"},{"id":"p2"},"x",null]'),
+    ).toEqual([{ id: 'p1', name: 'Ann Lee', clubs: ['albany'] }]);
+    expect(parseFavoritePlayers('[{"id":"p3","name":"Cy Doe"}]')).toEqual([{ id: 'p3', name: 'Cy Doe', clubs: [] }]);
     expect(parseFavoritePlayers('{"id":"p1"}')).toEqual([]);
-    const ann = { id: 'p1', name: 'Ann Lee' };
-    const bo = { id: 'p2', name: 'Bo Ray' };
+    const ann = { id: 'p1', name: 'Ann Lee', clubs: ['albany'] };
+    const bo = { id: 'p2', name: 'Bo Ray', clubs: ['boise'] };
     expect(toggleFavoritePlayer([bo], ann)).toEqual([ann, bo]);
     expect(toggleFavoritePlayer([ann, bo], ann)).toEqual([bo]);
   });

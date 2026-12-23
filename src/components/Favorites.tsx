@@ -16,6 +16,7 @@ export function Favorites({
   const [favoriteKeys] = useFavorites();
   const [players] = useFavoritePlayers();
   const shown = favoriteClubs(favoriteKeys, clubs);
+  const names = new Map(clubs.map((club) => [club.key, club.name]));
   if (shown.length === 0 && players.length === 0) return null;
   return (
     <section className="ec-card ec-directory favorite-clubs" aria-labelledby="favorites-title">
@@ -47,6 +48,10 @@ export function Favorites({
             <li key={player.id}>
               <a href={playerHref(player.id)}>
                 <span className="ec-clubs-name">{player.name}</span>
+                {/* Their clubs this season, by name; one that isn't listed this season is left out. */}
+                <span className="ec-clubs-note">
+                  {player.clubs.flatMap((key) => names.get(key) ?? []).join(', ')}
+                </span>
               </a>
             </li>
           ))}

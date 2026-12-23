@@ -13,11 +13,12 @@ export const FAVORITE_PLAYERS_KEY = 'favorite-players';
  *  stay small. */
 export const MAX_FAVORITES = 20;
 
-/** A favorite player. The name is kept with the id, so the home page can list them without
- *  loading the player index. */
+/** A favorite player. The name and the keys of their clubs are kept with the id, so the home
+ *  page can list them, with their clubs, without loading the player index. */
 export interface FavoritePlayer {
   id: string;
   name: string;
+  clubs: string[];
 }
 
 function parseList(stored: string | null): unknown[] {
@@ -41,10 +42,11 @@ export function parseFavoritePlayers(stored: string | null): FavoritePlayer[] {
   const seen = new Set<string>();
   const players: FavoritePlayer[] = [];
   for (const item of parseList(stored)) {
-    const { id, name } = (item ?? {}) as Partial<FavoritePlayer>;
+    const { id, name, clubs } = (item ?? {}) as Partial<FavoritePlayer>;
     if (typeof id !== 'string' || typeof name !== 'string' || !id || !name || seen.has(id)) continue;
     seen.add(id);
-    players.push({ id, name });
+    const keys = Array.isArray(clubs) ? clubs.filter((key): key is string => typeof key === 'string' && key.length > 0) : [];
+    players.push({ id, name, clubs: keys });
   }
   return players.slice(0, MAX_FAVORITES);
 }

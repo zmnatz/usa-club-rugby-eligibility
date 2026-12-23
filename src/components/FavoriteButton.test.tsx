@@ -65,17 +65,17 @@ describe('favorites', () => {
       events.push([name, params.favorite_type, params.favorite_key]);
     render(
       <>
-        <FavoriteButton player={{ id: 'p1', name: 'Ann Lee' }} />
+        <FavoriteButton player={{ id: 'p1', name: 'Ann Lee', clubs: ['boise', 'gone'] }} />
         <Favorites clubs={clubs} clubHref={(key) => `/club/${key}/`} playerHref={(id) => `/player/${id}/`} />
       </>,
     );
     const button = screen.getByRole('button', { name: 'Favorite' });
     fireEvent.click(button);
-    expect(window.localStorage.getItem(FAVORITE_PLAYERS_KEY)).toBe('[{"id":"p1","name":"Ann Lee"}]');
+    expect(window.localStorage.getItem(FAVORITE_PLAYERS_KEY)).toBe('[{"id":"p1","name":"Ann Lee","clubs":["boise","gone"]}]');
     expect(window.localStorage.getItem(FAVORITES_KEY)).toBeNull();
     const list = screen.getByRole('list', { name: 'Favorite players' });
     expect([...list.querySelectorAll('a')].map((link) => [link.getAttribute('href'), link.textContent])).toEqual([
-      ['/player/p1/', 'Ann Lee'],
+      ['/player/p1/', 'Ann LeeBoise'],
     ]);
     fireEvent.click(button);
     expect(screen.queryByRole('region', { name: 'Favorites' })).toBeNull();

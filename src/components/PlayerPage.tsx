@@ -77,7 +77,7 @@ export function PlayerPage({ id, name, tabs, shown, crest }: PlayerPageProps) {
           <h1>{name}</h1>
           <p className="small player-season">{season} season</p>
         </div>
-        <FavoriteButton player={{ id, name }} />
+        <FavoriteButton player={{ id, name, clubs: [...new Set(clubs.map((entry) => entry.clubKey))] }} />
       </div>
       <Tabs
         label="Season"
