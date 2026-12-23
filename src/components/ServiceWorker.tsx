@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { storedFavorites } from '@/utils/favorites';
 
 /** The tag the service worker refreshes the night's data under (see `public/sw.js`). */
 const TAG = 'nightly-data';
@@ -19,8 +20,9 @@ export function ServiceWorker() {
     (async () => {
       const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
       const ready = await navigator.serviceWorker.ready;
-      // Fetch the night's data now if it changed; the worker does nothing when it hasn't.
-      ready.active?.postMessage(TAG);
+      // A visit: fetch the night's data now if it changed (the worker does nothing when it
+      // hasn't), with the favorite clubs and players whose pages it keeps for offline (ADR 029).
+      ready.active?.postMessage({ type: TAG, ...storedFavorites() });
       // Where the browser can (Chromium, for an installed site), keep it fresh in the background too.
       const periodicSync = (registration as ServiceWorkerRegistration & { periodicSync?: PeriodicSync }).periodicSync;
       if (!periodicSync) return;

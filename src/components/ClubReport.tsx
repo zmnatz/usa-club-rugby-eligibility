@@ -12,6 +12,7 @@ import {
   writeStatusFilters,
 } from '@/utils/paths';
 import { PageLink } from './Crumbs';
+import { FavoriteButton } from './FavoriteButton';
 
 export interface ClubReportProps {
   club: PublishedClub;
@@ -28,6 +29,8 @@ export interface ClubReportProps {
   clubHref?: (clubKey: string) => string;
   /** The club's players round by round, where there is a page of them. */
   detailedPath?: string;
+  /** Offer to add the club to the visitor's favorites: this season's page only. */
+  favorite?: boolean;
 }
 
 /** A club's page, for this season or a Locked one: its results, then each side's verdicts.
@@ -45,6 +48,7 @@ export function ClubReport({
   playerHref,
   clubHref,
   detailedPath,
+  favorite = false,
 }: ClubReportProps) {
   // The open tab and the filters live in the URL. The static HTML has no query, so it shows
   // the defaults until the router reads it.
@@ -75,6 +79,7 @@ export function ClubReport({
           <h1>{club.name}</h1>
           <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
         </div>
+        {favorite && <FavoriteButton club={club.key} />}
       </div>
       {detailedPath && (
         <p className="wide-only">

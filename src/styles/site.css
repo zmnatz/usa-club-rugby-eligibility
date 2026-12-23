@@ -139,7 +139,25 @@ main.narrow { max-width: 900px; }
 .club-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .club-head img { flex: none; object-fit: contain; }
 .club-head p.small { margin: 0; }
+/* At the end of the club's heading. A plain button: pressed when the club is a favorite. */
+.favorite-button {
+  flex: none;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius);
+  background: var(--ec-surface);
+  color: var(--ec-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.favorite-button[aria-pressed="true"] { border-color: var(--ec-primary); color: var(--ec-primary); font-weight: 600; }
+.favorite-button span { color: var(--ec-primary); }
+.favorite-button:focus-visible { outline: 2px solid var(--ec-primary); outline-offset: 2px; }
 .club-tabs, .player-season { display: none; }
+.favorite-clubs { margin-bottom: 16px; }
+.favorite-clubs.ec-directory { padding-top: var(--ec-gap); }
+.favorite-clubs .ec-directory-title { margin-top: 0; }
 .club-results { margin-bottom: 16px; }
 
 .section-gap { margin-top: 32px; }
@@ -168,7 +186,7 @@ main.narrow { max-width: 900px; }
 .site-menu-subscribe .ec-subscribe-panel { padding: 0 16px 12px; }
 .site-menu-subscribe .ec-subscribe a { display: inline; padding: 0; color: var(--ec-primary); }
 @media print {
-  .site-header, .crumbs, .club-tabs, .site-footer a { display: none !important; }
+  .site-header, .crumbs, .club-tabs, .favorite-button, .site-footer a { display: none !important; }
   .site { min-height: 0; }
   main, main.narrow { max-width: none; padding: 0; }
   .site-footer { padding: 12px 0 0; color: #333; text-align: left; }
