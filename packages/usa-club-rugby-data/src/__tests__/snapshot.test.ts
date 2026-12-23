@@ -7,6 +7,7 @@ import type { FeedFixture } from '../feeds.ts';
 import { serializeSeasonLadders } from '../ladders.ts';
 import { runSnapshot, verifyPublished } from '../node/snapshot.ts';
 import type { ParticipationSnapshot } from '../snapshot.ts';
+import { playerShard } from '../playerCompetitions.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
 import type { MatchCentreData } from '../playerHistory.ts';
 
@@ -195,6 +196,19 @@ describe('competitions', () => {
     expect(verifyPublished({ archiveDir, publishedDir })).toMatchObject({ ok: false, different: ['competitions/c1.matches.json'] });
   });
 
+  it('publishes which competitions each player is in, and verify checks it', async () => {
+    await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
+    const file = path.join(publishedDir, 'player-competitions', `${playerShard('p1')}.json`);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ players: { p1: ['c1'] } });
+    expect(readdirSync(path.join(publishedDir, 'player-competitions'))).toHaveLength(64);
+    expect(verifyPublished({ archiveDir, publishedDir }).ok).toBe(true);
+    writeFileSync(file, '{"players":{}}');
+    expect(verifyPublished({ archiveDir, publishedDir })).toMatchObject({
+      ok: false,
+      different: [`player-competitions/${playerShard('p1')}.json`],
+    });
+  });
+
   it('still lists a competition and its fixtures when no ladders are archived', async () => {
     await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
     const file = JSON.parse(readFileSync(path.join(publishedDir, 'competitions', 'c1.json'), 'utf8'));
@@ -242,17 +256,18 @@ describe('an Archive holding a Locked Season', () => {
 
   it('leaves the current season as it was and adds the Locked Season beside it', async () => {
     await runSnapshot({ archiveDir, publishedDir, offline: true, now: NOW });
-    const { 'competitions.json': _, ...currentOnly } = files(publishedDir);
+    const ofTheSeason = ([name]: [string, unknown]) =>
+      !name.startsWith('season') && !name.startsWith('player-competitions/') && name !== 'competitions.json';
+    const currentOnly = Object.fromEntries(Object.entries(files(publishedDir)).filter(ofTheSeason));
 
     archiveLocked(LOCKED_SEASON, [lockedFixture], { o1: lockedMatch });
     const withHistory = path.join(dir, 'data-with-history');
     await runSnapshot({ archiveDir, publishedDir: withHistory, offline: true, now: NOW });
 
     const published = files(withHistory);
-    // The competitions list names every season, so it gains the Locked Season's.
-    const current = Object.fromEntries(
-      Object.entries(published).filter(([name]) => !name.startsWith('season') && name !== 'competitions.json'),
-    );
+    // The competitions list and the players' competitions cover every season, so they gain
+    // the Locked Season's.
+    const current = Object.fromEntries(Object.entries(published).filter(ofTheSeason));
     expect(current).toEqual(currentOnly);
     expect(Object.keys(published).filter((name) => name.startsWith('season')).sort()).toEqual([
       'seasons.json',

@@ -22,6 +22,8 @@ export interface CompetitionSummary {
   fixtures: number;
   /** Whether Rugby Xplorer publishes a ladder for it. */
   hasLadder: boolean;
+  /** The keys of the clubs with a team in it, in order. None in data published before 0.9.1. */
+  clubs?: string[];
 }
 
 /** One season's competitions in `competitions.json`. */
@@ -201,6 +203,7 @@ export function buildCompetitions(
         results: file.fixtures.filter((fixture) => isResult(fixture, now)).length,
         fixtures: file.fixtures.length,
         hasLadder: ladderPools(file.ladder).length > 0,
+        clubs: [...new Set(Object.values(file.clubs))].sort(),
       })),
     },
     files,
