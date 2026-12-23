@@ -2,6 +2,12 @@
 
 What changed in each release, written for the people who use the site. The newest entry shows in the site's "What's new" window. See `docs/releasing.md` for how to add one.
 
+## 0.9.0 - 2026-12-23
+
+### Favorites
+
+Tap Favorite on a club's page, or on a player's page, and it's listed first on the home page, with a player's club beside their name. Favorites are kept on your phone, nothing to sign in to, and their pages are kept for offline use with the rest.
+
 ## 0.9.0 - 2026-12-21
 
 ### Made for your phone
