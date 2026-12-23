@@ -93,8 +93,8 @@ describe('buildCompetitions', () => {
   it('lists each competition by name, ignoring the year, with what it holds', () => {
     expect(built.season).toMatchObject({ season: '2026/2027', slug: '2026-27', current: true });
     expect(built.season.competitions).toEqual([
-      { id: 'c2', name: '2026 Beach 7s', teams: 2, results: 1, fixtures: 1, hasLadder: false },
-      { id: 'c1', name: '2027 Capital Men D3', teams: 3, results: 1, fixtures: 2, hasLadder: true },
+      { id: 'c2', name: '2026 Beach 7s', teams: 2, results: 1, fixtures: 1, hasLadder: false, clubs: ['nova', 'potomac'] },
+      { id: 'c1', name: '2027 Capital Men D3', teams: 3, results: 1, fixtures: 2, hasLadder: true, clubs: ['nova', 'potomac'] },
     ]);
   });
 

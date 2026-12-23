@@ -12,6 +12,7 @@
 //   public/data/competitions.json    PublishedCompetitionsFile
 //   public/data/competitions/<id>.json  PublishedCompetitionFile
 //   public/data/competitions/<id>.matches.json  PublishedCompetitionMatchesFile
+//   public/data/player-competitions/<shard>.json  PublishedPlayerCompetitionsFile
 //   archive/manifest.json            ArchiveManifest
 //   archive/fixtures/<season>.json   ArchiveFixturesFile
 //   archive/matches/<season>.json    ArchiveMatchesFile
@@ -98,6 +99,7 @@ export type {
 export type { PlayerRoundStatus } from './clubReport.ts';
 export type { ParticipationGap } from './snapshot.ts';
 export type { PlayerGameLog, PlayerHistory, PlayerScoringEvent } from './playerHistory.ts';
+export type { PublishedPlayerCompetitionsFile, PublishedPlayerHistory } from './playerCompetitions.ts';
 export type { PublishedClub } from './published.ts';
 export type { PublishedVerdict, PublishedVerdictSide, PublishedVerdictsFile } from './verdicts.ts';
 export type * from './types.ts';

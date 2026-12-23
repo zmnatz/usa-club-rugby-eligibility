@@ -36,6 +36,7 @@ import { hashMatchCentreQueries, type MatchCentreData } from '../playerHistory.t
 import { clubCrest } from '../competitions.ts';
 import { competitionMatchDetails } from '../matchDetail.ts';
 import { DEFAULT_RULES } from '../rules.ts';
+import { PLAYER_COMPETITIONS_DIR, playerCompetitionFiles } from '../playerCompetitions.ts';
 import { lockedSeasonPlayerIndex } from '../players.ts';
 import { DEFAULT_SOURCES, type SourcesConfig } from '../sources.ts';
 import type { EligibilityRules } from '../types.ts';
@@ -57,7 +58,7 @@ export interface SnapshotPaths {
   /** The raw match archive: manifest.json, fixtures/, matches/ and ladders/. */
   archiveDir: string;
   /** The published data: index.json, fixtures.json, players.json, clubs/, seasons.json, seasons/,
-   *  competitions.json and competitions/. */
+   *  competitions.json, competitions/ and player-competitions/. */
   publishedDir: string;
 }
 
@@ -76,6 +77,9 @@ export interface SnapshotOptions extends SnapshotPaths {
   cacheDir?: string;
   log?: (message: string) => void;
 }
+
+/** The published directories a run owns: a file in one that it doesn't make is removed. */
+const PUBLISHED_DIRS = ['clubs', 'verdicts', 'seasons', 'competitions', PLAYER_COMPETITIONS_DIR];
 
 const manifestFile = (archiveDir: string) => path.join(archiveDir, 'manifest.json');
 const fixturesDir = (archiveDir: string) => path.join(archiveDir, 'fixtures');
@@ -179,6 +183,14 @@ export function renderPublished(
       files.set(`competitions/${competition.id}.matches.json`, JSON.stringify({ id: competition.id, matches }));
     }
   }
+  // Which competitions each player is in, for finding all their games.
+  if (data.competitions) {
+    const published = new Set(data.competitions.files.map((competition) => competition.id));
+    const details = Object.entries(data.matchDetails ?? {}).filter(([id]) => published.has(id));
+    for (const [shard, players] of playerCompetitionFiles(Object.fromEntries(details))) {
+      files.set(`${PLAYER_COMPETITIONS_DIR}/${shard}.json`, JSON.stringify(players));
+    }
+  }
   // One file a season, and its player index. A Locked Season doesn't change, so neither
   // carries a time.
   for (const locked of history) {
@@ -258,12 +270,7 @@ function publishWithCache(
  *  differing `generatedAt` alone doesn't count as a change. */
 export function writePublished(publishedDir: string, files: Map<string, string>): boolean {
   let changed = false;
-  const keep = new Map<string, Set<string>>([
-    ['clubs', new Set()],
-    ['verdicts', new Set()],
-    ['seasons', new Set()],
-    ['competitions', new Set()],
-  ]);
+  const keep = new Map(PUBLISHED_DIRS.map((dir) => [dir, new Set<string>()]));
   for (const [name, content] of files) {
     if (name === 'index.json') continue;
     keep.get(path.posix.dirname(name))?.add(path.posix.basename(name));
@@ -469,7 +476,7 @@ export function verifyPublished(options: SnapshotPaths & { rules?: EligibilityRu
     if (saved === null) missing.push(name);
     else if (withoutStamp(saved) !== withoutStamp(content)) different.push(name);
   }
-  const extra = ['clubs', 'verdicts', 'seasons', 'competitions']
+  const extra = PUBLISHED_DIRS
     .flatMap((dir) => listJson(path.join(publishedDir, dir)).map((name) => `${dir}/${name}`))
     .filter((name) => !expected.has(name));
   return {

@@ -1,8 +1,7 @@
 import { mapConcurrent, postWithRetry, sleep, type Transport } from './api.ts';
 import { scoringKind } from './scoring.ts';
 import type { FixtureItem, MatchPlayer } from './match.ts';
-
-const SCORES_URL = 'https://rugby-au-cms.graphcdn.app';
+import { CMS_URL, MATCH_COMMENTARY_FIELDS, MATCH_STATS_FIELDS } from './matchQuery.ts';
 
 // Breathing room between match-centre requests so snapshot builds don't trip
 // the CMS rate limit (HTTP 429).
@@ -271,17 +270,6 @@ const MATCH_FIXTURE_FIELDS = `{
     awayTeam { id name teamId score crest __typename }
     __typename
   }`;
-const MATCH_COMMENTARY_FIELDS = `{ id minute type comment __typename }`;
-const MATCH_STATS_FIELDS = `{
-    id
-    lineUp {
-      players { id name position shirtNumber isHome __typename }
-      substitutes { id name position shirtNumber isHome __typename }
-      coaches { id name position shirtNumber isHome __typename }
-      __typename
-    }
-    __typename
-  }`;
 
 const MATCH_CENTRE_QUERY = `query PlayerHistoryMatchCentreQuery($comp: CompInput) {
   getFixtureItem(comp: $comp) ${MATCH_FIXTURE_FIELDS}
@@ -426,7 +414,7 @@ export async function fetchMatchCentres(
   const response = await postWithRetry<{
     data: Record<string, unknown> | null;
     errors?: { message: string }[];
-  }>(SCORES_URL, {
+  }>(CMS_URL, {
     query: `query MatchCentreBatch(${declarations}) {\n  ${selections}\n}`,
     variables: Object.fromEntries(fixtures.map((fixture, index) => [`c${index}`, compInput(fixture)])),
   }, null, transport);
@@ -484,7 +472,7 @@ export async function fetchMatchCentre(
   const response = await postWithRetry<{
     data: MatchCentreResponse;
     errors?: { message: string }[];
-  }>(SCORES_URL, {
+  }>(CMS_URL, {
     operationName: 'PlayerHistoryMatchCentreQuery',
     variables: { comp: compInput(fixture) },
     query: MATCH_CENTRE_QUERY,

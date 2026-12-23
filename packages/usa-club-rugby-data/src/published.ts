@@ -22,12 +22,19 @@ import {
   playerEntries,
   sortEntries,
 } from './players.ts';
+import {
+  PLAYER_COMPETITIONS_DIR,
+  playerHistoryFrom,
+  playerShard,
+  type PublishedPlayerCompetitionsFile,
+  type PublishedPlayerHistory,
+} from './playerCompetitions.ts';
 import { parseTeamSide, type TeamSide } from './teamSide.ts';
 
 // The client for the data the nightly job publishes: public/data/index.json,
 // fixtures.json, players.json, clubs/<key>.json, seasons.json, seasons/<slug>.json,
-// seasons/<slug>.players.json, competitions.json, competitions/<id>.json and
-// competitions/<id>.matches.json. It reads them
+// seasons/<slug>.players.json, competitions.json, competitions/<id>.json,
+// competitions/<id>.matches.json and player-competitions/<shard>.json. It reads them
 // through a PublishedReader: over HTTPS by default (static files, so no rate limit and
 // no key), from a directory with `fsReader` from "./node", or from memory in tests.
 
@@ -271,6 +278,12 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
     }
   }
 
+  async function playerCompetitions(id: string): Promise<string[]> {
+    const file = `${PLAYER_COMPETITIONS_DIR}/${playerShard(id)}.json`;
+    const { players } = await getJson<PublishedPlayerCompetitionsFile>(file);
+    return Object.hasOwn(players, id) ? players[id] : [];
+  }
+
   const index = () => getJson<PublishedIndex>('index.json');
   const fixtures = async () => (await getJson<PublishedFixturesFile>('fixtures.json')).fixtures;
 
@@ -395,6 +408,25 @@ export function createPublishedClient({ read, ...http }: PublishedClientOptions 
         profiles.push({ season: file.season, slug, name: found.name, clubs: sortEntries(entries) });
       }
       return profiles;
+    },
+    /** The ids of every competition, in any season, whose played matches list the player.
+     *  Reads one small file. Rejects with `MissingPublishedFile` on data published before
+     *  0.9.1, which has no such index. */
+    playerCompetitions,
+    /** Every recorded game of a player, in every competition and season, newest first, and
+     *  their scores: unlike `player`, not only Qualifying Matches. Null when no team sheet
+     *  names them. Reads only the competitions they're in (see `playerCompetitions`). */
+    async playerHistory(id: string): Promise<PublishedPlayerHistory | null> {
+      const ids = await playerCompetitions(id);
+      return playerHistoryFrom(
+        id,
+        await Promise.all(
+          ids.map(async (competitionId) => ({
+            fixtures: (await getJson<PublishedCompetitionFile>(`competitions/${competitionId}.json`)).fixtures,
+            matches: await matches(competitionId),
+          })),
+        ),
+      );
     },
     /** Every player with a verdict on each of a club's sides, one record per side. */
     async players(key: string, options: EligibilityOptions = {}): Promise<PlayerRecord[]> {
