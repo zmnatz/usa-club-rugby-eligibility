@@ -34,6 +34,9 @@ const NETWORK_TIMEOUT_MS = 4000;
 
 const TAG = 'nightly-data';
 
+/** At most this many favorite clubs' pages are kept ahead (the site allows as many). */
+const MAX_FAVORITES = 20;
+
 /** After this long without the site being opened, the background refresh stops, and stays
  *  stopped until the site is opened again (the page registers it on each visit). */
 const IDLE_MS = 14 * 24 * 60 * 60 * 1000;
@@ -56,10 +59,14 @@ self.addEventListener('periodicsync', (event) => {
   if (event.tag === TAG) event.waitUntil(backgroundRefresh());
 });
 
-// The page sends this each time it is opened: a visit, and a refresh for browsers without
-// Periodic Background Sync.
+// The page sends TAG each time it is opened: a visit, and a refresh for browsers without
+// Periodic Background Sync. It comes with the visitor's favorite clubs, and they are sent
+// again whenever they change (ADR 030).
 self.addEventListener('message', (event) => {
-  if (event.data === TAG) event.waitUntil(noteVisit().then(refresh));
+  const { data } = event;
+  if (data === TAG) event.waitUntil(noteVisit().then(refresh));
+  else if (data?.type === TAG) event.waitUntil(saveFavorites(data.favorites).then(noteVisit).then(refresh));
+  else if (data?.type === 'favorites') event.waitUntil(saveFavorites(data.favorites).then(keepFavoritePages));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -133,6 +140,30 @@ async function backgroundRefresh() {
   await refresh();
 }
 
+/** The visitor's favorite clubs, whose pages are kept for offline. Club keys only. */
+async function saveFavorites(favorites) {
+  const keys = Array.isArray(favorites)
+    ? favorites.filter((key) => typeof key === 'string' && /^[a-z0-9-]+$/.test(key)).slice(0, MAX_FAVORITES)
+    : [];
+  await (await caches.open(STATE)).put('/favorites', new Response(JSON.stringify(keys)));
+}
+
+async function favoritePages() {
+  const kept = await (await caches.open(STATE)).match('/favorites');
+  const keys = kept ? await kept.json().catch(() => []) : [];
+  return keys.map((key) => `/club/${key}/`);
+}
+
+/** Fetches the favorites' pages that aren't kept yet, as soon as one is added. */
+async function keepFavoritePages() {
+  const cache = await caches.open(PAGES);
+  for (const path of await favoritePages()) {
+    if (await cache.match(path)) continue;
+    const response = await fetch(path).catch(() => undefined);
+    if (response?.ok && !response.redirected) await cache.put(path, response);
+  }
+}
+
 async function noteVisit() {
   const cache = await caches.open(STATE);
   await cache.put('/last-visit', new Response(String(Date.now())));
@@ -152,8 +183,10 @@ async function refresh() {
   const kept = await cache.match('/data/index.json');
   const generatedAt = async (response) => (await response.clone().json()).generatedAt;
   if (kept && (await generatedAt(kept)) === (await generatedAt(fresh))) return;
+  // With the visitor's favorite clubs' pages, so those open offline with the night's data.
+  const paths = [...NIGHTLY.filter((path) => path !== '/data/index.json'), ...(await favoritePages())];
   await Promise.all(
-    NIGHTLY.filter((path) => path !== '/data/index.json').map(async (path) => {
+    paths.map(async (path) => {
       const response = await fetch(path, { cache: 'no-cache' });
       if (response.ok) await cache.put(path, response);
     }),

@@ -3,6 +3,7 @@ import { type CompetitionSummary, createPublishedClient, formatDateTime } from '
 import { ClubDirectory } from '@zmnatz/usa-club-rugby-html';
 import { PageMeta } from '@/components/PageMeta';
 import { PageLink } from '@/components/Crumbs';
+import { FavoriteClubs } from '@/components/FavoriteClubs';
 import { useQueryParam } from '@/components/useQueryText';
 import { competitionPathsOf } from '@/utils/competitionRoutes';
 import { clubPath, pageHref, SEARCH_PARAM, seasonPath, seasonsPath, statsPath } from '@/utils/paths';
@@ -54,6 +55,8 @@ export default function HomePage({ clubs, season, generatedAt, pastSeasons, comp
       <p className="small">
         {season} season · updated {formatDateTime(generatedAt)} · <a href="#about">About this list</a>
       </p>
+      {/* While a search is typed, its results come first instead. */}
+      {!query && <FavoriteClubs clubs={clubs} clubHref={(key) => pageHref(clubPath(key))} />}
       <ClubDirectory
         clubs={clubs}
         clubHref={(key) => pageHref(clubPath(key))}
