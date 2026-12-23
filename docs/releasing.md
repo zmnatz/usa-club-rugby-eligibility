@@ -58,8 +58,9 @@ How to write an entry:
 3. Say what a person can now do, or what looks different. Don't copy the titles of the pull requests.
 4. Use everyday words. If a word would puzzle a coach, leave it out or explain it. Skip anything only a developer cares about.
 5. Add a link wherever someone could go and see the change. For a page on this site, write `[the assistants page](/assistants/)`, with the slash at the end. For another website, write the whole address.
-6. If a release has nothing a visitor would notice, don't write an entry. Then the window stays closed.
-7. Developer details, such as a change to the published data or a package, go in the GitHub release's notes. Link to them from the entry as "full release notes".
+6. A change deployed without a release (see "Deploying without a release") that a visitor would notice gets an entry too: add it at the top under the current version and the day it deploys, such as `## 0.9.0 - 2026-12-23`, above the release's own entry. The window opens once for it, and its link is still that version's release notes.
+7. If a release has nothing a visitor would notice, don't write an entry. Then the window stays closed.
+8. Developer details, such as a change to the published data or a package, go in the GitHub release's notes. Link to them from the entry as "full release notes".
 
 The window can show headings, paragraphs, lists, **bold**, `code` and links, and nothing fancier. Nightly data updates don't go here. They are on the Data changes page.
 

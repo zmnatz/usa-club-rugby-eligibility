@@ -28,6 +28,10 @@ describe('latestRelease', () => {
       date: '2026-12-19',
     });
   });
+  test('a deploy without a release is its own entry under the same version', () => {
+    const entry = latestRelease(`## 0.7.0 - 2026-12-21\n\n### Newer\n\n## 0.7.0 - 2026-12-19\n\n### New`, 'https://example.test/r');
+    expect(entry).toMatchObject({ tag: 'v0.7.0@2026-12-21', name: 'Version 0.7.0', url: 'https://example.test/r/releases/tag/v0.7.0', body: '### Newer' });
+  });
   test('the repo’s own changelog has an entry', () => {
     const own = latestRelease(readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'), 'x');
     expect(own?.body).toContain('###');
