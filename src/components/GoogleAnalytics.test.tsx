@@ -25,6 +25,15 @@ describe("GoogleAnalytics", () => {
     expect(config.children).toContain(`gtag('config', "G-TEST123");`);
   });
 
+  test("counts opening the installed site and installing it, after the tag's config", () => {
+    const [, config] = scripts("G-TEST123");
+    const text = config.children ?? "";
+    expect(text.indexOf("'open_installed_app'")).toBeGreaterThan(text.indexOf("gtag('config'"));
+    expect(text).toContain("(display-mode: standalone)");
+    expect(text).toContain("addEventListener('appinstalled'");
+    expect(text).toContain("'install_app'");
+  });
+
   test("quotes the ID rather than writing it into the script as code", () => {
     const [tag, config] = scripts("G-1'); alert(1); ('");
     expect(tag.src).toEndWith("?id=G-1')%3B%20alert(1)%3B%20('");

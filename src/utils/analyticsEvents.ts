@@ -1,7 +1,8 @@
 import { ISSUES_URL } from "./paths";
 
 // The Google Analytics events the site sends for three kinds of link, from the clicked
-// anchor's address alone, so the component packages need no analytics code (ADR 021).
+// anchor's address alone, so the component packages need no analytics code, and for a
+// visitor's favorites (ADR 021).
 
 export type LinkEvent =
   | { name: "subscribe"; params: { method: "rss" | "calendar_file" | "add_to_calendar" } }
@@ -40,4 +41,14 @@ export function classifyLink(href: string, origin: string): LinkEvent | null {
     return { name: "report_issue", params: { kind } };
   }
   return null;
+}
+
+/** A favorite added or taken out, on a club's page (ADR 030). */
+export type FavoriteEvent = { name: "add_favorite" | "remove_favorite"; params: { club_key: string } };
+
+/** Sends an event when the Google tag is loaded, and nothing otherwise (no measurement ID,
+ *  blocked, not loaded yet). */
+export function sendEvent({ name, params }: LinkEvent | FavoriteEvent): void {
+  const gtag = (window as unknown as { gtag?: (command: "event", name: string, params: object) => void }).gtag;
+  gtag?.("event", name, { ...params, page_path: window.location.pathname });
 }

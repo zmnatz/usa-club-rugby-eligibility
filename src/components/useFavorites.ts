@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { sendEvent } from '@/utils/analyticsEvents';
 import { FAVORITES_KEY, parseFavorites, toggleFavorite } from '@/utils/favorites';
 import { readStored, writeStored } from '@/utils/releaseNotes';
 
@@ -29,7 +30,9 @@ const none = () => '';
 export function useFavorites(): [favorites: string[], toggle: (key: string) => void] {
   const stored = useSyncExternalStore(subscribe, read, none);
   const toggle = useCallback((key: string) => {
-    const next = toggleFavorite(parseFavorites(read()), key);
+    const before = parseFavorites(read());
+    const next = toggleFavorite(before, key);
+    sendEvent({ name: before.includes(key) ? 'remove_favorite' : 'add_favorite', params: { club_key: key } });
     writeStored(FAVORITES_KEY, next.length > 0 ? JSON.stringify(next) : null);
     window.dispatchEvent(new Event(CHANGED));
     navigator.serviceWorker?.controller?.postMessage({ type: FAVORITES_MESSAGE, favorites: next });

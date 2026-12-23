@@ -11,4 +11,5 @@ Decisions, so they are not "fixed" later:
 - **The page's HTML is the same for everyone.** The list and the button's state are read after the page loads (`useSyncExternalStore`, with none on the server), so a page served from the CDN or the service worker matches its first render. The home page's list appears once the page has loaded. A change in one tab shows in the others through the `storage` event.
 - **A toggle button, `aria-pressed`.** Its label stays "Favorite", and a star shows whether it's on.
 - **Their pages are kept for offline.** The page tells the service worker the favorites on each visit and whenever they change. It saves a newly added club's page at once, and every favorite's page with each night's data, in the background where the browser allows it (ADR 029). That stops with the rest of the background refresh after 14 days without a visit.
+- **Counted in Google Analytics** as `add_favorite` and `remove_favorite`, with the club's key (ADR 021).
 - **Not in the native apps yet.** They would keep the same list in the phone's own settings (`UserDefaults`, `DataStore`), and could use it for widgets and Siri. That is a separate change to both apps.
