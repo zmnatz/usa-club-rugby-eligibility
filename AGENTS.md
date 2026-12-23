@@ -53,7 +53,13 @@ NCS player eligibility for every USA Club Rugby senior club, from the Rugby Xplo
 - The page's default (no parameter) is what the static HTML shows, so prerender and first hydration match. An unknown value falls back to the default.
 - Parameter names and the helpers that build and read them are in `src/utils/paths.ts`. The component packages take the value and a way to change it as props, and keep no state of their own for it (ADR 010). The club report's status filters, the directory's search and the competition and match filters are in the URL. Other filters, sorts and toggles in `packages/usa-club-rugby-html/` still use React state; move them to the URL when you change them.
 
-## Docs
+## Every user-facing feature is measured
+
+- A feature a visitor uses ships with its Google Analytics event (ADR 021), in the same pull request. A new page is counted by its page view and needs nothing more. Something done on a page needs an event: pressing a button, turning on a toggle or a filter, following a new kind of link, installing.
+- Name it in GA4's style: `snake_case`, verb first (`add_favorite`, `open_installed_app`). Give it parameters that say what it was done to by key or kind (`club_key`, `method`), never a person's name or anything they typed.
+- Send it from the site, never from the component packages: by address in `classifyLink` for a link, with `sendEvent` for anything else, in `src/utils/analyticsEvents.ts`. An event that must follow the tag's setup goes in its inline script in `GoogleAnalytics.tsx`. Events are sent only where the tag is loaded, so no build depends on them.
+- Add it to ADR 021's list, test that it is sent, and list it in the PR with when it is sent and its parameters.
+
 
 - Write US English in code, comments, docs and copy ("color", "center", "behavior", "canceled"). Names that come from elsewhere keep their spelling: the CMS's (`MatchCentre` query names, the "Cancelled" status, `match-centre` URLs) and HTML's (`aria-labelledby`).
 - `GLOSSARY.md`: domain terms. Use them.
