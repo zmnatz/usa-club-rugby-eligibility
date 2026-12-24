@@ -1,3 +1,4 @@
+import { clubsInCompetitions, playingCompetitions } from './activity.ts';
 import { fetchMatchRecords, matchesToRead } from './archive.ts';
 import {
   CLUB_FEED_BATCH_SIZE,
@@ -38,6 +39,10 @@ export interface DiscoverOptions {
   knownClubIds?: Iterable<number>;
   /** Match records already in hand, which aren't requested again. */
   knownMatches?: Map<string, MatchCentreData | null>;
+  /** An earlier run's fixtures and records. Given, only competitions now playing are
+   *  asked about: a known club in none of them isn't read, and the others' fixtures
+   *  and records are carried over. */
+  previous?: { fixtures: FeedFixture[]; matches: Map<string, MatchCentreData | null> };
   log?: (message: string) => void;
 }
 
@@ -58,6 +63,7 @@ export async function discoverFixtures({
   now = new Date(),
   knownClubIds = [],
   knownMatches = new Map(),
+  previous,
   log = () => {},
 }: DiscoverOptions): Promise<Discovery> {
   const council: FeedSource = { id: sources.council.id, type: sources.council.type };
@@ -77,16 +83,35 @@ export async function discoverFixtures({
   log(`Council and ${sources.unions.length} union feeds: ${fixtures.length} fixtures in ${competitions.size} competitions`);
 
   const clubIds = new Set(knownClubIds);
+  const known = new Set(clubIds);
   const readClubs = new Set<number>();
   const matches = new Map(knownMatches);
+  let carried: FeedFixture[] = [];
+  if (previous) {
+    const playing = playingCompetitions([...fixtures, ...previous.fixtures], now);
+    carried = previous.fixtures.filter((fixture) => fixture.season >= fromSeason && !playing.has(fixture.compId));
+    for (const { id } of carried) {
+      const record = previous.matches.get(id);
+      if (record) matches.set(id, record);
+    }
+    log(`${playing.size} competitions playing; ${carried.length} fixtures in the others carried over`);
+  }
 
   for (let round = 1; round <= MAX_DISCOVERY_ROUNDS; round++) {
-    const pending = matchesToRead(fixtures, fromSeason, now).filter((fixture) => !matches.has(fixture.id));
+    // A carried fixture with no record in hand is still read. A fresh copy wins.
+    const all = mergeFeeds([fixtures, carried]);
+    const pending = matchesToRead(all, fromSeason, now).filter((fixture) => !matches.has(fixture.id));
     for (const [id, match] of await fetchMatchRecords(pending)) matches.set(id, match);
     const found = clubIdsFromMatches([...matches.values()].flatMap((match) => (match ? [match] : [])));
     for (const id of found) clubIds.add(id);
 
-    const toRead = [...clubIds].filter((id) => !readClubs.has(id));
+    let toRead = [...clubIds].filter((id) => !readClubs.has(id));
+    if (previous) {
+      const current = mergeFeeds([fixtures, previous.fixtures]).filter((fixture) => fixture.season >= fromSeason);
+      const playing = clubsInCompetitions(playingCompetitions(current, now), current, new Map([...previous.matches, ...matches]));
+      // A club found by this run is read whatever it plays in.
+      toRead = toRead.filter((id) => !known.has(id) || playing.has(id));
+    }
     log(`Round ${round}: ${pending.length} match records, ${toRead.length} club feeds to read`);
     if (toRead.length === 0) break;
     const clubFeeds = await fetchFeeds(
@@ -99,7 +124,7 @@ export async function discoverFixtures({
     fixtures = mergeFeeds([fixtures, ...clubFeeds.map((feed) => keepCompetitions(feed, competitions))]);
     log(`Club feeds added ${fixtures.length - before} fixtures`);
   }
-  return { fixtures, matches, clubIds: [...clubIds].sort((a, b) => a - b) };
+  return { fixtures: mergeFeeds([fixtures, carried]), matches, clubIds: [...clubIds].sort((a, b) => a - b) };
 }
 
 /** A scheduled fixture with what a match-centre request needs. */

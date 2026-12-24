@@ -55,6 +55,10 @@ How the CMS shows a player whose profile isn't public. A hidden profile, not a p
 The raw match records and fixture lists the nightly job saves in `archive/`, committed but not published. Everything published is calculated from it.
 _Avoid_: cache, snapshot (the snapshot is the published data)
 
+**Season**:
+A playing year, named for the two calendar years it spans (2026/2027). It starts in August, not January.
+_Avoid_: year, calendar year
+
 **Locked Season**:
 A season before the current one. Its archive is read once more as the next season begins and never again, unless the fields requested change or a `--full-history` run asks. Its verdicts are final, under the regulations of that year: a player is eligible or not, with no On Track, Doubtful or Caution.
 _Avoid_: archived season, old data

@@ -138,6 +138,17 @@ describe('fetchFeeds', () => {
     expect(feeds.map((feed) => feed.length)).toEqual([123, 40]);
   });
 
+  it('stops at a page that reaches back before the August the season starts in', async () => {
+    const asked: string[][] = [];
+    const page = pageOf('a', '2026/2027', 10);
+    page[9] = { ...page[9], season: '2025/2026', dateTime: '2026-07-25T18:00:00+00:00' };
+    await fetchFeeds([{ id: 2, type: 'club' }], '2026/2027', {
+      pageSize: 10,
+      fetchPages: serve({ 2: { results: [page, pageOf('b', '2025/2026', 10)], fixtures: [] } }, asked),
+    });
+    expect(asked.flat()).toEqual(['2 results@0', '2 fixtures@0']);
+  });
+
   it('reads every season when none is given', async () => {
     const [feed] = await fetchFeeds([{ id: 1, type: 'council' }], '', {
       fetchPages: serve({ 1: { results: [pageOf('a', '2026/2027'), pageOf('b', '2025/2026', 30)], fixtures: [] } }, []),
@@ -158,6 +169,23 @@ describe('fetchFeeds', () => {
     });
     expect(single).toEqual(['7 results@0', '7 fixtures@0']);
     expect(feeds[0]).toHaveLength(10);
+  });
+
+  it('re-asks a rejected batch with only one request in flight', async () => {
+    let inFlight = 0;
+    let most = 0;
+    await fetchFeeds([{ id: 7, type: 'club' }, { id: 8, type: 'club' }], '2026/2027', {
+      fetchPages: async () => {
+        throw new Error('batch rejected');
+      },
+      fetchPage: async () => {
+        most = Math.max(most, ++inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        inFlight -= 1;
+        return [];
+      },
+    });
+    expect(most).toBe(1);
   });
 
   it('fails when a page still fails one at a time, rather than undercounting', async () => {
