@@ -37,6 +37,8 @@ export interface ArchiveManifest {
   seasons: string[];
   /** Clubs whose own feeds are read, found from the crests in match records. */
   clubIds: number[];
+  /** When everything was last read, quiet competitions included: Sundays (activity.ts). */
+  fullReadAt?: string;
   /** A hash of the ladder query the archive's ladders were read with. A change re-reads
    *  every season's ladders, and nothing else. Absent before ladders were archived. */
   ladderFields?: string;
@@ -186,7 +188,7 @@ export async function fetchMatchRecords(
     fetchBatch = fetchMatchCentres,
     fetchOne = fetchMatchCentre,
     batchSize = MATCH_BATCH_SIZE,
-    concurrency = 2,
+    concurrency = 1,
   }: MatchRecordFetchers = {},
 ): Promise<Map<string, MatchCentreData | null>> {
   const batches: FeedFixture[][] = [];

@@ -222,10 +222,13 @@ export async function mapConcurrent<Item, Result>(
 
 /** How many times one request waits out the rate limit before giving up. */
 const RATE_LIMIT_WAITS = 10;
+/** The longest the wait grows to on repeated 429s. */
+const MAX_BACKOFF_MS = 60_000;
 
 // POST with exponential backoff for transient failures (5xx, network errors).
 // A 429 waits for the limiter's Retry-After, through the shared gate, without
-// using up a retry. Other 4xx errors throw immediately.
+// using up a retry. The wait doubles with each further 429, since the complexity
+// budget can take minutes to come back. Other 4xx errors throw immediately.
 export async function postWithRetry<T>(
   url: string,
   body: unknown,
@@ -243,6 +246,8 @@ export async function postWithRetry<T>(
       return await post<T>(url, body, accessToken, options);
     } catch (error) {
       if (error instanceof RateLimitedError && rateLimitWaits < RATE_LIMIT_WAITS) {
+        const backoffMs = Math.min(error.retryAfterMs * 2 ** rateLimitWaits, MAX_BACKOFF_MS);
+        pauseFor(options?.gate ?? defaultGate, Math.max(backoffMs, error.retryAfterMs), '429 backoff');
         rateLimitWaits += 1;
         attempt -= 1;
         requestStats.retries += 1;

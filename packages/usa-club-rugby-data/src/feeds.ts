@@ -13,9 +13,8 @@ const CMS_URL = 'https://rugby-au-cms.graphcdn.app';
 const PAGE_SIZE = 100;
 /** Fixtures per page for a club's feed. The CMS charges complexity on the limit
  *  asked for, not what comes back (about 18 a fixture), and a club's feed holds
- *  every season, so its current season usually fits a short page: about 450 a page
- *  instead of 1,800. See docs/adr/001-national-coverage.md. */
-export const CLUB_PAGE_SIZE = 25;
+ *  every season, so it is read in short pages: about 180 a page instead of 1,800. See docs/adr/001-national-coverage.md. */
+export const CLUB_PAGE_SIZE = 10;
 /** Longer than any entity's whole history: the council's reaches about 13,000 results. */
 const MAX_FIXTURES = 20000;
 
@@ -53,7 +52,7 @@ const FEED_QUERY = `query EligibilityFeed($entityId: Int, $entityType: String, $
  *  own alias, which counts once against its request budget, as match batches do.
  *  Twenty 100-fixture pages is about 2,000 fixtures, near a 100-match batch in size. */
 export const FEED_BATCH_SIZE = 20;
-/** Club pages per request: 50 short pages cost about what 20 long ones do. */
+/** Club pages per request: 50 short pages cost about what 5 long ones do. */
 export const CLUB_FEED_BATCH_SIZE = 50;
 
 /** One page of one entity's results or fixtures. */
@@ -123,10 +122,16 @@ export async function fetchFeedPage(
   return (response.data.getEntityFixturesAndResults ?? []).map(normalizeFixture);
 }
 
-/** Whether a page of results has nothing from the seasons being read. Results come
- *  newest first, so everything after it is older too. */
+/** Whether nothing after this page of results can be from the seasons being read.
+ *  Results come newest first, so that is so once a whole page is from earlier
+ *  seasons, or the page reaches back before the August `fromSeason` starts in. A
+ *  season's own name can't end it sooner: the last matches of one season and the
+ *  first of the next overlap, in August. */
 export function isPastPage(page: FeedFixture[], fromSeason: string): boolean {
-  return fromSeason !== '' && page.every((fixture) => fixture.season < fromSeason);
+  if (fromSeason === '') return false;
+  const oldest = page.at(-1);
+  if (oldest && oldest.dateTime < `${fromSeason.slice(0, 4)}-08-01`) return true;
+  return page.every((fixture) => fixture.season < fromSeason);
 }
 
 /** Several feed pages in one request. Throws if the CMS reports any error, so a
@@ -184,7 +189,7 @@ export async function fetchFeeds(
   {
     pageSize = PAGE_SIZE,
     batchSize = FEED_BATCH_SIZE,
-    concurrency = 2,
+    concurrency = 1,
     fetchPages = fetchFeedPages,
     fetchPage = fetchFeedPage,
   }: FeedsOptions = {},
@@ -204,7 +209,8 @@ export async function fetchFeeds(
     await mapConcurrent(batches, concurrency, async (batch) => {
       const requests = batch.map(({ index, list, skip }) => ({ source: sources[index], list, skip, limit: pageSize }));
       const pages = await fetchPages(requests).catch(() =>
-        Promise.all(requests.map(({ source, skip, limit, list }) => fetchPage(source, skip, limit, list))),
+        // One at a time: a batch often fails because the CMS is rate limiting.
+        mapConcurrent(requests, 1, ({ source, skip, limit, list }) => fetchPage(source, skip, limit, list)),
       );
       batch.forEach((item, i) => {
         const page = pages[i];

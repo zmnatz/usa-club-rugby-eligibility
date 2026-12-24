@@ -61,6 +61,7 @@ jobs:
       - name: Open a pull request and merge it
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           git add archive pages/changes.mdx
           if git diff --cached --quiet; then
@@ -78,6 +79,6 @@ jobs:
           url=$(gh pr create --base main --head "$branch" \
             --title "Nightly snapshot update" \
             --body "Automated refresh of \`archive\` from the nightly snapshot.")
-          # Merge now so Netlify deploys the new data; fall back to auto-merge if
-          # required checks are still pending.
-          gh pr merge "$url" --merge --delete-branch || gh pr merge "$url" --merge --delete-branch --auto
+          # Merge now so Netlify deploys the new data. With RELEASE_TOKEN, since a push made with
+          # the workflow's own token starts no workflows, and merge-back would never run.
+          GH_TOKEN="$RELEASE_TOKEN" gh pr merge "$url" --merge --delete-branch
