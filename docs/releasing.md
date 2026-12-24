@@ -66,7 +66,7 @@ The window can show headings, paragraphs, lists, **bold**, `code` and links, and
 
 ## The nightly snapshot
 
-The snapshot merges into `main`, not `develop`, so fresh data still deploys every night without a release. Each merge is a merge commit, and `merge-back.yml` carries it into `develop`, which keeps `archive/` the same on both branches. A pull request into `develop` must not edit `archive/`.
+The snapshot merges into `main`, not `develop`, so fresh data still deploys every night without a release. Each merge is a merge commit, and `merge-back.yml` carries it into `develop`, which keeps `archive/` the same on both branches. The job merges with `RELEASE_TOKEN` (below) so that `merge-back.yml` runs. A pull request into `develop` must not edit `archive/`.
 
 ## Setting up the repository
 

@@ -32,6 +32,7 @@ import {
   serializeSeasonLadders,
 } from '../ladders.ts';
 import { discoverFixtures } from '../live.ts';
+import { isFullReadDue } from '../activity.ts';
 import { hashMatchCentreQueries, type MatchCentreData } from '../playerHistory.ts';
 import { clubCrest } from '../competitions.ts';
 import { competitionMatchDetails } from '../matchDetail.ts';
@@ -300,7 +301,21 @@ async function refreshArchive(
   const fieldsChanged = manifest !== null && manifest.fields !== fields;
   log(`Reading ${from ? `seasons from ${from}` : 'every season'}${fieldsChanged ? ' (fields changed)' : ''}`);
 
+  // A new season, changed queries or a new week (from Sunday): read everything.
+  const full =
+    !manifest || fullHistory || fieldsChanged || from !== manifest.currentSeason || isFullReadDue(manifest.fullReadAt, now);
+  let previous: Parameters<typeof discoverFixtures>[0]['previous'];
+  if (!full) {
+    const archived = manifest.seasons.filter((season) => season >= from).map((season) => readSeasonText(archiveDir, season));
+    previous = {
+      fixtures: archived.flatMap(({ fixturesText }) => (fixturesText ? parseSeasonFixtures(fixturesText) : [])),
+      matches: new Map(archived.flatMap(({ matchesText }) => (matchesText ? Object.entries(parseSeasonMatches(matchesText)) : []))),
+    };
+  }
+  log(full ? 'Full read' : 'Reading competitions now playing');
+
   const { fixtures, matches, clubIds } = await discoverFixtures({
+    previous,
     sources,
     fromSeason: from,
     now,
@@ -365,6 +380,7 @@ async function refreshArchive(
     currentSeason: currentSeason(fixtures, now) || manifest?.currentSeason || latest,
     seasons: [...new Set([...(manifest?.seasons ?? []), ...refreshed])].sort(),
     clubIds,
+    fullReadAt: full ? now.toISOString() : manifest?.fullReadAt,
     ladderFields,
     pulledAt: now.toISOString(),
   };

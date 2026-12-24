@@ -3,6 +3,7 @@ import { createRateLimitGate, pauseAfter, postWithRetry, rateLimitBudget, rateLi
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function mockFetch(status: number, body: unknown) {
@@ -55,6 +56,27 @@ describe('postWithRetry and the rate limit', () => {
 
     await expect(postWithRetry('/api/test', {}, null, { retries: 0, fetch: fetchMock, gate, sleep: async () => {} })).resolves.toEqual({ data: 1 });
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('waits longer after each further 429', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(limited())
+      .mockResolvedValueOnce(limited())
+      .mockResolvedValueOnce(limited())
+      .mockResolvedValueOnce(mockFetch(200, { data: 1 })());
+    const gate = createRateLimitGate();
+    const waits: number[] = [];
+    // The gate opens by the clock, so the fake sleep moves it on.
+    let now = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const sleep = async (ms: number) => {
+      waits.push(ms);
+      now += ms;
+    };
+
+    await postWithRetry('/api/test', {}, null, { fetch: fetchMock, gate, sleep });
+    expect(waits).toEqual([5, 10, 20]);
   });
 });
 

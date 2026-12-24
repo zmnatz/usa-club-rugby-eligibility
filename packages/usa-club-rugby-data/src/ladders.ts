@@ -161,7 +161,7 @@ interface LadderFetchers {
  *  throws, so a run never archives a season with a ladder silently missing. */
 export async function fetchLadders(
   requests: LadderRequest[],
-  { fetchBatch = fetchLadderBatch, fetchOne = fetchLadder, batchSize = LADDER_BATCH_SIZE, concurrency = 2 }: LadderFetchers = {},
+  { fetchBatch = fetchLadderBatch, fetchOne = fetchLadder, batchSize = LADDER_BATCH_SIZE, concurrency = 1 }: LadderFetchers = {},
 ): Promise<Map<string, CompLadder | null>> {
   const batches: LadderRequest[][] = [];
   for (let start = 0; start < requests.length; start += batchSize) {

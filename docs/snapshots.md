@@ -34,7 +34,7 @@ Each club's file becomes that club's page at `/club/<club-key>/`, and each playe
 5. Compares the data built from the previous archive with the data built from the new one (`test/ci/data-diff.ts`). If they differ, adds the report as the newest entry on `pages/changes.mdx`, keeping the last 14.
 6. Commits `archive` and the changes page to `main` if anything changed. Netlify builds that push (which calculates `public/data` from it) and deploys it.
 
-Every request has to succeed or nothing is written, so a failed night leaves the previous data in place. The log ends with the number of requests, rate-limit waits and total time.
+Most nights it asks only about competitions now playing, and everything on Sundays (ADR 001). Every request has to succeed or nothing is written, so a failed night leaves the previous data in place. The log ends with the number of requests, rate-limit waits and total time.
 
 Every push to `main` deploys on Netlify, and every pull request gets a deploy preview; neither runs the snapshot. The nightly job cannot push to `main` (it is protected), so it pushes a `snapshot/<run-id>` branch, opens a pull request and merges it with a merge commit (`main` takes only those, ADR 026; `merge-back.yml` then carries it into `develop`). This needs "Allow GitHub Actions to create and approve pull requests" under Settings > Actions > General. Pull requests made with `GITHUB_TOKEN` do not trigger other workflows, so any required status check must not be one that only runs on PRs, or the merge will wait forever (the job then falls back to auto-merge).
 
@@ -47,7 +47,6 @@ bun run snapshot                      # what the nightly job does
 bun run data                          # calculate public/data from the archive, no CMS requests
                                       # (reuses the Locked Seasons in .next/cache/locked-seasons, ADR 019)
 bun run snapshot --full-history   # also read every past season the feeds list
-SNAPSHOT_CONCURRENCY=8 bun run snapshot
 bun run snapshot --null-records        # read only the played fixtures archived as null
 bun run snapshot --match <fixture-id>  # read only this match (repeat --match for more)
 ```
@@ -79,5 +78,5 @@ Editing `FEED_QUERY` or `MATCH_CENTRE_QUERY` changes the hash in the manifest, s
 ## Notes
 
 - Don't hand-edit `archive/` or `public/data/`; regenerate them.
-- The CMS rate limit is per IP: about 500 requests at once, then about 4 a second. The job batches 100 match records or 20 feed pages per request and waits the limit out; see ADR 001. A local run shares your IP's budget with anything else you're running against the CMS, such as the Rocky Gorge snapshots.
+- The CMS rate limit is per IP: about 500 requests at once, then about 4 a second. The job batches 100 match records or 20 feed pages per request one request at a time, and waits the limit out; see ADR 001. A local run shares your IP's budget with anything else you're running against the CMS, such as the Rocky Gorge snapshots.
 - GitHub disables a scheduled workflow after 60 days with no commits to the repository. The nightly manifest commit keeps it alive, even in a quiet off-season.
