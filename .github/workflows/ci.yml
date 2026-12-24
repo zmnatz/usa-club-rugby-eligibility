@@ -2,6 +2,12 @@ name: CI
 
 on:
   pull_request:
+    # The nightly snapshot's pull request holds only these, and merges at once. The bot opens
+    # it, so a run would wait for approval and then fail unapproved. A pull request that
+    # changes anything else as well still runs.
+    paths-ignore:
+      - archive/**
+      - pages/changes.mdx
 
 jobs:
   # On a release/ or hotfix/ pull request into main: fails if VERSION is already tagged.
