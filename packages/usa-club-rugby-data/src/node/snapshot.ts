@@ -314,7 +314,7 @@ async function refreshArchive(
   }
   log(full ? 'Full read' : 'Reading competitions now playing');
 
-  const { fixtures, matches, clubIds } = await discoverFixtures({
+  const { fixtures, matches, clubIds, ladders } = await discoverFixtures({
     previous,
     sources,
     fromSeason: from,
@@ -343,8 +343,10 @@ async function refreshArchive(
     ...stale.map((season) => ({ season, fixtures: readSeason(archiveDir, season).fixtures })),
   ];
   const requests = ladderSeasons.flatMap((item) => ladderRequests(item.fixtures));
-  log(`Reading ${requests.length} ladders across ${ladderSeasons.length} seasons`);
-  const ladders = await fetchLadders(requests);
+  // Discovery has read the refreshed seasons' ladders already.
+  const unread = requests.filter(({ compId }) => !ladders.has(compId));
+  log(`Reading ${unread.length} more ladders across ${ladderSeasons.length} seasons`);
+  for (const [compId, ladder] of await fetchLadders(unread)) ladders.set(compId, ladder);
   for (const season of refreshed) {
     const seasonFixtures = fixtures.filter((fixture) => fixture.season === season);
     const seasonMatches: SeasonMatches = {};
