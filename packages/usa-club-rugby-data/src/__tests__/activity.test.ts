@@ -48,7 +48,7 @@ describe('clubsInCompetitions', () => {
       ['1', record(1, 2)],
       ['2', record(3, 4)],
     ]);
-    expect([...clubsInCompetitions(new Set(['on']), fixtures, matches)].sort()).toEqual([1, 3, 4]);
+    expect([...clubsInCompetitions(new Set(['on']), fixtures, matches, new Map())].sort()).toEqual([1, 3, 4]);
   });
 });
 
@@ -101,5 +101,33 @@ describe('discoverFixtures with an earlier run', () => {
     expect([...clubsRead].sort()).toEqual([12, 13]);
     expect(found.fixtures.map(({ id }) => id).sort()).toEqual(['1', '2', '3']);
     expect(found.matches.get('1')).toEqual(record(10, 11));
+  });
+
+  it("reads the clubs a current competition's ladder lists, before they play, and no old ones", async () => {
+    const starting = fixture('1', 'new', '2027-01-05T18:00:00Z', 'Alpha MD2', 'Newcomers MD2');
+    const clubsRead = new Set<number>();
+    const team = (name: string, id: number) => ({ name, crest: `/ru/team/${id}.png` });
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      const { query, variables } = JSON.parse(init.body) as { query: string; variables: Record<string, string | number> };
+      if (query.includes('compLadder')) {
+        const teams = [team('Alpha MD2', 10), team('Newcomers MD2', 20)];
+        return new Response(JSON.stringify({ data: { l0: { id: 'ladder', ladderPools: [{ teams }] } } }));
+      }
+      const data: Record<string, FeedFixture[]> = {};
+      for (let i = 0; `e${i}` in variables; i++) {
+        if (variables[`t${i}`] === 'club') clubsRead.add(Number(variables[`e${i}`]));
+        data[`f${i}`] = variables[`t${i}`] === 'council' && variables[`k${i}`] === 'fixtures' ? [starting] : [];
+      }
+      return new Response(JSON.stringify({ data }));
+    });
+
+    await discoverFixtures({
+      sources: { council: { id: 1, type: 'council', slug: 'council' }, unions: [] },
+      fromSeason: '2026/2027',
+      now,
+      knownClubIds: [10, 99],
+    });
+
+    expect([...clubsRead].sort()).toEqual([10, 20]);
   });
 });
