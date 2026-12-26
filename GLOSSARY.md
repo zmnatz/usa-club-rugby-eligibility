@@ -1,6 +1,6 @@
 # Glossary
 
-Eligibility rules follow the current USA Club Rugby Senior Club Regulations (§3.4.2, §3.5).
+Eligibility rules follow the current USA Club Rugby Senior Club Regulations (§3.4.2, §3.5). Official guidance is on [USA Club Rugby's eligibility page](https://usaclub.rugby/eligibility/).
 
 **Senior Club Council**:
 The Rugby Xplorer entity for senior club rugby (`senior-club-council`, CMS id 90001, type `council`). The root fixture list for club teams, though not a complete one.
