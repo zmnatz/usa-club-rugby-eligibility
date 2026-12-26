@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { classifyLink } from "./analyticsEvents";
-import { clubCalendarPath, matchReportUrl, reportProblemUrl, sideFeedHref, ISSUES_URL } from "./paths";
+import { clubCalendarPath, matchReportUrl, reportProblemUrl, sideFeedHref, ISSUES_URL, SUPPORT_URL } from "./paths";
 
 const ORIGIN = "https://eligibility.example";
 
@@ -19,6 +19,10 @@ describe("classifyLink", () => {
     const side = { name: "n", score: 1, starters: 15, substitutes: 8 };
     const match = { season: "s", competition: { id: "1", name: "c" }, fixtureId: "2", dateTime: "d", pageUrl: "p", xplorerUrl: "x", home: side, away: side, events: null } as unknown as Parameters<typeof matchReportUrl>[0];
     expect(classifyLink(matchReportUrl(match), ORIGIN)?.params).toEqual({ kind: "match-record" });
+  });
+
+  test("the support link", () => {
+    expect(classifyLink(SUPPORT_URL, ORIGIN)).toEqual({ name: "open_support", params: {} });
   });
 
   test("Rugby Xplorer links", () => {

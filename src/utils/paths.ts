@@ -33,6 +33,8 @@ export const playerSeasonPath = (playerId: string, slug: string): string =>
 /** The remote MCP server, and the page that explains how to connect to it. */
 export const mcpPath = '/mcp';
 export const assistantsPath = '/assistants';
+export const supportPath = '/support';
+export const SUPPORT_URL = 'https://buymeacoffee.com/IDPNvZTmx';
 
 /** The Locked Seasons published, a season's list of clubs, and a club's report for it. */
 export const seasonsPath = '/season';
