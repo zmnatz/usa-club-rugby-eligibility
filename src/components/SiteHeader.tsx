@@ -1,7 +1,7 @@
 import Form from 'next/form';
 import { useRouter } from 'next/router';
 import type { InputHTMLAttributes } from 'react';
-import { assistantsPath, competitionsPath, ISSUES_URL, SEARCH_PARAM, seasonsPath, SUGGEST_FEATURE_URL } from '@/utils/paths';
+import { assistantsPath, competitionsPath, ISSUES_URL, SEARCH_PARAM, seasonsPath, SUGGEST_FEATURE_URL, supportPath } from '@/utils/paths';
 import { PageLink } from './Crumbs';
 import { SubscribeMenu, type Subscription } from './SubscribeMenu';
 import { useQueryText } from './useQueryText';
@@ -127,6 +127,9 @@ export function SiteHeader({ subscribe, onShowNotes }: { subscribe?: Subscriptio
                   <a href={SUGGEST_FEATURE_URL} target="_blank" rel="noopener noreferrer">
                     Suggest a feature
                   </a>
+                </li>
+                <li>
+                  <PageLink href={supportPath}>Support this site</PageLink>
                 </li>
               </ul>
             </div>

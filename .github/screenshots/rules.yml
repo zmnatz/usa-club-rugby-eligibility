@@ -79,6 +79,10 @@ rules:
     routes:
       - path: /methodology/
   - files:
+      - pages/support.mdx
+    routes:
+      - path: /support/
+  - files:
       - pages/changes.mdx
       - test/ci/**
     routes:

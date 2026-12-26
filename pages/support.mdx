@@ -1,0 +1,31 @@
+import { MDXProvider } from '@mdx-js/react';
+import { PageLink } from '@/components/Crumbs';
+import { PageMeta } from '@/components/PageMeta';
+
+export const elements = {
+  a: ({ href, ...props }) =>
+    /^(https?:|mailto:|\/\/)/.test(href) ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" {...props} />
+    ) : (
+      <PageLink href={href} {...props} />
+    ),
+};
+
+export default function Layout({ children }) {
+  return (
+    <div className="prose">
+      <PageMeta title="Support this site · USA Club Rugby Eligibility" description="Why this eligibility site exists, who builds it, and how to support it and local rugby." />
+      <MDXProvider components={elements}>{children}</MDXProvider>
+    </div>
+  );
+}
+
+# Support this site
+
+This site shows who is eligible to play for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record. It saves counting matches by hand, and it shows [how each verdict is reached](/methodology).
+
+I'm a software developer, UX enthusiast and former prop. For over a decade I've helped run my local club, Rocky Gorge Rugby, with logistics, match reporting and more, including working through complex eligibility rules so our players can get in as many games as possible. That's why I built this site.
+
+I run it in my free time, along with a few other sites that make rugby a little easier to administer. I want it to give Rocky Gorge, the Capital Rugby Union and anyone else a clear, easy way to see who's eligible to play.
+
+If it has helped you, you can [buy me a coffee](https://buymeacoffee.com/IDPNvZTmx). Any support goes back to supporting local rugby.
