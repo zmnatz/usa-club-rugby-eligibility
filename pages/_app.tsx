@@ -12,7 +12,7 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteHeader } from "@/components/SiteHeader";
 import type { Subscription } from "@/components/SubscribeMenu";
 import type { Release } from "@/utils/releaseNotes";
-import { routes } from "@/utils/paths";
+import { routes, supportPath } from "@/utils/paths";
 
 const DESCRIPTION =
   "NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record.";
@@ -23,7 +23,7 @@ const LATEST_RELEASE: Release | null = JSON.parse(process.env.LATEST_RELEASE ?? 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const clubReport = router.pathname === "/club/[club]" || router.pathname === "/season/[season]/[club]";
-  const narrow = router.pathname === "/methodology" || router.pathname === "/assistants";
+  const narrow = router.pathname === "/methodology" || router.pathname === "/assistants" || router.pathname === "/support";
   // Club and competition pages have feeds to follow; theirs come with the page's props.
   const subscribe: Subscription | undefined = pageProps.subscribe;
   const notes = useReleaseNotes(LATEST_RELEASE);
@@ -64,7 +64,7 @@ export default function App({ Component, pageProps }: AppProps) {
           <Component {...pageProps} />
         </main>
         <footer className="site-footer">
-          Not an official USA Rugby or USA Club Rugby tool. Data from Rugby Xplorer.
+          Not an official USA Rugby or USA Club Rugby tool. Data from Rugby Xplorer. <PageLink href={supportPath}>Support this site</PageLink>
           <PrintUrl />
         </footer>
       </div>

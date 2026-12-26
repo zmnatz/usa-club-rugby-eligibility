@@ -1,14 +1,16 @@
-import { ISSUES_URL } from "./paths";
+import { ISSUES_URL, SUPPORT_URL } from "./paths";
 
 // Every Google Analytics event the site sends (ADR 021): `AnalyticsEvent` below is the list.
 // A link's event is named from the clicked anchor's address alone, so the component packages
 // need no analytics code; anything else is sent with `sendEvent`.
 
-/** A link followed: a feed or calendar, Rugby Xplorer, or a report of a problem. */
+/** A link followed: a feed or calendar, Rugby Xplorer, a report of a problem,
+ *  or the page that takes support for the site. */
 export type LinkEvent =
   | { name: "subscribe"; params: { method: "rss" | "calendar_file" | "add_to_calendar" } }
   | { name: "report_issue"; params: { kind: "rules-engine" | "archive-correction" | "match-record" | "general" } }
-  | { name: "open_rugby_xplorer"; params: Record<string, never> };
+  | { name: "open_rugby_xplorer"; params: Record<string, never> }
+  | { name: "open_support"; params: Record<string, never> };
 
 const XPLORER_HOST = "xplorer.rugby";
 
@@ -34,6 +36,8 @@ export function classifyLink(href: string, origin: string): LinkEvent | null {
   if (url.hostname === XPLORER_HOST || url.hostname.endsWith(`.${XPLORER_HOST}`)) {
     return { name: "open_rugby_xplorer", params: {} };
   }
+
+  if (url.href.startsWith(SUPPORT_URL)) return { name: "open_support", params: {} };
 
   const issues = new URL(ISSUES_URL);
   if (url.origin === issues.origin && url.pathname.startsWith(issues.pathname)) {
