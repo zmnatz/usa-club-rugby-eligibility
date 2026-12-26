@@ -12,7 +12,7 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteHeader } from "@/components/SiteHeader";
 import type { Subscription } from "@/components/SubscribeMenu";
 import type { Release } from "@/utils/releaseNotes";
-import { routes, supportPath } from "@/utils/paths";
+import { routes, SUPPORT_URL, supportPath } from "@/utils/paths";
 
 const DESCRIPTION =
   "NCS player eligibility for every USA Club Rugby senior club, worked out from the Rugby Xplorer match record.";
@@ -64,7 +64,13 @@ export default function App({ Component, pageProps }: AppProps) {
           <Component {...pageProps} />
         </main>
         <footer className="site-footer">
-          Not an official USA Rugby or USA Club Rugby tool. Data from Rugby Xplorer. <PageLink href={supportPath}>Support this site</PageLink>
+          Not an official USA Rugby or USA Club Rugby tool. Data from Rugby Xplorer.{" "}
+          <span className="footer-support">
+            <PageLink href={supportPath}>Support this site</PageLink> ·{" "}
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">☕ </span>Buy me a coffee
+            </a>
+          </span>
           <PrintUrl />
         </footer>
       </div>
