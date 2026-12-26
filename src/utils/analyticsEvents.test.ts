@@ -25,6 +25,10 @@ describe("classifyLink", () => {
     expect(classifyLink(SUPPORT_URL, ORIGIN)).toEqual({ name: "open_support", params: {} });
   });
 
+  test("USA Club Rugby's official pages", () => {
+    expect(classifyLink("https://usaclub.rugby/eligibility/", ORIGIN)?.name).toBe("open_usa_club_rugby");
+  });
+
   test("Rugby Xplorer links", () => {
     expect(classifyLink("https://xplorer.rugby/match-centre/1", ORIGIN)?.name).toBe("open_rugby_xplorer");
     expect(classifyLink("https://www.xplorer.rugby/x", ORIGIN)?.name).toBe("open_rugby_xplorer");
