@@ -13,6 +13,7 @@ import {
 } from '@/utils/paths';
 import { PageLink } from './Crumbs';
 import { FavoriteButton } from './FavoriteButton';
+import { SupportLink } from './SupportLink';
 
 export interface ClubReportProps {
   club: PublishedClub;
@@ -78,6 +79,7 @@ export function ClubReport({
         <div>
           <h1>{club.name}</h1>
           <p className="small">{club.sides.map((side) => side.teamName).join(' · ')}</p>
+          <SupportLink />
         </div>
         {favorite && <FavoriteButton club={club.key} />}
       </div>

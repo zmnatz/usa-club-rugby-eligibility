@@ -186,7 +186,7 @@ main.narrow { max-width: 900px; }
 .site-menu-subscribe .ec-subscribe-panel { padding: 0 16px 12px; }
 .site-menu-subscribe .ec-subscribe a { display: inline; padding: 0; color: var(--ec-primary); }
 @media print {
-  .site-header, .crumbs, .club-tabs, .favorite-button, .site-footer a { display: none !important; }
+  .site-header, .crumbs, .club-tabs, .favorite-button, .support-link, .site-footer a { display: none !important; }
   .site { min-height: 0; }
   main, main.narrow { max-width: none; padding: 0; }
   .site-footer { padding: 12px 0 0; color: #333; text-align: left; }
