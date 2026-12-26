@@ -10,7 +10,8 @@ export type LinkEvent =
   | { name: "subscribe"; params: { method: "rss" | "calendar_file" | "add_to_calendar" } }
   | { name: "report_issue"; params: { kind: "rules-engine" | "archive-correction" | "match-record" | "general" } }
   | { name: "open_rugby_xplorer"; params: Record<string, never> }
-  | { name: "open_support"; params: Record<string, never> };
+  | { name: "open_support"; params: Record<string, never> }
+  | { name: "open_usa_club_rugby"; params: Record<string, never> };
 
 const XPLORER_HOST = "xplorer.rugby";
 
@@ -36,6 +37,8 @@ export function classifyLink(href: string, origin: string): LinkEvent | null {
   if (url.hostname === XPLORER_HOST || url.hostname.endsWith(`.${XPLORER_HOST}`)) {
     return { name: "open_rugby_xplorer", params: {} };
   }
+
+  if (url.hostname === "usaclub.rugby") return { name: "open_usa_club_rugby", params: {} };
 
   if (url.href.startsWith(SUPPORT_URL)) return { name: "open_support", params: {} };
 

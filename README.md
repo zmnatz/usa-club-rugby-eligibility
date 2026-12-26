@@ -6,7 +6,7 @@ Which players are eligible for the National Championship Series, for every USA C
 
 It applies the 2026-27 Senior Club Regulations (§3.4.2, §3.5) to clubs with any number of sides. Each club has its own page at `/club/<club-key>` (for example `/club/rocky-gorge/`) and each player in any record one at `/player/<cms-id>`, under no club because players move, and the page's [methodology](https://usa-club-rugby-eligibility.netlify.app/methodology/) explains the rules, the data and its limits.
 
-**This is a guide, not an official tool.** The Rugby Xplorer Match Participation Report is the official count, and registration isn't checked.
+**This is a guide, not an official tool.** The Rugby Xplorer Match Participation Report is the official count, and registration isn't checked. For official guidance, see [USA Club Rugby's eligibility page](https://usaclub.rugby/eligibility/).
 
 ## How the data is kept current
 
