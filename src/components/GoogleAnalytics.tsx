@@ -1,5 +1,5 @@
 import Script from "next/script";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { classifyLink } from "@/utils/analyticsEvents";
 
 // Google Analytics 4 through the Google tag (gtag.js), as on the Rocky Gorge site (ADR 021).
@@ -7,6 +7,8 @@ import { classifyLink } from "@/utils/analyticsEvents";
 // build without it (local, CI, a deploy preview it isn't set for) loads nothing.
 // `config` sends the first page view; GA's enhanced measurement sends one for each later
 // client-side navigation from the browser's history, so nothing here listens to the router.
+// Google's script is downloaded only once the visitor does something, so a bot that opens a
+// page and leaves isn't counted (ADR 021). Until then everything queues on `dataLayer`.
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS ?? "";
 
 
@@ -45,15 +47,47 @@ function LinkTracking() {
   return null;
 }
 
+/** What a person does with a page, and most bots that only load it don't. */
+const ENGAGEMENT = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+
+/** Calls `load` at the visitor's first tap, click, key press or scroll, or at once in the
+ *  installed site, which only a person opens. Returns a way to stop listening. */
+export function onEngagement(load: () => void): () => void {
+  const options = { capture: true, passive: true };
+  const events = [...ENGAGEMENT, "appinstalled"];
+  const stop = () => {
+    for (const name of events) window.removeEventListener(name, engaged, options);
+  };
+  const engaged = () => {
+    stop();
+    load();
+  };
+  const installed =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (installed) load();
+  else for (const name of events) window.addEventListener(name, engaged, options);
+  return stop;
+}
+
+function GoogleTag({ id }: { id: string }) {
+  const [engaged, setEngaged] = useState(false);
+  useEffect(() => onEngagement(() => setEngaged(true)), []);
+  if (!engaged) return null;
+  return (
+    <Script
+      id="google-analytics-tag"
+      strategy="afterInteractive"
+      src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`}
+    />
+  );
+}
+
 export function GoogleAnalytics({ id = GA_MEASUREMENT_ID }: { id?: string }) {
   if (!id) return null;
   return (
     <>
-      <Script
-        id="google-analytics-tag"
-        strategy="afterInteractive"
-        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`}
-      />
+      <GoogleTag id={id} />
       <Script id="google-analytics-config" strategy="afterInteractive">
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
