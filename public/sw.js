@@ -1,8 +1,10 @@
 // The site's service worker (ADR 029): pages and data come from the network when it answers,
 // and from the last copy kept on the device when it doesn't, so an installed site opens
-// offline. The night's data is fetched ahead: when the site is opened, and in the
-// background where the browser allows it (Periodic Background Sync, in Chromium), but only
-// for someone who has opened the site in the last two weeks.
+// offline. The night's data is fetched ahead for someone who is likely to use it: on a
+// return visit, in the installed site, or with a favorite, not on a first visit, which is
+// what most bots make. The installed site is also refreshed in the background where the
+// browser allows it (Periodic Background Sync, in Chromium), but only for someone who has
+// opened it in the last two weeks.
 //
 // Plain JavaScript with no build step, served as it is from /sw.js. Netlify serves public
 // files with `max-age=0, must-revalidate`, and the page registers it with
@@ -34,6 +36,9 @@ const NETWORK_TIMEOUT_MS = 4000;
 
 const TAG = 'nightly-data';
 
+/** A visit this long after the first is a return visit, so a few pages in a row are one. */
+const RETURN_AFTER_MS = 30 * 60 * 1000;
+
 /** At most this many favorite clubs' and players' pages each are kept ahead (the site allows as many). */
 const MAX_FAVORITES = 20;
 
@@ -42,7 +47,7 @@ const MAX_FAVORITES = 20;
 const IDLE_MS = 14 * 24 * 60 * 60 * 1000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(refresh().catch(() => {}).then(() => self.skipWaiting()));
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -60,13 +65,12 @@ self.addEventListener('periodicsync', (event) => {
 });
 
 // The page sends TAG each time it is opened: a visit, and a refresh for browsers without
-// Periodic Background Sync. It comes with the visitor's favorite clubs and players, and they are sent
-// again whenever they change (ADR 029).
+// Periodic Background Sync. It says whether it is the installed site and comes with the
+// visitor's favorite clubs and players, which are sent again whenever they change (ADR 029).
 self.addEventListener('message', (event) => {
   const { data } = event;
-  if (data === TAG) event.waitUntil(noteVisit().then(refresh));
-  else if (data?.type === TAG) event.waitUntil(saveFavorites(data).then(noteVisit).then(refresh));
-  else if (data?.type === 'favorites') event.waitUntil(saveFavorites(data).then(keepFavoritePages));
+  if (data?.type === TAG) event.waitUntil(visit(data));
+  else if (data?.type === 'favorites') event.waitUntil(favoritesChanged(data));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -155,6 +159,20 @@ async function favoritePages() {
   return [...clubs.map((key) => `/club/${key}/`), ...players.map((id) => `/player/${id}/`)];
 }
 
+async function visit(data) {
+  await saveFavorites(data);
+  const returning = await noteVisit();
+  if (returning || data.installed || (await favoritePages()).length > 0) await refresh();
+}
+
+/** A visitor with a favorite has the night's files fetched ahead from then on. */
+async function favoritesChanged(data) {
+  await saveFavorites(data);
+  if ((await favoritePages()).length === 0) return;
+  await refresh();
+  await keepFavoritePages();
+}
+
 /** Fetches the favorites' pages that aren't kept yet, as soon as one is added. */
 async function keepFavoritePages() {
   const cache = await caches.open(PAGES);
@@ -165,9 +183,16 @@ async function keepFavoritePages() {
   }
 }
 
+/** Records the visit, and says whether it is a return visit. Someone seen before the first
+ *  visit was recorded counts from their last one. */
 async function noteVisit() {
   const cache = await caches.open(STATE);
-  await cache.put('/last-visit', new Response(String(Date.now())));
+  const now = Date.now();
+  const kept = (await cache.match('/first-visit')) ?? (await cache.match('/last-visit'));
+  const first = (kept && Number(await kept.text())) || now;
+  await cache.put('/first-visit', new Response(String(first)));
+  await cache.put('/last-visit', new Response(String(now)));
+  return now - first >= RETURN_AFTER_MS;
 }
 
 /** When the site was last opened, or 0 if never recorded. */
@@ -176,14 +201,17 @@ async function lastVisit() {
   return kept ? Number(await kept.text()) || 0 : 0;
 }
 
-/** Fetches the night's files when the published data has changed since they were kept. */
+/** Fetches the night's files when the published data has changed since they were last
+ *  fetched ahead. That is recorded apart from the kept index, which any page that reads it
+ *  replaces. */
 async function refresh() {
   const cache = await caches.open(PAGES);
   const fresh = await fetch('/data/index.json', { cache: 'no-cache' });
   if (!fresh.ok) return;
-  const kept = await cache.match('/data/index.json');
-  const generatedAt = async (response) => (await response.clone().json()).generatedAt;
-  if (kept && (await generatedAt(kept)) === (await generatedAt(fresh))) return;
+  const state = await caches.open(STATE);
+  const { generatedAt } = await fresh.clone().json();
+  const fetched = await state.match('/fetched-ahead');
+  if (fetched && (await fetched.text()) === generatedAt) return;
   // With the visitor's favorite clubs' and players' pages, so those open offline with the night's data.
   const paths = [...NIGHTLY.filter((path) => path !== '/data/index.json'), ...(await favoritePages())];
   await Promise.all(
@@ -194,8 +222,9 @@ async function refresh() {
       if (response.ok && !response.redirected) await cache.put(path, response);
     }),
   );
-  // Last, so a refresh cut short is tried again next time.
   await cache.put('/data/index.json', fresh);
+  // Last, so a refresh cut short is tried again next time.
+  await state.put('/fetched-ahead', new Response(generatedAt));
 }
 
 /** Drops the oldest entries over the limit. A cache lists them in the order they were put. */
