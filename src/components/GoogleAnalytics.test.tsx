@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { Children, isValidElement, type ReactElement } from "react";
-import { GoogleAnalytics } from "./GoogleAnalytics";
+import { GoogleAnalytics, onEngagement } from "./GoogleAnalytics";
 
 type ScriptProps = { id: string; src?: string; strategy: string; children?: string };
 
@@ -17,10 +17,9 @@ describe("GoogleAnalytics", () => {
     expect(GoogleAnalytics({ id: "" })).toBeNull();
   });
 
-  test("loads the Google tag for the measurement ID after the page is interactive", () => {
+  test("sets up the tag for the measurement ID after the page is interactive", () => {
     const [tag, config] = scripts("G-TEST123");
-    expect(tag.src).toBe("https://www.googletagmanager.com/gtag/js?id=G-TEST123");
-    expect(tag.strategy).toBe("afterInteractive");
+    expect(tag.id).toBe("G-TEST123");
     expect(config.strategy).toBe("afterInteractive");
     expect(config.children).toContain(`gtag('config', "G-TEST123");`);
   });
@@ -35,8 +34,35 @@ describe("GoogleAnalytics", () => {
   });
 
   test("quotes the ID rather than writing it into the script as code", () => {
-    const [tag, config] = scripts("G-1'); alert(1); ('");
-    expect(tag.src).toEndWith("?id=G-1')%3B%20alert(1)%3B%20('");
+    const [, config] = scripts("G-1'); alert(1); ('");
     expect(config.children).toContain(`gtag('config', "G-1'); alert(1); ('");`);
+  });
+});
+
+describe("onEngagement", () => {
+  test("waits for the visitor to do something, then loads once", () => {
+    const load = mock(() => {});
+    const stop = onEngagement(load);
+    expect(load).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("keydown"));
+    expect(load).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  test.each(["pointerdown", "keydown", "wheel", "touchstart", "scroll", "appinstalled"])("loads on %s", (name) => {
+    const load = mock(() => {});
+    onEngagement(load);
+    window.dispatchEvent(new Event(name));
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  test("loads at once in the installed site", () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = (() => ({ matches: true })) as unknown as typeof window.matchMedia;
+    const load = mock(() => {});
+    onEngagement(load);
+    window.matchMedia = matchMedia;
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });
